@@ -2,13 +2,18 @@
 
 from pathlib import Path
 
-from . import changelog, git_standard as git, release, vscode_git
-from .core import Error, Project
+from . import audit, changelog, git_standard as git, release
+from .core import Error, Project, portable
+
+
+def agent_option(parser):
+    parser.add_argument("--agent", choices=("codex", "hermes"), default="codex")
 
 
 def register(commands, action):
     group = action(commands, "git", "validate Git conventions and manage the local hook").add_subparsers(
         dest="operation", required=True)
+    action(group, "status", "show configured branch, commit coverage and hook state")
     validate = action(group, "validate", "validate a proposed message or a committed range")
     validate.add_argument("--message-file", type=Path)
     validate.add_argument("--hook", action="store_true", help="use Git's actual hook context")
@@ -29,18 +34,45 @@ def register(commands, action):
     ci = action(group, "ci", "check a GitHub push or pull-request event")
     ci.add_argument("--event-file", type=Path, required=True)
     ci.add_argument("--output", default="artifacts/git")
+    ci.add_argument("--event-name", choices=("push", "pull_request", "workflow_dispatch"))
+    ci.add_argument("--event-ref")
     group = action(commands, "changelog", "check first-parent coverage and generate a prompt").add_subparsers(
         dest="operation", required=True)
     for name in ("status", "scan", "validate"):
         action(group, name, f"{name} first-parent changelog coverage")
-    prompt = action(group, "prompt", "generate a bounded prompt without running an AI")
-    prompt.add_argument("--limit", type=int)
+    for name in ("prompt", "review-prompt", "draft"):
+        prompt = action(group, name, "prepare bounded changelog context without running an AI")
+        prompt.add_argument("--limit", type=int)
+        prompt.add_argument("--from", dest="start")
+        prompt.add_argument("--through")
+        if name == "review-prompt":
+            prompt.add_argument("--version")
+        agent_option(prompt)
     action(group, "diff", "show first-parent comparison commands for a commit").add_argument("commit")
+    group = action(commands, "audit", "inspect independent audit evidence").add_subparsers(
+        dest="operation", required=True)
+    for name in ("status", "validate", "prompt", "correction-prompt"):
+        sub = action(group, name, f"{name} audit evidence")
+        sub.add_argument("--version")
+        if name in ("prompt", "correction-prompt"):
+            sub.add_argument("--scope", choices=audit.SCOPES, default="global")
+            sub.add_argument("--path", help="optional project-relative focus")
+            agent_option(sub)
+        if name == "correction-prompt":
+            sub.add_argument("review_id")
     group = action(commands, "release", "inspect release readiness without publishing").add_subparsers(
         dest="operation", required=True)
-    for name in ("plan", "check"):
+    for name in ("status", "plan", "check"):
         sub = action(group, name, f"{name} release readiness")
         sub.add_argument("--ack", choices=release.ACKNOWLEDGEMENTS, action="append", default=[])
+        sub.add_argument("--version", help="target for the pre-version check")
+    sub = action(group, "prompt", "generate a pre-version audit and release prompt")
+    sub.add_argument("--version", required=True)
+    agent_option(sub)
+
+
+def generated_prompt(arguments, content: str) -> str | dict:
+    return {"prompt": content} if arguments.json else content
 
 
 def execute(arguments, project: Project) -> dict | str:
@@ -48,24 +80,68 @@ def execute(arguments, project: Project) -> dict | str:
     root = git.repo(project)
     operation = arguments.operation
     if arguments.command == "release":
-        return release.release(project, rules, set(arguments.ack), check=operation == "check")
+        if operation == "prompt":
+            return generated_prompt(arguments, release.prompt(project, rules, arguments.version, arguments.agent))
+        return release.release(project, rules, set(arguments.ack), check=operation == "check",
+                               target=arguments.version)
+    if arguments.command == "audit":
+        report = changelog.scan(project, rules)
+        sequence = git.history(root, rules, at=report["head"]) if report["head"] else []
+        target = arguments.version
+        if target is None and operation in ("status", "validate"):
+            target = report["version"]
+        if target is not None and not changelog.semver(target):
+            raise Error("Target version must be valid Semantic Versioning")
+        audits = audit.status(project, rules, sequence, target)
+        if operation in ("prompt", "correction-prompt"):
+            subject = portable(arguments.path) if arguments.path else None
+            if subject:
+                project.path(subject)
+            content = audit.prompt(project, rules, report, audits, scope=arguments.scope, agent=arguments.agent,
+                                   subject=subject, correction=getattr(arguments, "review_id", None))
+            return generated_prompt(arguments, content)
+        return audits if operation == "validate" else audits | {"ok": True, "valid": audits["ok"]}
     if arguments.command == "changelog":
         if operation == "diff":
             git.require_full_history(root)
             return changelog.details(project, rules, git.commit(root, git.revision(root, arguments.commit)))
         report = changelog.scan(project, rules)
-        if operation == "prompt":
-            prompt = changelog.prompt(project, rules, report, arguments.limit)
-            return {"prompt": prompt} if arguments.json else prompt
+        if operation in ("prompt", "review-prompt", "draft"):
+            review = operation == "review-prompt"
+            items = changelog.select_items(
+                report, review=review, start=git.revision(root, arguments.start) if arguments.start else None,
+                end=git.revision(root, arguments.through) if arguments.through else None,
+                version_target=getattr(arguments, "version", None),
+            )
+            content = changelog.prompt(project, rules, report, arguments.limit, agent=arguments.agent,
+                                       review=review, draft=operation == "draft", items=items)
+            return generated_prompt(arguments, content)
         if operation == "status":
-            return {key: value for key, value in report.items() if key not in ("integrated", "missing", "exempt")} | {
+            return {key: value for key, value in report.items()
+                    if key not in ("integrated", "missing", "exempt", "documented")} | {
                 "missing_count": len(report["missing"]), "exempt_count": len(report["exempt"]),
             }
         return report
     if operation == "hooks":
         return git.hook_action(project, arguments.hook_operation, plan=arguments.plan)
     if operation == "ci":
-        return release.github_event(project, rules, arguments.event_file, arguments.output)
+        return release.github_event(project, rules, arguments.event_file, arguments.output,
+                                    event_name=arguments.event_name, event_ref=arguments.event_ref)
+    if operation == "status":
+        sequence = [] if git.empty_main(root, rules) else git.history(root, rules)
+        first = git.boundary(sequence, rules.data["changelog"]["start_after"])
+        custom = git.query(root, "config", "--get", "core.hooksPath").returncode == 0
+        hook = "custom" if custom else "missing"
+        if not custom:
+            common = Path(git.output(root, "rev-parse", "--path-format=absolute", "--git-common-dir").strip())
+            path = common / "hooks" / "commit-msg"
+            if git.linked(path):
+                hook = "custom"
+            elif path.is_file():
+                hook = "installed" if path.read_bytes() == git.HOOK else "custom"
+        return {"ok": True, "head": sequence[-1] if sequence else None, "branch": rules.data["main_branch"],
+                "start_after": rules.data["changelog"]["start_after"], "commit_msg_hook": hook,
+                "validation": git.validate_items(root, rules, sequence[first:])}
     if operation == "commit-message":
         allowed = rules.data["types"].get(arguments.type)
         if not allowed:

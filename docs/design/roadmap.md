@@ -12,7 +12,10 @@ relations: []
 # Périmètre des prochaines versions
 
 - Stabiliser le standard Git, changelog et release dans la série V0.1.
-  Tester l'adoption dans des dépôts existants et la génération Copilot en IDE.
+  Vérifier le parcours V0.1 sur des projets existants, la génération
+  Copilot en IDE et les workflows sur GitHub. Soumettre le candidat à un
+  audit indépendant, corriger les anomalies puis obtenir un contre-audit
+  et un accord humain avant d'engager la V0.2.
 - OpenSpec est le premier candidat suivant pour gérer exigences, changements
   et tâches. Tester ses skills, les cibles d'agents et ses recettes Docker.
 - Évaluer Graphify, Lychee, RTK, Obsidian et ccusage ainsi que les modules Codex

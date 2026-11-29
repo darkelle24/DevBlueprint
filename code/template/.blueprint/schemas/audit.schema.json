@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evidence for an independent DevBlueprint audit",
+  "type": "object",
+  "properties": {
+    "date": {"type": "string", "format": "date"},
+    "scope": {"enum": ["global", "release", "module", "architecture", "security", "documentation", "migration", "changelog"]},
+    "commit": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "current_version": {"type": ["string", "null"]},
+    "target_version": {"type": ["string", "null"]},
+    "reviewer": {"$ref": "#/$defs/text"},
+    "independent": {"type": "boolean"},
+    "method": {"$ref": "#/$defs/text"},
+    "requirements": {"$ref": "#/$defs/evidence"},
+    "tools": {"$ref": "#/$defs/evidence"},
+    "checks": {"$ref": "#/$defs/evidence"},
+    "tests_executed": {"$ref": "#/$defs/list"},
+    "tests_simulated": {"$ref": "#/$defs/list"},
+    "tests_configured": {"$ref": "#/$defs/list"},
+    "results": {"$ref": "#/$defs/evidence"},
+    "limitations": {"$ref": "#/$defs/list"},
+    "recommendations": {"$ref": "#/$defs/list"},
+    "conclusion": {"$ref": "#/$defs/text"},
+    "verdict": {"enum": ["approved", "blocked", "inconclusive"]},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9-]{0,31}$"},
+          "severity": {"enum": ["P0", "P1", "P2", "P3"]},
+          "description": {"$ref": "#/$defs/text"},
+          "evidence": {"$ref": "#/$defs/evidence"}
+        },
+        "required": ["id", "severity", "description", "evidence"],
+        "additionalProperties": false
+      }
+    },
+    "supersedes": {"type": "array", "items": {"type": "string", "pattern": "^REV-[0-9]{3,}$"}, "uniqueItems": true},
+    "resolves": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^REV-[0-9]{3,}#[A-Z][A-Z0-9-]{0,31}$"},
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "date", "scope", "commit", "current_version", "target_version", "reviewer", "independent", "method",
+    "requirements", "tools", "checks", "tests_executed", "tests_simulated", "tests_configured", "results",
+    "limitations", "recommendations", "conclusion", "verdict", "findings", "supersedes", "resolves"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "list": {"type": "array", "items": {"$ref": "#/$defs/text"}, "uniqueItems": true},
+    "evidence": {"$ref": "#/$defs/list", "minItems": 1}
+  }
+}

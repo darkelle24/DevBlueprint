@@ -49,6 +49,8 @@ def old_child(tmp_path, invoke, versioned_template):
     (child / "config/modules/custom.yml").write_text("local value", encoding="utf-8")
     (child / "private.txt").write_text("unknown", encoding="utf-8")
     (child / "CHANGELOG.md").write_bytes(b"# User history\n\n- Existing release notes.\n")
+    (child / "config/git.yml").write_bytes(b"schema_version: 1\nmain_branch: trunk\nmultiple_scopes: true\n")
+    (child / ".vscode/tasks.json").write_bytes(b'{"version":"2.0.0","tasks":[{"label":"Team custom"}]}\n')
     (child / ".vscode/launch.json").write_text("custom debug", encoding="utf-8")
     invoke("--project", child, "module", "enable", "markdownlint")
     commit(child)
@@ -66,6 +68,8 @@ def test_real_copier_rendered_update_preserves_child(old_child, versioned_templa
     assert result["actions"] == planned["actions"]
     assert "utf8bom" in old_child.joinpath(".vscode/settings.json").read_text()
     assert old_child.joinpath("CHANGELOG.md").read_bytes() == b"# User history\n\n- Existing release notes.\n"
+    assert read_yaml(old_child / "config/git.yml")["main_branch"] == "trunk"
+    assert b"Team custom" in (old_child / ".vscode/tasks.json").read_bytes()
     for name, value in (("code/user.cs", "custom code"), ("docs/README.md", "custom docs"),
                         ("config/modules/custom.yml", "local value"), ("private.txt", "unknown"),
                         (".vscode/launch.json", "custom debug")):

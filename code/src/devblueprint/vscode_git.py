@@ -11,6 +11,9 @@ LABELS = {
     "DevBlueprint: Validate Commits", "DevBlueprint: Changelog Status",
     "DevBlueprint: Scan Missing Changelog Entries", "DevBlueprint: Generate Changelog Prompt",
     "DevBlueprint: Validate Changelog", "DevBlueprint: Release Check",
+    "DevBlueprint: Review Changelog", "DevBlueprint: Draft Changelog",
+    "DevBlueprint: Generate Audit Prompt", "DevBlueprint: Audit Status",
+    "DevBlueprint: Generate Release Prompt",
 }
 TOKENS = re.compile(r'"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/|,(?=\s*[\]}])')
 
@@ -85,25 +88,27 @@ def add_items(text: str, key: str, additions: list[dict], *, identity=None) -> t
     return text[:pos] + delimiter + "\n  " + encoded + "\n" + text[pos:], conflicts
 
 
-def contributions() -> tuple[list[dict], list[dict]]:
+def contributions() -> tuple[list[dict], list[dict], list[dict]]:
     settings = read_json(bundled(".vscode/settings.json"))
     tasks = read_json(bundled(".vscode/tasks.json"))
-    return settings[COPILOT], [task for task in tasks["tasks"] if task["label"] in LABELS]
+    return settings[COPILOT], [task for task in tasks["tasks"] if task["label"] in LABELS], tasks["inputs"]
 
 
 def merge(project: Project, *, plan: bool) -> dict:
-    copilot, tasks = contributions()
+    copilot, tasks, inputs = contributions()
     updates, conflicts = [], []
-    for relative, key, incoming, identity, default in (
-        (".vscode/settings.json", COPILOT, copilot, None, {}),
-        (".vscode/tasks.json", "tasks", tasks, "label", {"version": "2.0.0"}),
+    for relative, contributions_to_file, default in (
+        (".vscode/settings.json", [(COPILOT, copilot, None)], {}),
+        (".vscode/tasks.json", [("tasks", tasks, "label"), ("inputs", inputs, "id")], {"version": "2.0.0"}),
     ):
         path = project.path(relative)
         current = path.read_bytes().decode("utf-8") if path.exists() else json_text(default)
         bom = "\ufeff" if current.startswith("\ufeff") else ""
-        result, duplicate = add_items(current.removeprefix("\ufeff"), key, incoming, identity=identity)
+        result = current.removeprefix("\ufeff")
+        for key, incoming, identity in contributions_to_file:
+            result, duplicate = add_items(result, key, incoming, identity=identity)
+            conflicts.extend(duplicate)
         result = bom + result
-        conflicts.extend(duplicate)
         if result != current:
             updates.append((relative, path, result))
     if not plan and not conflicts:

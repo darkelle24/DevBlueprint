@@ -43,6 +43,14 @@
     "scope_required": {
       "type": "boolean"
     },
+    "multiple_scopes": {
+      "type": "boolean"
+    },
+    "custom_gitmojis": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"},
+      "additionalProperties": {"type": "string", "pattern": "^[^\\s\\x00-\\x7F,]{1,16}$"}
+    },
     "max_subject": {
       "type": "integer",
       "minimum": 20,
@@ -116,36 +124,29 @@
         },
         "blocking_push": {
           "type": "boolean"
+        },
+        "entry_format": {
+          "enum": ["legacy", "detailed"]
         }
       },
       "required": [],
       "additionalProperties": false
     },
     "version": {
-      "type": "object",
+      "$ref": "#/$defs/versionSource",
       "properties": {
-        "format": {
-          "enum": [
-            "none",
-            "text",
-            "json",
-            "toml",
-            "csproj"
-          ]
-        },
-        "path": {
-          "type": "string",
-          "minLength": 1
-        },
-        "key": {
-          "type": "string",
-          "minLength": 1
+        "secondary": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/versionSource",
+            "properties": {"format": {"not": {"const": "none"}}, "secondary": false}
+          },
+          "uniqueItems": true
         }
       },
-      "required": [
-        "format"
-      ],
-      "additionalProperties": false
+      "allOf": [
+        {"if": {"properties": {"format": {"const": "none"}}}, "then": {"not": {"required": ["secondary"]}}}
+      ]
     },
     "release": {
       "type": "object",
@@ -178,6 +179,9 @@
         },
         "monotonic_versions": {
           "type": "boolean"
+        },
+        "block_p2": {
+          "type": "boolean"
         }
       },
       "required": [],
@@ -190,5 +194,20 @@
   "required": [
     "schema_version"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "versionSource": {
+      "type": "object",
+      "properties": {
+        "format": {"enum": ["none", "text", "json", "toml", "csproj", "pattern"]},
+        "path": {"type": "string", "minLength": 1},
+        "key": {"type": "string", "minLength": 1},
+        "secondary": {}
+      },
+      "required": ["format"],
+      "if": {"properties": {"format": {"not": {"const": "none"}}}},
+      "then": {"required": ["path"]},
+      "additionalProperties": false
+    }
+  }
 }

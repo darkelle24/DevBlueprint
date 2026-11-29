@@ -1,4 +1,7 @@
 schema_version: 1
+changelog:
+  entry_format: detailed
+multiple_scopes: true
 version:
   format: toml
   path: pyproject.toml

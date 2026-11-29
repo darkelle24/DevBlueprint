@@ -14,16 +14,24 @@ required:
   - .blueprint/schemas/validation-report.schema.json
   - .blueprint/schemas/registry.schema.json
   - .blueprint/schemas/git.schema.json
+  - .blueprint/schemas/audit.schema.json
   - .blueprint/git/defaults.yml
   - .blueprint/git/gitmojis.json
   - .blueprint/instructions/git/commit.md
+  - .blueprint/instructions/git/changelog.md
+  - .blueprint/instructions/git/release.md
   - .blueprint/prompts/changelog.md
+  - .blueprint/prompts/changelog-review.md
+  - .blueprint/prompts/audit.md
+  - .blueprint/prompts/audit-correction.md
+  - .blueprint/prompts/release.md
   - .blueprint/modules/markdownlint/module.yml
   - .vscode/settings.json
   - .vscode/extensions.json
   - .vscode/tasks.json
   - .github/workflows/publish-images.yml
   - .github/workflows/git-standard.yml
+  - .github/workflows/release-check.yml
   - config/git.yml
   - .copier-answers.yml
   - project.yml
@@ -42,6 +50,7 @@ allowed:
   - .vscode/tasks.json
   - .github/workflows/publish-images.yml
   - .github/workflows/git-standard.yml
+  - .github/workflows/release-check.yml
   - .devcontainer/devcontainer.json
   - .copier-answers.yml
   - .gitignore

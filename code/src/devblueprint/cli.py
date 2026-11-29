@@ -217,7 +217,7 @@ def execute(arguments) -> dict | str:
             modules.read_lock(project)
         if command in ("validate", "doctor"):
             return validate(project, diagnose=command == "doctor")
-        if command in ("git", "changelog", "release"):
+        if command in ("git", "changelog", "audit", "release"):
             return git_cli.execute(arguments, project)
         if (command, operation) == ("vscode", "git"):
             return vscode_git.merge(project, plan=plan)

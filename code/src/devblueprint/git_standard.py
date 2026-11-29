@@ -12,17 +12,20 @@ from .core import Error, Project, bundled, check, git, linked, portable, read_js
 
 
 SHA = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
-SUBJECT = re.compile(r"([^ \t]+) ([a-z][a-z0-9-]*)(?:\(([a-z0-9]+(?:[./_-][a-z0-9]+)*)\))?(!)?: (\S(?:.*\S)?)\Z")
+SCOPE = r"[a-z0-9]+(?:[./_-][a-z0-9]+)*"
+QUALIFIER = rf"([^ \t,]+) ([a-z][a-z0-9-]*)(?:\(({SCOPE}(?:, ?{SCOPE})*)\))?(!)?"
+SUBJECT = re.compile(rf"{QUALIFIER}: (\S(?:.*\S)?)\Z")
 TRAILER = re.compile(r"(?:BREAKING CHANGE|BREAKING-CHANGE|[A-Za-z][A-Za-z0-9-]*):[ \t]+\S")
 NATIVE_MERGE = re.compile(r"Merge (?:pull request #[1-9][0-9]* from \S+|(?:remote-tracking )?(?:branch(?:es)?|tags?|commits?) .+)")
 HOOK = b'#!/bin/sh\n# DevBlueprint commit-msg v1\nexec blueprint git validate --hook --message-file "$1"\n'
 
 
-def query(root: Path, *args: str) -> subprocess.CompletedProcess:
+def query(root: Path, *args: str, binary: bool = False) -> subprocess.CompletedProcess:
     env = {key: value for key, value in os.environ.items()
            if key.upper() not in {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE"}}
     env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1")
-    return subprocess.run(["git", "-C", str(root), *args], text=True, encoding="utf-8", errors="replace",
+    encoding = {} if binary else {"encoding": "utf-8", "errors": "replace"}
+    return subprocess.run(["git", "-C", str(root), *args], **encoding,
                           capture_output=True, timeout=60, check=False, env=env)
 
 
@@ -71,14 +74,16 @@ def policy(project: Project) -> Policy:
     # Older installed blueprints can use the package defaults before adoption.
     installed = project.path(".blueprint/git").exists()
     source = project.require if installed else bundled
-    defaults = read_yaml(source(".blueprint/git/defaults.yml"))
+    bundled_defaults = read_yaml(bundled(".blueprint/git/defaults.yml"))
+    defaults = read_yaml(source(".blueprint/git/defaults.yml")) if installed else bundled_defaults
     check("git", defaults)
     path = project.path(f"{project.logical('configuration')}/git.yml")
     override = read_yaml(path) if path.is_file() else {"schema_version": 1}
     check("git", override, "git.yml")
     effective = defaults | override
     for section in ("changelog", "release"):
-        effective[section] = defaults[section] | override.get(section, {})
+        # An installed base from before these options can still provide overrides.
+        effective[section] = bundled_defaults[section] | defaults[section] | override.get(section, {})
     effective["main_branch"] = effective["main_branch"].strip()
     if query(project.root, "check-ref-format", f"refs/heads/{effective['main_branch']}").returncode:
         raise Error("Git policy contains an invalid main branch")
@@ -86,22 +91,42 @@ def policy(project: Project) -> Policy:
                  effective["release"]["openspec_changes"]):
         if path is not None:
             portable(path)
-    version = effective["version"]
-    if version["format"] != "none":
-        if "path" not in version:
-            raise Error("Git policy version source requires a path")
-        portable(version["path"])
-        if version["path"] == effective["changelog"]["path"]:
-            raise Error("The changelog and version source must use separate files")
-        if version["format"] in {"json", "toml"} and not version.get("key"):
+    reserved = {effective["changelog"]["path"]}
+    for spec in version_sources(effective):
+        path = portable(spec["path"])
+        if path in reserved or path.startswith(".blueprint/"):
+            raise Error("Product version sources must be distinct from one another, the changelog and the installed base")
+        reserved.add(path)
+        if spec["format"] in {"json", "toml"} and not spec.get("key"):
             raise Error("JSON and TOML version sources require a dotted key")
-        if version["format"] == "csproj" and version.get("key") and not re.fullmatch(r"[A-Za-z_][\w.-]*", version["key"]):
+        if spec["format"] == "csproj" and spec.get("key") and not re.fullmatch(r"[A-Za-z_][\w.-]*", spec["key"]):
             raise Error("Invalid csproj version element")
+        if spec["format"] == "pattern":
+            try:
+                pattern = re.compile(spec.get("key", ""), re.MULTILINE)
+            except re.error:
+                raise Error("Invalid version source pattern") from None
+            if pattern.groups != 1:
+                raise Error("Version source pattern must have exactly one capture group")
     catalog = read_json(source(".blueprint/git/gitmojis.json"))
     glyphs = catalog["gitmojis"] | catalog["devblueprint_extensions"]
+    custom = effective.get("custom_gitmojis", {})
+    if glyphs.keys() & custom.keys() or any(
+        not re.fullmatch(r"[\u2190-\u27ff\U0001f000-\U0001faff][\u200d\ufe0f\u2190-\u27ff\U0001f000-\U0001faff]*", glyph)
+        for glyph in custom.values()
+    ):
+        raise Error("Custom Gitmojis require distinct names and Unicode emoji glyphs")
+    glyphs |= custom
+    if len({normalize_emoji(glyph) for glyph in glyphs.values()}) != len(glyphs):
+        raise Error("Gitmoji catalog has duplicate Unicode glyphs")
     if any(name not in glyphs for names in effective["types"].values() for name in names):
         raise Error("Git policy contains a name absent from the Gitmoji catalog and DevBlueprint extensions")
     return Policy(effective, glyphs)
+
+
+def version_sources(settings: dict) -> list[dict]:
+    primary = settings["version"]
+    return [] if primary["format"] == "none" else [primary, *primary.get("secondary", ())]
 
 
 @dataclass(frozen=True)
@@ -125,20 +150,50 @@ def changed(root: Path, item: Commit) -> set[str]:
     return set(names.rstrip("\0").split("\0")) if names else set()
 
 
+def qualification(rules: Policy, emoji: str, kind: str, scope: str | None, breaking: bool, *,
+                  editorial: bool = False) -> tuple[str | None, list[str]]:
+    settings = rules.data
+    emoji_name = next((name for name, glyph in rules.glyphs.items()
+                       if normalize_emoji(glyph) == normalize_emoji(emoji)), None)
+    issues = []
+    if kind not in settings["types"]:
+        issues.append("commit-type-not-allowed")
+    if emoji_name is None:
+        issues.append("unknown-unicode-gitmoji")
+    elif emoji_name not in settings["types"].get(kind, ()):
+        issues.append("gitmoji-type-mismatch")
+    if emoji_name == "boom" and not (breaking or editorial):
+        issues.append("breaking-gitmoji-requires-breaking-marker")
+    scopes = [part.strip() for part in scope.split(",")] if scope else []
+    if ((editorial or settings["scope_required"]) and not scopes
+            or len(scopes) != len(set(scopes))
+            or (not editorial and len(scopes) > 1 and not settings.get("multiple_scopes", False))
+            or (settings["scopes"] and any(part not in settings["scopes"] for part in scopes))):
+        issues.append("scope-not-allowed-or-missing")
+    return emoji_name, issues
+
+
+def message_trailers(message: str) -> list[str]:
+    # A trailer block follows a blank line. Allow indented continuation lines.
+    message = message.replace("\r\n", "\n").rstrip()
+    footer = message.rpartition("\n\n")[2].splitlines() if "\n\n" in message else []
+    if footer and TRAILER.match(footer[0]) and all(
+        TRAILER.match(line) or line.startswith((" ", "\t")) for line in footer
+    ):
+        return footer
+    return []
+
+
 def message_result(rules: Policy, message: str, *, merge: bool = False, email: str = "",
                    subject_only: bool = False) -> dict:
+    message = message.replace("\r\n", "\n")
     lines = message.splitlines()
     subject = lines[0] if lines else ""
     settings = rules.data
     issues = []
     if subject != subject.strip() or len(subject) > settings["max_subject"] or any(not c.isprintable() for c in subject):
         issues.append("subject-format-or-length")
-    # A single trailer block follows a blank line. Continuation lines are permitted.
-    footer = message.rstrip().split("\n\n")[-1].splitlines() if "\n\n" in message.rstrip() else []
-    trailer_block = bool(footer and TRAILER.match(footer[0]) and all(
-        TRAILER.match(line) or line.startswith((" ", "\t")) for line in footer
-    ))
-    trailers = footer if trailer_block else []
+    trailers = message_trailers(message)
     breaking_footer = any(re.match(r"BREAKING(?: CHANGE|-CHANGE):[ \t]+\S", line) for line in trailers)
     if any(re.match(r"BREAKING(?: CHANGE|-CHANGE):", line) and line not in trailers for line in lines[1:]):
         issues.append("invalid-breaking-footer")
@@ -154,17 +209,8 @@ def message_result(rules: Policy, message: str, *, merge: bool = False, email: s
         return {"ok": False, "issues": [*issues, "expected-gitmoji-conventional-subject"], "kind": "invalid",
                 "type": None, "scope": None, "emoji": None, "breaking": breaking_footer}
     emoji, kind, scope, bang, _ = match.groups()
-    emoji_name = next((name for name, glyph in rules.glyphs.items() if normalize_emoji(glyph) == normalize_emoji(emoji)), None)
-    if kind not in settings["types"]:
-        issues.append("commit-type-not-allowed")
-    if emoji_name is None:
-        issues.append("unknown-unicode-gitmoji")
-    elif emoji_name not in settings["types"].get(kind, ()):
-        issues.append("gitmoji-type-mismatch")
-    if emoji_name == "boom" and not (bang or breaking_footer):
-        issues.append("breaking-gitmoji-requires-breaking-marker")
-    if (settings["scope_required"] and not scope) or (scope and settings["scopes"] and scope not in settings["scopes"]):
-        issues.append("scope-not-allowed-or-missing")
+    emoji_name, invalid = qualification(rules, emoji, kind, scope, bool(bang or breaking_footer))
+    issues.extend(invalid)
     openspec = [line for line in trailers if line.startswith("OpenSpec:")]
     valid_references = all(re.fullmatch(r"OpenSpec: [a-z0-9]+(?:-[a-z0-9]+)*", line) for line in openspec)
     if ((settings["openspec"] == "required" and not openspec and not subject_only)

@@ -2,45 +2,56 @@
 
 ## À paraître
 
-<!-- markdownlint-disable MD036 -->
-
 <!-- blueprint:commit f024c2e79448ec8fbac615a02743e4bca6db13d7 -->
-### ✨ Premier socle DevBlueprint auto-hébergé
+### ✨ feat(blueprint): Premier socle DevBlueprint auto-hébergé
 
 Date : 2026-11-29
 Commit : [`f024c2e79448`](https://github.com/darkelle24/DevBlueprint/commit/f024c2e79448ec8fbac615a02743e4bca6db13d7)
 
-**Added**
+#### Résumé
 
-- La CLI Python crée des dépôts autonomes avec Copier, valide leurs contrats et
-  prépare les mises à jour à partir de Git en protégeant les fichiers du projet.
-- Le module Markdownlint verrouille ses dépendances et prend en charge les
+Le premier commit fournit le socle 0.1.2 et l'utilise dans le dépôt qui le
+développe. Les projets enfants peuvent appliquer les mêmes contrôles avec la
+CLI et leurs propres configurations.
+
+#### ✨ Fonctionnalités
+
+- ✨ feat(cli, distribution): La CLI Python crée des dépôts autonomes avec
+  Copier, valide leurs contrats et prépare les mises à jour à partir de Git en
+  protégeant les fichiers du projet et le changelog personnalisé.
+- ✨ feat(modules): Le module Markdownlint verrouille ses dépendances et gère les
   installations mutualisées, isolées et Docker.
-- Le standard Git valide les messages Gitmoji, suit la couverture du changelog
-  sur le premier parent et vérifie les conditions de préparation d'une release.
+- ✨ feat(git, changelog): Le standard Git valide les messages Gitmoji, suit la
+  couverture sur le premier parent et vérifie les conditions d'une release.
 
-**Infrastructure**
+#### 🏗️ Architecture
 
-- Le dépôt développe son template sous `code/template/` et utilise son propre
-  socle sous `.blueprint/`. Le package se reconstruit depuis les sources.
-- Les workflows CI, les recettes Docker et les tâches VS Code accompagnent
-  le socle. La publication GHCR est désactivée par défaut.
+- 🏗️ refactor(distribution): Le dépôt développe son template sous `code/template/`
+  et utilise le socle installé sous `.blueprint/`. Les sources permettent de
+  reconstruire le package même si le socle installé est indisponible.
 
-**Impact**
+#### 👷 Intégration continue
 
-Un projet peut adopter les mêmes contrôles de développement et de release
-sans dépendre du code de DevBlueprint dans son dépôt enfant. Les mises à jour
-de Copier préservent le code et le changelog personnalisés.
+- 👷 ci(workflows): Les workflows couvrent validation Git, tests et images
+  Docker. La publication GHCR requiert une activation explicite.
 
-**Tests**
+#### 🔧 Configuration
 
-- Les suites consignées dans le [rapport de validation](docs/reviews/git-standard.md)
-  couvrent les hooks Git réels, la distribution, la préservation à la mise à jour
-  et les scénarios de changelog sous Windows et Linux.
+- 🔧 chore(vscode): Les tâches partagées exposent la validation et les opérations
+  locales du socle dans l'éditeur.
+
+#### ✅ Tests
+
+- ✅ test(git, distribution): Les suites couvrent les hooks Git réels, les
+  scénarios de changelog et la préservation lors des mises à jour Copier.
+
+#### Références et traçabilité
+
+- [REV-003 — Validation de l'implémentation initiale](docs/reviews/git-standard.md)
+- [ARC-001 — Architecture](docs/architecture/architecture.md)
+- [OpenSpec — Standard Git](openspec/specs/git-standard/spec.md)
 
 <!-- blueprint:end -->
-
-<!-- markdownlint-enable MD036 -->
 
 ## 0.1.1
 

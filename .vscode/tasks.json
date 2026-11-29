@@ -36,5 +36,45 @@
   {"label": "DevBlueprint: Generate Changelog Prompt", "type": "process", "command": "blueprint", "args": ["changelog", "prompt"], "problemMatcher": []},
   {"label": "DevBlueprint: Validate Changelog", "type": "process", "command": "blueprint", "args": ["changelog", "validate"], "problemMatcher": []},
   {"label": "DevBlueprint: Release Check", "type": "process", "command": "blueprint", "args": ["release", "check"], "problemMatcher": []}
+,
+  {"label": "DevBlueprint: Review Changelog", "type": "process", "command": "blueprint", "args": ["changelog", "review-prompt", "--agent", "${input:devblueprintGitAgent}"], "problemMatcher": []},
+  {"label": "DevBlueprint: Draft Changelog", "type": "process", "command": "blueprint", "args": ["changelog", "draft"], "problemMatcher": []},
+  {"label": "DevBlueprint: Generate Audit Prompt", "type": "process", "command": "blueprint", "args": ["audit", "prompt", "--scope", "${input:devblueprintAuditScope}", "--agent", "${input:devblueprintGitAgent}"], "problemMatcher": []},
+  {"label": "DevBlueprint: Audit Status", "type": "process", "command": "blueprint", "args": ["audit", "status"], "problemMatcher": []},
+  {"label": "DevBlueprint: Generate Release Prompt", "type": "process", "command": "blueprint", "args": ["release", "prompt", "--version", "${input:devblueprintTargetVersion}", "--agent", "${input:devblueprintGitAgent}"], "problemMatcher": []}
+]
+,
+  "inputs": [
+  {
+    "id": "devblueprintGitAgent",
+    "type": "pickString",
+    "description": "Agent for the prompt",
+    "options": [
+      "codex",
+      "hermes"
+    ],
+    "default": "codex"
+  },
+  {
+    "id": "devblueprintAuditScope",
+    "type": "pickString",
+    "description": "Audit scope",
+    "options": [
+      "global",
+      "release",
+      "module",
+      "architecture",
+      "security",
+      "documentation",
+      "migration",
+      "changelog"
+    ],
+    "default": "global"
+  },
+  {
+    "id": "devblueprintTargetVersion",
+    "type": "promptString",
+    "description": "Target product version"
+  }
 ]
 }

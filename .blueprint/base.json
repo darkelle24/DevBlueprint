@@ -12,11 +12,11 @@
       "owner": "managed"
     },
     ".blueprint/events/catalog.yml": {
-      "sha256": "7840d4c348edc35b86db2c4fff0b07d6257ca84988eefd380f967586058f923f",
+      "sha256": "d4f0acfea86a30e0459beac0d02bd745eb8fec0ac6daf23f6f6aefbc67e22176",
       "owner": "managed"
     },
     ".blueprint/git/defaults.yml": {
-      "sha256": "3ae756f336c8f78b7fb24f5c50ec5456842218119676e8081eff49edb8bd5524",
+      "sha256": "54d2c053f61ce4a0e6b58865f58421b78884f758cdd4834c0c2b9643656f6197",
       "owner": "managed"
     },
     ".blueprint/git/gitmojis.json": {
@@ -27,12 +27,20 @@
       "sha256": "217f105cfdd1d2ed0a4e77485eeddf858a74203104891cab1c6b4f912f5c0d9c",
       "owner": "managed"
     },
+    ".blueprint/instructions/git/changelog.md": {
+      "sha256": "5d72c70f50ef2fee54a1d84ee7bf51a4a7cb0587f35e5d6330112067ee7384fd",
+      "owner": "managed"
+    },
     ".blueprint/instructions/git/commit.md": {
-      "sha256": "831b5a0347710e6203eacda13b29d4f284fbc487cb329927b800ebe68056cf89",
+      "sha256": "718ef90199164f97a9b9c016c161a87c547e6751a9266bfddbd6e8b2f7661faa",
+      "owner": "managed"
+    },
+    ".blueprint/instructions/git/release.md": {
+      "sha256": "7c96a0d089b0e897f607d43a5ae9dccd2e8cc993750a9cccd954a8a0d7efd246",
       "owner": "managed"
     },
     ".blueprint/manifest.yml": {
-      "sha256": "6cc3d715d1baf0b95751d483f3a034bc93d1c1d6a7b44261d8b362d8c6047b22",
+      "sha256": "4f5a87abf52c7cef771047376cbdaa6e736700a9fae1f33dd034dfda3a61869e",
       "owner": "managed"
     },
     ".blueprint/modules/markdownlint/.dockerignore": {
@@ -79,8 +87,28 @@
       "sha256": "4eb8e5eb93765a9ec5a4f452412539fdf6b194a8b0174e7ccbfd55be8675394e",
       "owner": "managed"
     },
+    ".blueprint/prompts/audit-correction.md": {
+      "sha256": "31fac1ff33d805d1379eae4db6c6b5dc8de09a66407c5dc3358f7d6b6fcb03a7",
+      "owner": "managed"
+    },
+    ".blueprint/prompts/audit.md": {
+      "sha256": "a6589d3803d574437011c205857e1cb1fb12a7ace022822d80b088a6715ae827",
+      "owner": "managed"
+    },
+    ".blueprint/prompts/changelog-review.md": {
+      "sha256": "84d613d28ca8585d5e4d728b0d400b652f65fcb542c9a4717a29035a359d618c",
+      "owner": "managed"
+    },
     ".blueprint/prompts/changelog.md": {
-      "sha256": "f30bd8fbadbaefaf5f400d2c8891d8c47a7589743fc59c113b72ef827ff092d4",
+      "sha256": "ccfb493f2df44ee8f4182aff65ec1498ba62df96b60d7f2470f40b18ed9544be",
+      "owner": "managed"
+    },
+    ".blueprint/prompts/release.md": {
+      "sha256": "165f7a0367778afcc149564302a336401e44fdc81f5b6e5d4e57ecc5ff0bb468",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/audit.schema.json": {
+      "sha256": "8d502b37dd5266682c8783e31586e64dac306365b1a1a7347beb089d81c71dfd",
       "owner": "managed"
     },
     ".blueprint/schemas/configuration.schema.json": {
@@ -100,7 +128,7 @@
       "owner": "managed"
     },
     ".blueprint/schemas/git.schema.json": {
-      "sha256": "029d94b47c89ec9cdefe8158a89841706af9846571c08cd291650e5e8d7be0da",
+      "sha256": "c05d3e08bb02b95b429ab85122c62604c216388361e2edbfc0d6be716c3a87c8",
       "owner": "managed"
     },
     ".blueprint/schemas/lockfile.schema.json": {
@@ -168,11 +196,15 @@
       "owner": "shared"
     },
     ".github/workflows/git-standard.yml": {
-      "sha256": "41077a903e9d27269901372f38734a5464293f7dab013608633ed81b34d0008a",
+      "sha256": "da55b911940b6f6ed52e23a314340036daaccc12ccb64d8e42aef9c9431bf860",
       "owner": "shared"
     },
     ".github/workflows/publish-images.yml": {
       "sha256": "14aeb97de8b7f6e77900a1e61df36df9cebcbb9c559808602ec04e5436388bdc",
+      "owner": "shared"
+    },
+    ".github/workflows/release-check.yml": {
+      "sha256": "121c4dbde532cb8510aaea7821064051a16f4ecc389b2bba34866facbe7a64f7",
       "owner": "shared"
     },
     ".gitignore": {
@@ -188,7 +220,7 @@
       "owner": "shared"
     },
     ".vscode/tasks.json": {
-      "sha256": "a8989ce5dc6bdf139cfcd7e6d1790af1540316234d4fc1025a080a85ca22eab6",
+      "sha256": "a9fb61f3d513c57b83e6389e634f29bbbed02261c7673e2ad1d020f54c9fa9d8",
       "owner": "shared"
     },
     "AGENTS.md": {

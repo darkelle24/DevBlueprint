@@ -14,10 +14,16 @@ relations: []
 Le contrat `git.schema.json` valide les surcharges du projet dans
 `config/git.yml`. `.blueprint/git/defaults.yml` porte les comportements par
 défaut, notamment le début de couverture et l'exemption fondée sur le diff.
-Le [guide Git](../guides/git-standard.md) décrit les marqueurs SHA du
-changelog et les preuves demandées lors d'un contrôle de release.
+Les marqueurs SHA, les qualifications et les séparateurs Markdown du
+changelog sont contrôlés par le lecteur structuré. Les documents REV
+emploient `document.schema.json` pour l'en-tête et
+`audit.schema.json` pour `extensions.audit`. La CLI rattache l'audit à un
+SHA complet et vérifie les relations, les anomalies et les verdicts.
+Le rapport d'audit réutilise `validation-report.schema.json` pour le
+résultat de validation et ajoute les données de préparation de release.
+[Guide Git](../guides/git-standard.md)
 
-Les dix contrats distribués résident sous `.blueprint/schemas/`. Les schémas
+Les douze contrats distribués résident sous `.blueprint/schemas/`. Les schémas
 du package vérifient les données des projets avec Draft 2020-12. Les
 `extensions` du projet, des documents et des cibles Docker permettent d'ajouter
 du contexte, selon leurs contrats respectifs. Les paramètres de module sont

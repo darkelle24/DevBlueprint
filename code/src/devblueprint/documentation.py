@@ -28,7 +28,11 @@ def issue(code: str, message: str, path: str | None = None, severity: str = "err
 
 
 def markdown_metadata(path: Path) -> dict | None:
-    contents = path.read_text(encoding="utf-8-sig").splitlines()
+    return parse_markdown_metadata(path.read_text(encoding="utf-8-sig"))
+
+
+def parse_markdown_metadata(text: str) -> dict | None:
+    contents = text.splitlines()
     if not contents or contents[0] != "---":
         return None
     try:

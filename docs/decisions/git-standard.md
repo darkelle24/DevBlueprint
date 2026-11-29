@@ -42,6 +42,31 @@ relations:
 
 Les événements `commit.before`, `commit.after`, `push.completed`,
 `merge.completed`, `changelog.before_update`, `changelog.completed`,
-`release.before`, `release.approved` et `release.completed` sont disponibles
-dans le catalogue déclaratif. Ils permettent de préparer des intégrations
-futures, par exemple une revue Elephant Goldfish avant une release.
+`changelog.before_review`, `audit.before`, `audit.completed`,
+`release.before`, `release.before_approval`, `release.approved` et
+`release.completed` sont déclarés dans le catalogue. Les futurs modules
+pourront annoncer les événements compatibles. Le projet choisira le
+déclencheur et les conditions. Un appel IA demandera sa propre autorisation.
+
+## Stabilisation du changelog et de la release
+
+- La structure détaillée s'applique aux nouveaux projets. Les projets en
+  place conservent le format antérieur jusqu'à une migration explicite.
+  Le contrôle d'ancres et de cibles locales évite une dépendance à un
+  linter réseau. Le format machine est le Markdown qualifié lui-même.
+- Le lecteur Git natif fournit la chaîne et le premier parent. Une
+  bibliothèque Git supplémentaire reproduirait les opérations déjà
+  nécessaires au hook et à la distribution. Le diff demeure la source de
+  preuve des revues. Les prompts transmettent les commandes et bornes
+  Git afin de limiter le contexte et le risque d'y copier des secrets.
+- Les audits sont des documents REV avec une extension validée. Les
+  rapports finalisés sont conservés. Un contre-audit ultérieur cite les
+  constats d'origine qu'il a vérifiés. La preuve s'applique à un SHA exact
+  puis, pour la préparation finale, aux seuls ajouts de rapports, au
+  rattrapage admissible et à la substitution de version synchronisée.
+  L'accord humain est explicite. La signature et l'identité du réviseur
+  relèvent de la politique de projet.
+- Le socle conserve une CLI Python et deux workflows en lecture seule.
+  L'automatisation existante de publication d'images conserve son activation
+  séparée. L'adaptation du format, le stockage REV et la comparaison
+  stricte des sources sont des décisions prises pendant l'implémentation.

@@ -1,0 +1,74 @@
+name: DevBlueprint release check
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Target version for a pre-version check
+        type: string
+      tests:
+        description: I attest the relevant tests were verified
+        type: boolean
+      migrations:
+        description: I attest migrations were reviewed
+        type: boolean
+      notes:
+        description: I attest release notes were reviewed
+        type: boolean
+      roadmap:
+        description: I attest roadmap criteria were reviewed
+        type: boolean
+      approval:
+        description: Human approval was obtained for this phase
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install DevBlueprint
+        env:
+          DEVBLUEPRINT_REQUIREMENT: ${{ vars.DEVBLUEPRINT_REQUIREMENT }}
+        run: |
+          if [ -f code/src/devblueprint/git_standard.py ] && [ -f copier.yml ]; then
+            python -m pip install .
+          elif [ -n "$DEVBLUEPRINT_REQUIREMENT" ]; then
+            python -m pip install -- "$DEVBLUEPRINT_REQUIREMENT"
+          else
+            echo "::error::Configure DEVBLUEPRINT_REQUIREMENT with a trusted pinned DevBlueprint package or wheel URL."
+            exit 1
+          fi
+      - name: Check release readiness
+        env:
+          TARGET: ${{ inputs.version }}
+          TESTS: ${{ inputs.tests }}
+          MIGRATIONS: ${{ inputs.migrations }}
+          NOTES: ${{ inputs.notes }}
+          ROADMAP: ${{ inputs.roadmap }}
+          APPROVAL: ${{ inputs.approval }}
+        run: |
+          args=()
+          if [ -n "$TARGET" ]; then args+=(--version "$TARGET"); fi
+          if [ "$TESTS" = true ]; then args+=(--ack tests); fi
+          if [ "$MIGRATIONS" = true ]; then args+=(--ack migrations); fi
+          if [ "$NOTES" = true ]; then args+=(--ack notes); fi
+          if [ "$ROADMAP" = true ]; then args+=(--ack roadmap); fi
+          if [ "$APPROVAL" = true ]; then args+=(--ack approval); fi
+          blueprint release check --json "${args[@]}" > "$RUNNER_TEMP/release-report.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: devblueprint-release-check
+          path: ${{ runner.temp }}/release-report.json
+          if-no-files-found: ignore

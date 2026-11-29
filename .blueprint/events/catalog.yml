@@ -19,5 +19,9 @@ events:
   - merge.completed
   - changelog.before_update
   - changelog.completed
+  - changelog.before_review
+  - audit.before
+  - audit.completed
+  - release.before_approval
   - release.approved
   - release.completed

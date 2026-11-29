@@ -88,8 +88,17 @@ capacités supplémentaires. Le contrôle de la recette applicative et des donn�
 du contexte relève du projet. La publication GHCR suit son propre workflow
 d'activation et de permissions.
 
-Le standard Git prolonge le cœur sans module ni compte d'IA. Il valide les
-commits, calcule la couverture sur le premier parent et propose un prompt à
-partir des SHA et des commandes Git. Les contrôles de release utilisent la
-version du produit et les attestations explicites décrites dans le
-[guide Git](../guides/git-standard.md).
+Le standard Git prolonge le cœur sans module ni compte d'IA. Le validateur
+des commits et celui du changelog partagent le catalogue et les règles de
+qualification. Le changelog compare les entrées à la chaîne de premier
+parent et calcule les périodes d'après les sources de version dans Git.
+Les prompts transmettent des SHA et des commandes d'inspection à Codex
+ou Hermes. Les agents utilisent les preuves du projet pour leurs analyses.
+
+Les contrôles de release combinent couverture, état Git, sources de
+version, politique et rapports d'audit du projet. Le schéma de document
+porte l'identité et les relations REV. Une extension validée porte l'état
+audité et les anomalies. La vérification finale rattache le commit dédié
+de version et ses sources synchronisées au candidat inspecté. La CLI
+présente les conditions bloquantes et les attestations de l'opérateur.
+[Guide Git](../guides/git-standard.md)

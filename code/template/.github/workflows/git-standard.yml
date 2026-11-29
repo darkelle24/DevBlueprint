@@ -4,6 +4,7 @@ on:
   push:
   pull_request:
     types: [opened, synchronize, reopened, edited]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -54,7 +55,8 @@ jobs:
           directory=$(mktemp -d "$RUNNER_TEMP/devblueprint-git.XXXXXXXX")
           echo "directory=$directory" >> "$GITHUB_OUTPUT"
           result=0
-          blueprint git ci --event-file "$GITHUB_EVENT_PATH" --output "$directory" --json || result=$?
+          blueprint git ci --event-file "$GITHUB_EVENT_PATH" --event-name "$GITHUB_EVENT_NAME" \
+            --event-ref "$GITHUB_REF" --output "$directory" --json || result=$?
           if [ -f "$directory/git-report.json" ] && jq -e '.status == "changelog-incomplete"' "$directory/git-report.json" >/dev/null; then
             echo "::warning::The first-parent changelog is incomplete. Open the workflow artifacts for the report and prompt."
           fi

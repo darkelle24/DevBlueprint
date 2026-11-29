@@ -2,167 +2,198 @@
 schema_version: 1
 id: GUIDE-004
 type: guide
-title: Commits Gitmoji, changelog et préparation des releases
+title: Commits Gitmoji, changelog, audits et releases
 status: implemented
-summary: Validation locale et CI, rattrapage du changelog et contrôle des releases.
+summary: Préparer un commit, documenter les changements et contrôler un candidat de release.
 tags: []
 relations:
   - type: relates_to
     target: DEC-003
 ---
 
-# Commits Gitmoji, changelog et préparation des releases
+# Commits Gitmoji, changelog, audits et releases
 
-## Commit et configuration
+## Conventions et hooks Git
 
-Le format DevBlueprint est `<gitmoji> <type>(<scope>): <description>`.
-L'emoji est un caractère Unicode. Le projet peut rendre le scope obligatoire.
-Pour une rupture, utilisez `!` après le type ou le scope, ou un pied
-`BREAKING CHANGE: ...` séparé du corps par une ligne vide. Si le projet le
-demande, ajoutez un pied `OpenSpec: identifiant-du-changement`. La langue
-configurée guide la rédaction et la revue humaine.
+Utilisez `<gitmoji> <type>(<scope>): <description>` avec un caractère Unicode.
+La politique combine `.blueprint/git/defaults.yml` et `config/git.yml`.
+`types` remplace le mapping complet. Ajoutez `custom_gitmojis` pour déclarer
+un nouveau glyphe et associez son nom à un type. Consultez le catalogue
+distribué sous `.blueprint/git/gitmojis.json`. Le symbole 🐳 pour `build` est
+une extension DevBlueprint. Avec `multiple_scopes: true`, une virgule sépare
+les scopes dans un même commit. La langue guide la rédaction et la revue.
 
-Les règles effectives associent `.blueprint/git/defaults.yml` et les valeurs
-de `config/git.yml`, validées par `.blueprint/schemas/git.schema.json`.
-La propriété `types` remplace le mapping complet. Les associations de types et le catalogue officiel
-distribué constituent la référence des Gitmojis autorisés. 🐳 est l'extension
-DevBlueprint prévue pour `build`. Les exceptions
-automatiques prennent un couple auteur Git et titre exact. Définissez-les
-uniquement dans un dépôt où les auteurs autorisés sont contrôlés. L'adresse
-enregistrée par Git est déclarative et peut être usurpée. La liste est vide
-par défaut. Un merge
-natif autorisé est reconnu d'après ses parents ou le contexte du hook.
+Pour une rupture, ajoutez `!` après le type ou le scope ou un pied
+`BREAKING CHANGE: ...` après une ligne vide. Ajoutez également le pied
+`OpenSpec: identifiant-du-changement` si la politique l’exige. Le mode
+`merge: native` accepte les sujets usuels de Git pour un vrai merge.
+Les exceptions automatiques associent un courriel d'auteur exact à des
+sujets précis. Activez-les seulement avec une politique d'identité Git.
 
-```shell
-blueprint git commit-message --type feat --scope cli --description "Add a status check"
+~~~shell
+blueprint git status
+blueprint git commit-message --type feat --scope cli --description "Add coverage"
 blueprint git validate --message-file message.txt
 blueprint git validate --base SHA_AVANT --head SHA_APRES
 blueprint git hooks install --plan
 blueprint git hooks install
 blueprint git hooks uninstall
-```
+~~~
 
-Activez l'environnement qui fournit `blueprint` avant d'utiliser le hook.
-Ajoutez `--conventional` à `git commit-message` pour exporter le format
-utilisable par les outils Conventional Commits.
-Un hook ou un `core.hooksPath` existant reste sous la responsabilité du projet.
-Pour une installation personnalisée, appelez
-`blueprint git validate --hook --message-file "$1"` depuis le hook existant.
-Les worktrees d'un même dépôt partagent le répertoire d'administration Git.
-Le hook observe le nettoyage Git configuré et le contexte d'édition.
-Une option `--cleanup` ponctuelle reste à vérifier dans le commit final en CI.
+Ajoutez `--conventional` pour exporter sans préfixe Gitmoji. Activez la
+CLI dans le PATH avant d'utiliser le hook. Si le projet gère déjà le hook
+ou `core.hooksPath`, insérez
+`blueprint git validate --hook --message-file "$1"` dans son hook existant.
+Les worktrees partagent leur répertoire Git d'administration. Une option de
+nettoyage ponctuelle de Git reste soumise au contrôle CI du message final.
 
-## VS Code, Codex et Hermes
+## Rattrapage, revue et traçabilité
 
-Pour intégrer les contributions après la mise à jour d'un projet existant,
-préservez ses fichiers partagés si Copier signale un conflit, puis utilisez
-`blueprint vscode git --plan` et `blueprint vscode git`. L'ajout est ciblé sur
-les listes Git de VS Code et conserve les autres réglages, tâches et
-commentaires JSONC. Si une tâche personnalisée porte déjà un libellé réservé,
-la fusion signale le conflit avant toute écriture. Pour préserver un conflit
-Copier, ajoutez par exemple `--preserve .vscode/settings.json` à la mise à jour.
+La couverture suit le premier parent de la branche configurée. Un merge
+classique compte une fois et se documente avec son diff au premier parent.
+Le squash compte une fois et le rebase conserve une entrée par commit
+effectivement intégré. `changelog.start_after` exclut la borne et le passé
+du contrôle. Conservez l'historique éditorial sous `<!-- blueprint:end -->`.
+Un clone shallow exige l'historique complet. En cas de divergence, examinez
+les SHA et les bornes avant de reprendre le rattrapage. La date inscrite dans
+l'entrée est celle du commit Git. Les événements push fournissent leurs bornes.
 
-La clé expérimentale
-`github.copilot.chat.commitMessageGeneration.instructions` pointe vers
-`.blueprint/instructions/git/commit.md`, partagée avec les agents. Pour
-vérifier le générateur, ouvrez le dossier dans VS Code avec Copilot connecté,
-indexez un changement jetable, déclenchez la génération depuis le panneau Git
-puis vérifiez l'emoji, le type et le scope avec la CLI. Le test automatisé porte
-sur la configuration et sa fusion. La réponse d'un modèle peut varier.
-[Référence officielle VS Code](https://code.visualstudio.com/docs/agents/reference/ai-settings)
-
-## Couverture et rattrapage
-
-Les entrées structurées suivent le premier parent de la branche principale,
-de la plus récente à la plus ancienne. Le début de couverture est explicite
-avec `changelog.start_after`, un SHA complet exclu du contrôle du changelog
-et des messages Git sur main. Conservez le
-contenu historique en dehors de la zone structurée. La date est celle du
-commit Git et les événements GitHub fournissent les bornes du push.
-Un clone shallow doit être complété avec `git fetch --unshallow`. En cas de
-divergence, examinez les références avant de définir un nouveau périmètre.
-
-```shell
+~~~shell
 blueprint changelog status --json
 blueprint changelog scan --json
 blueprint changelog diff SHA
 blueprint changelog prompt --limit 10
+blueprint changelog draft --from SHA --limit 5
+blueprint changelog review-prompt --version 1.2.0 --agent hermes
 blueprint changelog validate
-```
+~~~
 
-Pour chaque SHA manquant, utilisez les commandes de comparaison du prompt.
-Après avoir examiné le diff, rédigez une entrée de ce format avant
-`<!-- blueprint:end -->`. Si le marqueur manque, placez-le avant l'historique
-éditorial existant.
+Le prompt et le brouillon fournissent des SHA et des commandes d'inspection.
+Préservez l'ordre décroissant des entrées. La revue peut sélectionner
+`--from` et `--through`, deux bornes inclusives, et `--limit` limite le lot.
+La revue compare le texte aux vrais diffs et vérifie les omissions. Le
+validateur contrôle exclusivement les propriétés déterministes.
 
-```markdown
+~~~markdown
 <!-- blueprint:commit SHA_COMPLET -->
-### ✨ Titre descriptif
+### ✨ feat(cli): Ajouter un contrôle de couverture
 
 Date : 2026-11-29
 Commit : `a8f42d1`
 
-**Added**
+#### Résumé
 
-- Décrire le comportement introduit.
+La CLI compare les entrées structurées aux commits du premier parent.
 
-**Impact**
+#### ✨ Fonctionnalités
 
-Expliquer pour qui le comportement change.
-```
+- ✨ feat(cli, changelog), ⚡ perf(git): Indexer les SHA pour détecter les entrées
+  manquantes en un seul parcours.
 
-Avec une origine GitHub reconnue, liez le SHA abrégé à l'URL canonique du
-commit. Ajoutez les sections pertinentes parmi Added, Changed, Deprecated,
-Removed, Fixed, Security, Performance, Tests, Documentation, Infrastructure
-et Compatibility. Expliquez les ruptures dans une section **Breaking** ou
-**Compatibility**, avec la migration si nécessaire. Ne donnez des résultats
-de tests que si vous disposez de preuves.
+#### Références et traçabilité
 
-Un changement de version du produit utilise `## 🔖 VERSION X` comme titre,
-et `**Changement de version : A → X**` dans ce même bloc. Le SHA complet et
-les sections descriptives restent obligatoires. Un changement du socle
-DevBlueprint à version du produit identique reste un changement ordinaire.
+- [Spécification](openspec/specs/git-standard/spec.md)
+~~~
 
-Une maintenance `docs(changelog)` est exemptée si son diff touche
-exclusivement le changelog. Un merge autorisé limité au changelog suit la même
-règle. Les commits mêlant code et changelog restent à documenter.
+Liez le SHA abrégé à l’URL canonique si l’origine GitHub est reconnue.
+Le glyphe de catégorie doit figurer dans au moins une qualification du point.
+Utilisez `#### Compatibilité et migration` pour décrire les ruptures.
+Ajoutez les liens vérifiés vers audits, roadmap, tâches, spécifications et
+changements OpenSpec. Actualisez les liens vers les changements archivés.
+La CLI vérifie les cibles et ancres locales. La revue vérifie leur pertinence.
 
-## CI et releases
+Copier conserve la politique et le changelog d'un projet existant. Le mode
+`legacy` maintient le format antérieur. Pour passer à
+`changelog.entry_format: detailed`, enrichissez les entrées couvertes avec
+leurs résumés et qualifications en conservant SHA, ordre, liens et archives.
+Validez le résultat dans une copie ou une branche de maintenance.
 
-Pour un enfant, configurez la variable GitHub `DEVBLUEPRINT_REQUIREMENT`
-avec une roue de confiance ou une dépendance épinglée accessible au runner.
-Le dépôt DevBlueprint peut construire son propre package depuis le checkout.
-Pour une pull request visant la branche configurée, la CLI et la politique
-proviennent du commit de base. Le job vérifie les commits propres à la tête
-de la PR et, avec `validate_pr_title`, son titre pour le squash. Protégez aussi
-le workflow lui-même par les règles de revue du dépôt.
-Le contrôle du titre porte sur le sujet. Si un pied OpenSpec est obligatoire,
-incluez-le dans le corps du message de squash effectivement intégré.
+Un commit `docs(changelog)` ou un merge autorisé modifiant exclusivement
+le changelog peut être exempté. Justifiez toute correction d'une entrée
+existante avec un pied `Changelog-Correction: motif` après une ligne vide.
+La suppression de marqueurs SHA ou l'altération de l'historique éditorial
+retire l'exemption même avec ce pied. Restaurez les entrées affectées et
+documentez le commit destructeur. Le code, la configuration ou d'autres
+changements mêlés au journal exigent une entrée.
 
-Le push utilise `before` exclu et `after` inclus. La couverture lit le
-changelog de `after` en CI et le fichier de travail pour les commandes
-locales. Le job publie uniquement le JSON généré et le lot de rattrapage.
-Le statut incomplet est signalé
-sans bloquer le rattrapage. Activez `changelog.blocking_push` pour faire
-échouer le job en cas de couverture incomplète. `release check` échoue dans
-ce cas, et `release plan` indique `ready: false`. Le workflow facultatif
-de publication conserve sa propre politique.
+## Version du produit
 
-Configurez `version` avec `format`, un `path` et un `key` pour TOML ou JSON.
-Les formats texte, TOML, JSON et csproj sont pris en charge. Pour csproj,
-l'élément par défaut est `Version`. Les versions sont lues dans les arbres Git.
-Une valeur illisible, absente ou ambiguë parmi les commits couverts bloque
-le contrôle de release. Une transition décroissante est également bloquée
-par défaut. Pour adopter le standard avec un ancien historique, choisissez
-et documentez une borne de couverture.
+Configurez `version.format` et `version.path`. TOML et JSON requièrent une
+`key` pointée. Pour csproj, l'élément par défaut est `Version`. Le format
+`pattern` attend une expression à un groupe capturant la version, par exemple
+`^config/version="([^"]+)"$` pour Godot. Les fichiers synchronisés se déclarent
+sous `version.secondary`. La lecture se fait dans les arbres Git, et la version
+du produit reste distincte des versions du socle, de la CLI et des outils.
 
-```shell
+Un changement de version reçoit une règle Markdown `---` après le marqueur
+SHA, suivie de `## 🔖 VERSION X` et de
+`**Changement de version : A → X**`. Ajoutez `### Résumé de la version` avec
+un à cinq points qualifiés couvrant la période indiquée dans le prompt.
+Décrivez aussi les changements du commit qui porte le nouveau numéro.
+Le marqueur représente une transition Git. Le canal de release établit
+le statut de publication.
+
+## Audit et préparation de release
+
+~~~shell
+blueprint audit prompt --scope release --version 1.2.0 --agent codex
+blueprint audit status --version 1.2.0 --json
+blueprint audit validate --version 1.2.0
+blueprint audit correction-prompt REV-001
+blueprint release prompt --version 1.2.0
 blueprint release plan
+blueprint release check --version 1.2.0 --ack tests --ack migrations --ack notes --ack approval
 blueprint release check --ack tests --ack migrations --ack notes --ack approval
-```
+~~~
 
-Exécutez les tests et vérifiez les migrations, les notes et l'accord humain
-avant de les attester. Ajoutez `--ack roadmap` si une roadmap est configurée.
-La CLI contrôle aussi les tâches OpenSpec actives, la branche, l'état Git,
-la version et la disponibilité locale du tag suggéré. La création du tag et
-la publication relèvent d'une décision distincte.
+Effectuez l'audit dans une session indépendante avant le changement de
+version. Placez le rapport sous le répertoire `reviews/` de la documentation.
+Il porte un ID REV, le type `review`, les preuves et `extensions.audit`
+conforme à `audit.schema.json`. La date de création correspond à la date
+d'audit. Le rapport indique le SHA, les versions, le périmètre, le réviseur,
+la méthode, les résultats, les limites et le verdict. Distinguez les tests
+exécutés, simulés et seulement configurés.
+
+Corrigez les P0 et P1 avant de poursuivre. `release.block_p2` peut étendre
+ce blocage aux P2. Conservez chaque rapport finalisé et liez le contre-audit
+par `relations` et `supersedes`. Le contre-audit atteste les anomalies
+résolues dans `resolves`, au format `REV-001#IDENTIFIANT`.
+
+Le contrôle préalable exige un audit suivi dans Git pour la cible, de
+périmètre global ou release, puis l'accord humain. Après accord, changez
+uniquement les valeurs de version dans les sources déclarées. La validation
+finale accepte ensuite les ajouts de rapports valides, la maintenance
+admissible du journal et le changement dédié de version. Une modification
+du code invalide la preuve. L'identité du réviseur et l'authenticité de
+l'audit relèvent de la procédure humaine du projet.
+
+Attestez les vérifications et l'accord avec `--ack` après les avoir obtenus.
+Ajoutez `--ack roadmap` si une roadmap est configurée. La commande contrôle
+également la branche, la propreté de Git, le tag local suggéré, la cohérence
+des sources et les tâches OpenSpec actives. La création du tag et la
+publication requièrent des décisions distinctes.
+
+## VS Code et CI
+
+Le réglage expérimental `github.copilot.chat.commitMessageGeneration.instructions`
+pointe vers `.blueprint/instructions/git/commit.md`. Pour tester la génération,
+ouvrez VS Code avec Copilot connecté, indexez un changement jetable, générez
+le message dans le panneau Git et validez-le avec la CLI.
+[Documentation VS Code](https://code.visualstudio.com/docs/agents/reference/ai-settings)
+
+Pour ajouter les contributions aux projets existants, conservez leurs
+fichiers partagés si Copier signale un conflit, puis exécutez
+`blueprint vscode git --plan` et `blueprint vscode git`. La fusion préserve
+les réglages, tâches, entrées et commentaires JSONC personnalisés. Un
+identifiant personnalisé portant le même nom qu'une contribution est signalé.
+
+Les workflows enfants exigent une source de confiance épinglée dans
+`DEVBLUEPRINT_REQUIREMENT`. Le contrôle de PR utilise la CLI et le contrat
+de la base. Il valide le titre si `validate_pr_title` est actif. Protégez le
+workflow par les règles de revue du dépôt. La vérification du push traite
+les bornes GitHub `before` et `after` et lit le journal de `after`.
+Elle publie un rapport JSON et un prompt Markdown. Activez
+`changelog.blocking_push` pour bloquer les pushes incomplets. Une release
+exige toujours une couverture complète. Un déclenchement manuel vérifie
+la branche principale. Le workflow manuel `release-check.yml` produit le
+rapport de préparation avec des attestations explicites de l'opérateur.
