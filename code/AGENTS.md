@@ -1,0 +1,11 @@
+# Développement de DevBlueprint
+
+Depuis la racine, lisez `docs/architecture/architecture.md` avant de modifier un
+contrat ou la logique de mise à jour. Le package Python se trouve dans
+`code/src/`, et `code/template/` fournit tout le contenu distribué. La copie
+racine sous `.blueprint/` appartient au projet auto-hébergé.
+
+Validez avec `python -m pytest code/tests`. Les marqueurs `network` et
+`docker` correspondent à des vérifications qui utilisent de vrais outils.
+Testez les changements du template sur un projet jetable. Pour un nouveau
+module, commencez par `code/development/README.md`.

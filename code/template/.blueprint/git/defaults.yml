@@ -1,0 +1,37 @@
+schema_version: 1
+main_branch: main
+language: en
+types:
+  feat: [sparkles, boom]
+  fix: [bug, lock, boom]
+  docs: [memo]
+  refactor: [recycle, fire, boom]
+  test: [white-check-mark]
+  perf: [zap]
+  build: [whale, arrow-up, arrow-down]
+  ci: [construction-worker]
+  chore: [wrench]
+  style: [art]
+  merge: [twisted-rightwards-arrows]
+  release: [bookmark]
+  revert: [rewind]
+scopes: []
+scope_required: false
+max_subject: 100
+openspec: optional
+merge: native
+automatic: []
+changelog:
+  path: CHANGELOG.md
+  start_after: null
+  maintenance_exemption: true
+  batch_size: 15
+  blocking_push: false
+version:
+  format: none
+release:
+  tag_prefix: v
+  roadmap: null
+  openspec_changes: openspec/changes
+  monotonic_versions: true
+validate_pr_title: true

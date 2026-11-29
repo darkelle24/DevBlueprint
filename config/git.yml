@@ -1,0 +1,7 @@
+schema_version: 1
+version:
+  format: toml
+  path: pyproject.toml
+  key: project.version
+release:
+  roadmap: docs/design/roadmap.md

@@ -1,0 +1,80 @@
+---
+schema_version: 1
+id: GUIDE-002
+type: guide
+title: Bootstrap et auto-mise à jour de DevBlueprint
+status: implemented
+summary: Reconstruction de la CLI et mise à jour du socle depuis un checkout isolé.
+tags: []
+relations:
+  - type: relates_to
+    target: ARC-001
+  - type: relates_to
+    target: DEC-002
+---
+
+# Bootstrap et auto-mise à jour de DevBlueprint
+
+## Reconstruire la CLI
+
+Depuis la racine du checkout, utilisez un Python 3.11 à 3.14 et Git.
+Créez un environnement neuf à partir du code et de `code/template/`, même si la
+CLI sur le PATH ou les fichiers racine sous `.blueprint/` sont endommagés.
+
+~~~powershell
+python -m venv .local/recovery
+.\.local\recovery\Scripts\python.exe -m pip install ".[test]"
+.\.local\recovery\Scripts\blueprint.exe --version
+.\.local\recovery\Scripts\python.exe -m pytest -m "not network and not docker"
+~~~
+
+Sous Linux, utilisez `.local/recovery/bin/python` et
+`.local/recovery/bin/blueprint`. Choisissez un autre nom de dossier si
+`.local/recovery` existe déjà et que son environnement est suspect. La
+construction de la roue et du sdist se lance depuis la racine avec
+`python -m build`. Les dépendances Python doivent être accessibles depuis
+l'index configuré ou un cache préalablement alimenté.
+
+La copie de référence sous `.blueprint/`, ses réponses et son verrou se
+restaurent depuis un commit connu du projet. Un diagnostic éventuel se fait
+avec le chemin complet de la CLI reconstruite. Pour examiner le contenu de
+référence sans modifier le dépôt, générez un nouveau projet dans `.local/`
+avec la roue stable. Restaurez uniquement les fichiers du socle dont le diff
+a été revu. Les réponses, la référence de mise à jour et la version doivent
+correspondre à la même installation.
+
+## Tester une évolution du template
+
+La version installée dans ce dépôt est 0.1.2. Conservez la roue stable et la
+roue candidate dans deux environnements séparés. La CLI stable peut valider
+le socle installé. Utilisez une CLI compatible avec le
+chemin `code/template/` lors de la mise à jour.
+
+Une fois le changement du template commité, pointez la CLI candidate vers
+le checkout local et le commit retenu. Générez un projet jetable avec
+`blueprint init .local/template-check --template . --ref <commit>`, validez-le
+et relisez son inventaire. Testez la migration avec
+`python -m pytest code/tests/integration/test_self_hosting.py` avant de
+mettre à jour votre propre dépôt.
+
+## Appliquer sur une branche de maintenance
+
+Depuis une branche ou un worktree Git propre consacré à la mise à jour,
+exécutez avec la CLI candidate les commandes suivantes. Choisissez
+explicitement le commit de template testé. Si le dépôt vient d'être initialisé,
+enregistrez d'abord un commit qui identifie le contenu à sauvegarder.
+
+~~~shell
+blueprint update --template . --ref <commit> --plan
+blueprint update --template . --ref <commit>
+git diff --check
+git diff
+blueprint validate
+~~~
+
+Consultez le commit de sauvegarde et le plan avant d'appliquer. En cas de
+conflit sur un fichier partagé, examinez la personnalisation et utilisez
+`--preserve <chemin>` pour conserver la version que vous avez commitée.
+L'application respecte la propriété du dépôt et conserve `code/`, y compris
+le template qui sert à construire la CLI suivante. Il n'y a aucun
+déclenchement depuis l'installation, les tests ou la CI.

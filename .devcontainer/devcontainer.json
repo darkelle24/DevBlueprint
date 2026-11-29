@@ -1,0 +1,10 @@
+{
+  "name": "DevBlueprint development",
+  "build": {
+    "dockerfile": "../docker/Dockerfile",
+    "context": "..",
+    "target": "runtime"
+  },
+  "overrideCommand": true,
+  "remoteUser": "blueprint"
+}

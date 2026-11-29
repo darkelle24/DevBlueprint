@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "registry",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "installations": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-f0-9]{64}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "module": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "module_version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+          },
+          "tool_version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+          },
+          "platform": {
+            "enum": [
+              "windows",
+              "linux",
+              "docker"
+            ]
+          },
+          "architecture": {
+            "enum": [
+              "x64",
+              "arm64"
+            ]
+          },
+          "mode": {
+            "enum": [
+              "shared",
+              "project",
+              "docker"
+            ]
+          },
+          "state": {
+            "enum": [
+              "incomplete",
+              "installed"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "projects": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "maxLength": 80
+                },
+                "root": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "root"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "module",
+          "module_version",
+          "tool_version",
+          "platform",
+          "architecture",
+          "mode",
+          "state",
+          "path",
+          "projects"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "installations"
+  ],
+  "additionalProperties": false
+}

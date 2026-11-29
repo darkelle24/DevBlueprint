@@ -1,0 +1,8 @@
+_src_path: devblueprint
+_commit: bundled
+project_name: DevBlueprint
+project_id: devblueprint
+description: CLI and Copier template for autonomous software repositories
+project_type: application
+languages:
+- python

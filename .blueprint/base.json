@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "blueprint_version": "0.1.2",
+  "revision": "bundled",
+  "files": {
+    ".agents/README.md": {
+      "sha256": "b60b3e0e23304f03b967db1dc5a67137bcab14919c8037170fa666889c8d17a4",
+      "owner": "shared"
+    },
+    ".blueprint/VERSION": {
+      "sha256": "297b50f08386d3521f8fdaf2f78eb8d9d0acdf452d2e61596905fba37208c792",
+      "owner": "managed"
+    },
+    ".blueprint/events/catalog.yml": {
+      "sha256": "7840d4c348edc35b86db2c4fff0b07d6257ca84988eefd380f967586058f923f",
+      "owner": "managed"
+    },
+    ".blueprint/git/defaults.yml": {
+      "sha256": "3ae756f336c8f78b7fb24f5c50ec5456842218119676e8081eff49edb8bd5524",
+      "owner": "managed"
+    },
+    ".blueprint/git/gitmojis.json": {
+      "sha256": "4e29f32582348c87a5806ba5467e09489dcfed08462560dad559c3f68c73c7c0",
+      "owner": "managed"
+    },
+    ".blueprint/instructions/documentation.md": {
+      "sha256": "217f105cfdd1d2ed0a4e77485eeddf858a74203104891cab1c6b4f912f5c0d9c",
+      "owner": "managed"
+    },
+    ".blueprint/instructions/git/commit.md": {
+      "sha256": "831b5a0347710e6203eacda13b29d4f284fbc487cb329927b800ebe68056cf89",
+      "owner": "managed"
+    },
+    ".blueprint/manifest.yml": {
+      "sha256": "6cc3d715d1baf0b95751d483f3a034bc93d1c1d6a7b44261d8b362d8c6047b22",
+      "owner": "managed"
+    },
+    ".blueprint/modules/markdownlint/.dockerignore": {
+      "sha256": "5a2e1b2f577d46f7a54f04cb1bb4d156d6d6ba6ef37e09ba4500b0ee91587ddd",
+      "owner": "managed"
+    },
+    ".blueprint/modules/markdownlint/README.md": {
+      "sha256": "d62528efc7fdc1be131f55ab2784d2f119d50bbbe1fc7c0e05f50ea227634e8f",
+      "owner": "managed"
+    },
+    ".blueprint/modules/markdownlint/config/config.schema.json": {
+      "sha256": "1f63126579a7e62fccc1d29526fe79a2d2e9db74b186897afe4cec94a6d105c0",
+      "owner": "managed"
+    },
+    ".blueprint/modules/markdownlint/config/defaults.yml": {
+      "sha256": "96dac2bff18182082803d8da84d7e59faedaaffba7b4ef81d078954794099a92",
+      "owner": "managed"
+    },
+    ".blueprint/modules/markdownlint/docker/Dockerfile": {
+      "sha256": "6abe5871c95d38030ef7c0f6dcc2f259bc014a84da37156e96d4e4090555bb09",
+      "owner": "managed"
+    },
+    ".blueprint/modules/markdownlint/install.py": {
+      "sha256": "0f5842bdbd11c64a90b75ed22a12f3841aaac103ddcd39655154aac286ee8418",
+      "owner": "managed"
+    },
+    ".blueprint/modules/markdownlint/instructions.md": {
+      "sha256": "530f72c0f9313a47ba1eb8360118839aeb9ba6e61808277c1502d0f19d375b1a",
+      "owner": "managed"
+    },
+    ".blueprint/modules/markdownlint/module.yml": {
+      "sha256": "19dc8d031f357902c76cac9e6b7e8f21724d6aa9700c0a3bda23b3343bace175",
+      "owner": "managed"
+    },
+    ".blueprint/modules/markdownlint/package-lock.json": {
+      "sha256": "d34e99839cc03df91250bd39813e481da9b2e5ffe72cd05a264d84c77d6eb541",
+      "owner": "managed"
+    },
+    ".blueprint/modules/markdownlint/package.json": {
+      "sha256": "a455f0509caf454e9cad5e7e1fdc14058f8dcf2b8f7bd000b095514971b26f6b",
+      "owner": "managed"
+    },
+    ".blueprint/modules/markdownlint/smoke.md": {
+      "sha256": "4eb8e5eb93765a9ec5a4f452412539fdf6b194a8b0174e7ccbfd55be8675394e",
+      "owner": "managed"
+    },
+    ".blueprint/prompts/changelog.md": {
+      "sha256": "f30bd8fbadbaefaf5f400d2c8891d8c47a7589743fc59c113b72ef827ff092d4",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/configuration.schema.json": {
+      "sha256": "b47c2ebf95835ffb891086c358b62633edc025ebddb037f54bc7e06edec24067",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/distribution.schema.json": {
+      "sha256": "fd95b3d77057168daad6363b49a1375c05bf2eee0bca9ad27bedada58d55545e",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/docker.schema.json": {
+      "sha256": "f25ed75a44167e660c12cb12e2dde73b879f72fe7ad22e7349f5622bb5ada579",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/document.schema.json": {
+      "sha256": "1c2ac25cb291f804927130294f13e5c29fad9a2454e81963b09af2f2323e820d",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/git.schema.json": {
+      "sha256": "029d94b47c89ec9cdefe8158a89841706af9846571c08cd291650e5e8d7be0da",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/lockfile.schema.json": {
+      "sha256": "2859a4fd87822da95361b57f365034f64e792ca6e4371b649dd89179cdec4d49",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/manifest.schema.json": {
+      "sha256": "a608d3bae72bdc92d9f5373fb45ded3b8f39f8f24afb201b44c09d0a9f38beb7",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/module.schema.json": {
+      "sha256": "81692352a570587f05c989ca9e5a07f4d5cd29845ceb5e4cf08ea0c91362b8a9",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/project.schema.json": {
+      "sha256": "3b7831779a551fc8a5e0ac4e17b173cee5b2050a5312827ac4ba6958cc672e9c",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/registry.schema.json": {
+      "sha256": "2dd4649dac510a4ea0d758319aabc1b924b9540a06fec57e974c6f37f3508ba3",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/validation-report.schema.json": {
+      "sha256": "de24adf0c001b92d1e2c740ab03194c45a2531338a0decc0725402e038b03fba",
+      "owner": "managed"
+    },
+    ".blueprint/templates/architecture.md": {
+      "sha256": "45fcebc8372ac4ffe65ae68bf2de16e7ea8e9e916d6f8fe08909d5312ac2d220",
+      "owner": "managed"
+    },
+    ".blueprint/templates/decision.md": {
+      "sha256": "6c20ffaebdea0ea63a6cf7408a530e03f9049dec402e4b5657d3713af9f79e55",
+      "owner": "managed"
+    },
+    ".blueprint/templates/design.md": {
+      "sha256": "08e9d803b0a38f0d32303bc5be51cb2dbc6247daf326c33b1c78c89a87c28f56",
+      "owner": "managed"
+    },
+    ".blueprint/templates/discussion.md": {
+      "sha256": "463167f75ba97a7272abc7393531246f4b4d5dd03a67523686bd6634610ba1d3",
+      "owner": "managed"
+    },
+    ".blueprint/templates/guide.md": {
+      "sha256": "fd308bd568d31b52d10b8e7e960317a5bed3b572d8490648e71b7dbcd6cc1c31",
+      "owner": "managed"
+    },
+    ".blueprint/templates/reference.md": {
+      "sha256": "c6705a083ca0bd2147dcddeb199a6ec22d6e4bfaaf524128ab2610ea50f786fc",
+      "owner": "managed"
+    },
+    ".blueprint/templates/review.md": {
+      "sha256": "a96214c3e7a5ce3d2c8c93a0e1075849175d2c1b9a0b2deb1e4308b857292d93",
+      "owner": "managed"
+    },
+    ".devcontainer/devcontainer.json": {
+      "sha256": "1d624347099d8ecc30f579aaa66ed73c62089b014636eb93288165fcba341c45",
+      "owner": "shared"
+    },
+    ".dockerignore": {
+      "sha256": "6d5fb90405ebc4a3f9c12336c89d52948e96f1b9024a16ecb69e13290831bcec",
+      "owner": "shared"
+    },
+    ".gitattributes": {
+      "sha256": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
+      "owner": "shared"
+    },
+    ".github/workflows/git-standard.yml": {
+      "sha256": "41077a903e9d27269901372f38734a5464293f7dab013608633ed81b34d0008a",
+      "owner": "shared"
+    },
+    ".github/workflows/publish-images.yml": {
+      "sha256": "14aeb97de8b7f6e77900a1e61df36df9cebcbb9c559808602ec04e5436388bdc",
+      "owner": "shared"
+    },
+    ".gitignore": {
+      "sha256": "5accf68ee4c195beff261afd3f009c99fa9fd3c43db54fb33fb9e53ee9c4b5cb",
+      "owner": "shared"
+    },
+    ".vscode/extensions.json": {
+      "sha256": "afdd1098c45ec804d4027bfd8463724baa033155fb52022ce417abfd2b771778",
+      "owner": "shared"
+    },
+    ".vscode/settings.json": {
+      "sha256": "bce7d6c6c7a9925d08166f0010cd74fa4cf35a845ba9b145cd1e5d73bf0e9c3f",
+      "owner": "shared"
+    },
+    ".vscode/tasks.json": {
+      "sha256": "a8989ce5dc6bdf139cfcd7e6d1790af1540316234d4fc1025a080a85ca22eab6",
+      "owner": "shared"
+    },
+    "AGENTS.md": {
+      "sha256": "24dcd6a5f326621b95ae61f0f15d9ad07451c32cfd66b0b596b0a751150eacbd",
+      "owner": "shared"
+    }
+  }
+}

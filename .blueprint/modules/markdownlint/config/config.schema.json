@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "rules": {
+      "type": "object",
+      "propertyNames": {"pattern": "^(default|MD[0-9]{3})$"},
+      "additionalProperties": {"type": "boolean"},
+      "required": ["default"]
+    },
+    "globs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "maxLength": 512}
+    }
+  },
+  "additionalProperties": false,
+  "required": ["rules", "globs"]
+}

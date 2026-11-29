@@ -1,0 +1,7 @@
+**
+!package.json
+!package-lock.json
+!install.py
+!smoke.md
+!docker/
+!docker/Dockerfile

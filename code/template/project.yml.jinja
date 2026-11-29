@@ -1,0 +1,29 @@
+schema_version: 1
+project:
+  id: {{ project_id | tojson }}
+  name: {{ project_name | tojson }}
+  description: {{ description | tojson }}
+  type: {{ project_type | tojson }}
+  languages: {{ languages | tojson }}
+paths:
+  code: code
+  documentation: docs
+  configuration: config
+  artifacts: artifacts
+modules: {}
+agents:
+  codex: {enabled: true}
+  hermes: {enabled: false}
+targets:
+  - {platform: docker, environment: docker, usage: development, agent: codex}
+  - {platform: docker, environment: docker, usage: ci}
+  - {platform: docker, environment: docker, usage: production}
+docker:
+  enabled: true
+  config: config/docker.yml
+validation:
+  documents: true
+  events: {}
+publication:
+  enabled: false
+  registry: ghcr

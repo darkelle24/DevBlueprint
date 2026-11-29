@@ -1,0 +1,40 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "DevBlueprint: Test repository",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": ["-m", "pytest", "code/tests"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Build CLI",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": ["-m", "build"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Validate",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["validate"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Docker Plan",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["docker", "plan"],
+      "problemMatcher": []
+    }
+  ,
+  {"label": "DevBlueprint: Validate Commits", "type": "process", "command": "blueprint", "args": ["git", "validate"], "problemMatcher": []},
+  {"label": "DevBlueprint: Changelog Status", "type": "process", "command": "blueprint", "args": ["changelog", "status"], "problemMatcher": []},
+  {"label": "DevBlueprint: Scan Missing Changelog Entries", "type": "process", "command": "blueprint", "args": ["changelog", "scan"], "problemMatcher": []},
+  {"label": "DevBlueprint: Generate Changelog Prompt", "type": "process", "command": "blueprint", "args": ["changelog", "prompt"], "problemMatcher": []},
+  {"label": "DevBlueprint: Validate Changelog", "type": "process", "command": "blueprint", "args": ["changelog", "validate"], "problemMatcher": []},
+  {"label": "DevBlueprint: Release Check", "type": "process", "command": "blueprint", "args": ["release", "check"], "problemMatcher": []}
+]
+}

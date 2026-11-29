@@ -1,0 +1,32 @@
+schema_version: 1
+id: markdownlint
+module_version: 0.1.0
+tool_version: 0.24.2
+category: cli_tool
+description: Check Markdown files with markdownlint-cli2.
+platforms: {windows: true, linux: true, docker: true}
+architectures: [x64, arm64]
+dependencies: []
+installations: [shared, project, docker]
+implementation: markdownlint-npm
+operations: [install, configure, update, uninstall, doctor]
+configuration:
+  defaults: config/defaults.yml
+  schema: config/config.schema.json
+agents: {codex: not_required, hermes: not_required}
+vscode:
+  extensions: [DavidAnson.vscode-markdownlint]
+  settings:
+    markdownlint.config:
+      default: true
+  tasks:
+    - label: "DevBlueprint: Markdownlint"
+      command: blueprint
+      args: [module, run, markdownlint]
+docker:
+  recipe: docker/Dockerfile
+  targets: [development, ci]
+  context: .blueprint/modules/markdownlint
+permissions: [network, user_storage, project_storage, container_build, external_process]
+diagnostics: ["Node.js >=22", "npm >=9", "CLI version and executable health"]
+events: []

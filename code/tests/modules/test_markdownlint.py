@@ -1,0 +1,79 @@
+import os
+import sys
+from dataclasses import replace
+
+import pytest
+
+from devblueprint import modules
+from devblueprint.core import Project, atomic_write
+
+
+def make_context(path):
+    project = Project.load(path)
+    return modules.context(project, modules.discover(project), "markdownlint")
+
+
+def test_missing_prerequisites(generated, invoke, monkeypatch):
+    invoke("--project", generated, "module", "enable", "markdownlint")
+    adapter = modules.adapter()
+    monkeypatch.setattr(adapter["shutil"], "which", lambda _: None)
+    result = invoke("--project", generated, "module", "doctor", "markdownlint", code=1)
+    assert "Node.js and npm" in result["error"]
+    assert not modules.registry_path().exists()
+
+
+def test_simulated_failure_recovery_and_version_coexistence(generated, invoke, monkeypatch):
+    invoke("--project", generated, "module", "enable", "markdownlint")
+    context = make_context(generated)
+    adapter = dict(modules.adapter())
+    monkeypatch.setattr(modules, "adapter", lambda: adapter)
+    runtime = ("node", "npm", "v22.16.0", "10.9.2")
+    monkeypatch.setattr(modules, "runtime_for", lambda _: runtime)
+
+    def fail(source, destination, version, tools):
+        raise adapter["InstallError"]("simulated install failure")
+
+    def fake_install(source, destination, version, tools):
+        atomic_write(destination / "test-version", version)
+
+    monkeypatch.setitem(adapter, "install", fail)
+    with pytest.raises(modules.Error, match="simulated"):
+        modules.install(context)
+    entries = modules.registry()["installations"]
+    key, path = modules.installation(context, runtime)
+    assert entries[key]["state"] == "incomplete"
+    assert not path.exists()
+
+    monkeypatch.setitem(adapter, "install", fake_install)
+    monkeypatch.setattr(modules, "installed", lambda ctx, root, _: (root / "test-version").is_file())
+    assert not modules.install(context)["reused"]
+    assert modules.install(context)["reused"]
+    other_version = replace(context, lock={**context.lock, "tool_version": "0.20.0"})
+    assert not modules.install(other_version)["reused"]
+    assert {entry["tool_version"] for entry in modules.registry()["installations"].values()} == {"0.24.2", "0.20.0"}
+
+
+@pytest.mark.network
+@pytest.mark.skipif(os.environ.get("DEVBLUEPRINT_TEST_NETWORK") != "1", reason="set DEVBLUEPRINT_TEST_NETWORK=1")
+def test_real_npm_install_shared_across_clones_with_different_config(generated, invoke, tmp_path):
+    other = tmp_path / "Clone"
+    invoke("init", other, "--id", "exampleproject")
+    for project in (generated, other):
+        invoke("--project", project, "module", "enable", "markdownlint")
+    atomic_write(other / "config/modules/markdownlint.yml",
+                 "schema_version: 1\nvalues: {rules: {MD013: true}}\n")
+    first = invoke("--project", generated, "setup")["modules"][0]["installation"]
+    second = invoke("--project", other, "setup")["modules"][0]["installation"]
+    assert first["target"] == second["target"]
+    assert not first["reused"] and second["reused"] and second["references"] == 2
+    assert invoke("--project", generated, "module", "doctor", "markdownlint")["installed"]
+    atomic_write(generated / "README.md", "# Guide\n\n" + "un axe " * 40 + "fin\n")
+    atomic_write(other / "README.md", (generated / "README.md").read_bytes())
+    assert invoke("--project", generated, "module", "run", "markdownlint")["files"] >= 1
+    report = invoke("--project", other, "module", "run", "markdownlint", code=1)
+    assert any(finding["rule"] == "MD013" for finding in report["findings"])
+    invoke("--project", generated, "module", "disable", "markdownlint")
+    assert invoke("--project", other, "module", "doctor", "markdownlint")["ok"]
+    detached = invoke("--project", generated, "module", "uninstall", "markdownlint")
+    assert detached["installations"][0]["remaining_references"] == 1
+    assert invoke("--project", other, "module", "doctor", "markdownlint")["ok"]

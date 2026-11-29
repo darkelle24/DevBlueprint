@@ -1,0 +1,29 @@
+schema_version: 1
+blueprint_version: 0.1.2
+rules:
+  - {pattern: ".blueprint/**", owner: managed}
+  - {pattern: ".blueprint/base.json", owner: generated}
+  - {pattern: ".copier-answers.yml", owner: generated}
+  - {pattern: "blueprint.lock.yml", owner: generated}
+  - {pattern: ".vscode/settings.json", owner: shared}
+  - {pattern: ".vscode/tasks.json", owner: shared}
+  - {pattern: ".vscode/extensions.json", owner: shared}
+  - {pattern: ".github/workflows/publish-images.yml", owner: shared}
+  - {pattern: ".github/workflows/git-standard.yml", owner: shared}
+  - {pattern: ".devcontainer/devcontainer.json", owner: shared}
+  - {pattern: ".gitignore", owner: shared}
+  - {pattern: ".gitattributes", owner: shared}
+  - {pattern: ".dockerignore", owner: shared}
+  - {pattern: "AGENTS.md", owner: shared}
+  - {pattern: ".agents/README.md", owner: shared}
+  - {pattern: ".local/**", owner: generated}
+  - {pattern: "artifacts/**", owner: generated}
+  - {pattern: "openspec/**", owner: tool_managed, tool: openspec}
+  - {pattern: "project.yml", owner: project}
+  - {pattern: "README.md", owner: project}
+  - {pattern: "CHANGELOG.md", owner: project}
+  - {pattern: "code/**", owner: project}
+  - {pattern: "config/**", owner: project}
+  - {pattern: "docs/**", owner: project}
+  - {pattern: "docker/**", owner: project}
+root_exceptions: {}

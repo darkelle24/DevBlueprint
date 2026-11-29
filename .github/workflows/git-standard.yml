@@ -1,0 +1,69 @@
+name: DevBlueprint Git standard
+
+on:
+  push:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: checkout
+      - uses: actions/checkout@v6
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: pr-objects
+      - name: Import pull request Git objects
+        if: github.event_name == 'pull_request'
+        working-directory: checkout
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: git fetch --no-tags "$GITHUB_WORKSPACE/pr-objects" "$PR_HEAD"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install DevBlueprint
+        working-directory: checkout
+        env:
+          DEVBLUEPRINT_REQUIREMENT: ${{ vars.DEVBLUEPRINT_REQUIREMENT }}
+        run: |
+          if [ -f code/src/devblueprint/git_standard.py ] && [ -f copier.yml ]; then
+            python -m pip install .
+          elif [ -n "$DEVBLUEPRINT_REQUIREMENT" ]; then
+            python -m pip install -- "$DEVBLUEPRINT_REQUIREMENT"
+          else
+            echo "::error::Configure DEVBLUEPRINT_REQUIREMENT with a trusted pinned DevBlueprint package or wheel URL."
+            exit 1
+          fi
+      - name: Validate event and prepare reports
+        id: check
+        working-directory: checkout
+        run: |
+          directory=$(mktemp -d "$RUNNER_TEMP/devblueprint-git.XXXXXXXX")
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+          result=0
+          blueprint git ci --event-file "$GITHUB_EVENT_PATH" --output "$directory" --json || result=$?
+          if [ -f "$directory/git-report.json" ] && jq -e '.status == "changelog-incomplete"' "$directory/git-report.json" >/dev/null; then
+            echo "::warning::The first-parent changelog is incomplete. Open the workflow artifacts for the report and prompt."
+          fi
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.check.outputs.directory != ''
+        with:
+          name: devblueprint-git
+          path: |
+            ${{ steps.check.outputs.directory }}/git-report.json
+            ${{ steps.check.outputs.directory }}/changelog-prompt.md
+          if-no-files-found: ignore

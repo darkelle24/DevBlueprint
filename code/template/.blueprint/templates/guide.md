@@ -1,0 +1,7 @@
+# {{title}}
+
+## Prérequis
+
+## Étapes
+
+## Vérification

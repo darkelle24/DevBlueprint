@@ -1,0 +1,7 @@
+# {{title}}
+
+## Contexte
+
+## Décision
+
+## Conséquences

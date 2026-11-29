@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "docker",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "targets": {
+      "type": "object",
+      "properties": {
+        "development": {
+          "type": "object",
+          "properties": {
+            "dockerfile": {
+              "type": "string",
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$"
+            },
+            "context": {
+              "type": "string",
+              "pattern": "^(?:\\.|^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$)$"
+            },
+            "image": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._/-]*(?::[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127})?$"
+            },
+            "test": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            },
+            "compose": {
+              "type": "string",
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$"
+            },
+            "devcontainer": {
+              "type": "boolean"
+            },
+            "ci": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "dockerfile",
+            "context",
+            "image"
+          ],
+          "additionalProperties": false
+        },
+        "ci": {
+          "type": "object",
+          "properties": {
+            "dockerfile": {
+              "type": "string",
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$"
+            },
+            "context": {
+              "type": "string",
+              "pattern": "^(?:\\.|^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$)$"
+            },
+            "image": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._/-]*(?::[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127})?$"
+            },
+            "test": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            },
+            "compose": {
+              "type": "string",
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$"
+            },
+            "devcontainer": {
+              "type": "boolean"
+            },
+            "ci": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "dockerfile",
+            "context",
+            "image"
+          ],
+          "additionalProperties": false
+        },
+        "production": {
+          "type": "object",
+          "properties": {
+            "dockerfile": {
+              "type": "string",
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$"
+            },
+            "context": {
+              "type": "string",
+              "pattern": "^(?:\\.|^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$)$"
+            },
+            "image": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._/-]*(?::[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127})?$"
+            },
+            "test": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            },
+            "compose": {
+              "type": "string",
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$"
+            },
+            "devcontainer": {
+              "type": "boolean"
+            },
+            "ci": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "dockerfile",
+            "context",
+            "image"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "extensions": {
+      "type": "object",
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "schema_version",
+    "targets"
+  ],
+  "additionalProperties": false
+}

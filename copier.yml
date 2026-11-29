@@ -1,0 +1,21 @@
+_subdirectory: code/template
+_answers_file: .copier-answers.yml
+_templates_suffix: .jinja
+_min_copier_version: "9.19.1"
+
+project_name:
+  type: str
+  help: Nom lisible du projet
+project_id:
+  type: str
+  help: Identifiant stable en kebab-case
+description:
+  type: str
+  default: ""
+project_type:
+  type: str
+  default: other
+  choices: [application, library, game, service, other]
+languages:
+  type: yaml
+  default: []

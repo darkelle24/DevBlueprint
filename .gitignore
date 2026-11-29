@@ -1,0 +1,17 @@
+.venv/
+.local/
+artifacts/
+dist/
+build/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+node_modules/
+coverage/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.npmrc

@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "devblueprint"
+version = "0.1.2"
+description = "Versioned foundations and tooling for autonomous software projects"
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "copier==9.19.1",
+    "filelock>=3.18,<4",
+    "jsonschema[format-nongpl]>=4.23,<5",
+    "PyYAML>=6.0.2,<7",
+    "packaging>=24,<27",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10", "build>=1.2,<2", "hatchling>=1.27,<2"]
+
+[project.scripts]
+blueprint = "devblueprint.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["code/src/devblueprint"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"code/template" = "devblueprint/_bundle/code/template"
+"copier.yml" = "devblueprint/_bundle/copier.yml"
+"distribution.yml" = "devblueprint/_bundle/distribution.yml"
+
+[tool.hatch.build.targets.sdist]
+include = ["/code/src", "/code/template", "/copier.yml", "/distribution.yml", "/pyproject.toml", "/README.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["code/tests"]
+addopts = "-ra"
+markers = [
+    "network: installs pinned packages from the official npm registry",
+    "docker: requires a running Docker daemon and a Linux builder",
+]

@@ -1,0 +1,8 @@
+schema_version: 1
+values:
+  rules:
+    default: true
+    MD013: false
+  globs:
+    - README.md
+    - docs/**/*.md

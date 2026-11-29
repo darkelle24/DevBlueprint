@@ -1,0 +1,13 @@
+.local/
+.venv/
+artifacts/
+node_modules/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.npmrc
+coverage/

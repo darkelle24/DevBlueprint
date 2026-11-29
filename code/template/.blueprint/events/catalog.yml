@@ -1,0 +1,23 @@
+schema_version: 1
+events:
+  - design.created
+  - design.before_approval
+  - architecture.before_approval
+  - specification.before_approval
+  - task.before_start
+  - implementation.completed
+  - tests.completed
+  - task.before_completion
+  - documentation.completed
+  - migration.before_completion
+  - docker.before_build
+  - docker.build.completed
+  - release.before
+  - commit.before
+  - commit.after
+  - push.completed
+  - merge.completed
+  - changelog.before_update
+  - changelog.completed
+  - release.approved
+  - release.completed

@@ -1,0 +1,142 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "DevBlueprint: Setup",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "setup"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Validate",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "validate"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Doctor",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "doctor"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Update Plan",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "update",
+        "--plan"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Docker Plan",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "docker",
+        "plan"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Generate Docker Prompt",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "docker",
+        "prompt"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Docker Build",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "docker",
+        "build"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Docker Test",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "docker",
+        "test"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Validate Commits",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "git",
+        "validate"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Changelog Status",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "changelog",
+        "status"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Scan Missing Changelog Entries",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "changelog",
+        "scan"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Generate Changelog Prompt",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "changelog",
+        "prompt"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Validate Changelog",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "changelog",
+        "validate"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Release Check",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "release",
+        "check"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

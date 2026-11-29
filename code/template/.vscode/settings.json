@@ -1,0 +1,10 @@
+{
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "github.copilot.chat.commitMessageGeneration.instructions": [
+    {
+      "file": ".blueprint/instructions/git/commit.md"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+schema_version: 1
+values:
+  rules:
+    # Document metadata has a title even when the body has one heading.
+    MD025: false
+  globs:
+    - AGENTS.md
+    - README.md
+    - CHANGELOG.md
+    - docs/**/*.md
+    - code/AGENTS.md
+    - code/development/README.md
+    - openspec/**/*.md

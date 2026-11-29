@@ -1,0 +1,5 @@
+{
+  "name": "Project development",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "remoteUser": "vscode"
+}

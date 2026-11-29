@@ -1,0 +1,18 @@
+# Rattrapage du changelog
+
+Lis les instructions Git du projet. Travaille uniquement dans le changelog.
+Pour chaque SHA manquant, ouvre le message, les noms et statuts des fichiers,
+puis le diff réel. Pour un merge, compare avec le premier parent.
+Examine les sources, configurations, dépendances, tests, documents, renommages,
+suppressions et références OpenSpec pertinentes.
+
+Résume les effets observables, l'impact et, le cas échéant, les ruptures ou
+migrations. Regroupe les changements pertinents par catégorie. Indique les
+tests modifiés et distingue-les des tests dont l'exécution est attestée.
+Choisis le Gitmoji du changement. Préserve les entrées existantes et traite
+chaque SHA une seule fois, du plus récent au plus ancien dans le document.
+
+Utilise les marqueurs SHA complets et un séparateur pour chaque changement
+de version du produit. Préserve l'historique Git et le code applicatif.
+Vérifie avec `blueprint changelog validate`, corrige les erreurs puis résume
+les entrées ajoutées et les vérifications. N'inclus aucun secret.

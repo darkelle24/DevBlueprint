@@ -1,0 +1,345 @@
+"""Command-line entry points for DevBlueprint V0.1."""
+
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+from contextlib import nullcontext
+from pathlib import Path
+
+from filelock import Timeout
+
+from . import __version__, distribution, documentation, environment, git_cli, git_standard, modules, vscode_git
+from .core import Error, Project, check, emit_report, json_text, parse_yaml
+
+
+def parser() -> argparse.ArgumentParser:
+    root = argparse.ArgumentParser(prog="blueprint", description="Versioned foundations for autonomous repositories")
+    root.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    root.add_argument("--project", type=Path, help="path to the project directory")
+    root.add_argument("--json", action="store_true", help="emit JSON (also accepted after subcommands)")
+    commands = root.add_subparsers(dest="command", required=True)
+
+    def action(group, name, description, *, plan=False):
+        sub = group.add_parser(name, help=description)
+        if plan:
+            sub.add_argument("--plan", "--dry-run", action="store_true", help="show changes without applying them")
+        return sub
+
+    def source(sub):
+        sub.add_argument("--template", type=Path, help="approved local template repository")
+        sub.add_argument("--ref", help="Git revision in the local template repository")
+
+    init = action(commands, "init", "generate an autonomous project with Copier", plan=True)
+    init.add_argument("destination", type=Path)
+    init.add_argument("--name")
+    init.add_argument("--id")
+    init.add_argument("--description", default="")
+    init.add_argument("--type", choices=("application", "library", "game", "service", "other"), default="other")
+    init.add_argument("--language", action="append", default=[])
+    source(init)
+    action(commands, "status", "show blueprint, modules and publication state")
+    action(commands, "setup", "install and configure active locked modules", plan=True)
+    action(commands, "doctor", "diagnose project and active tools")
+    action(commands, "validate", "validate the project without modifying its files")
+    update = action(commands, "update", "plan or apply a reviewed Copier template update", plan=True)
+    source(update)
+    update.add_argument("--preserve", action="append", default=[], metavar="SHARED_PATH",
+                        help="resolve a shared-file conflict by keeping the committed project content")
+
+    group = action(commands, "module", "manage catalog modules").add_subparsers(dest="operation", required=True)
+    action(group, "list", "list the complete available catalog")
+    action(group, "status", "show available, active, installed and configured states").add_argument("name", nargs="?")
+    for operation in ("enable", "disable", "install", "configure", "uninstall", "update", "doctor", "config", "run"):
+        sub = action(group, operation, f"{operation} a module", plan=operation in (
+            "enable", "disable", "install", "configure", "uninstall", "update",
+        ))
+        sub.add_argument("name")
+        if operation == "enable":
+            sub.add_argument("--mode", choices=("shared", "project", "docker"))
+        if operation in ("configure", "config", "run"):
+            sub.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                             help="override a setting such as rules.MD013=true for this invocation")
+
+    group = action(commands, "lock", "inspect and regenerate the portable lockfile").add_subparsers(
+        dest="operation", required=True,
+    )
+    action(group, "check", "check the lock without writing files")
+    action(group, "refresh", "regenerate exact lock entries from the approved active catalog", plan=True)
+
+    group = action(commands, "docker", "plan, build, or test a Docker target").add_subparsers(
+        dest="operation", required=True,
+    )
+    for operation in ("plan", "prompt", "build", "test"):
+        sub = action(group, operation, f"{operation} a Docker target", plan=operation in ("build", "test"))
+        sub.add_argument("--target", choices=environment.DOCKER_TARGETS, default="development")
+        if operation == "prompt":
+            sub.add_argument("--agent", choices=("codex", "hermes"))
+
+    group = action(commands, "doc", "create and validate Markdown documents").add_subparsers(
+        dest="operation", required=True,
+    )
+    new = action(group, "new", "create a document from a standard template", plan=True)
+    new.add_argument("type", choices=documentation.TYPES)
+    new.add_argument("title")
+    new.add_argument("--summary", required=True)
+    action(group, "validate", "validate document metadata, uniqueness and relationships")
+
+    group = action(commands, "agent", "show instructions for a configured agent").add_subparsers(
+        dest="operation", required=True,
+    )
+    action(group, "instructions", "select instructions for active modules").add_argument(
+        "--agent", choices=("codex", "hermes"), required=True,
+    )
+    group = action(commands, "vscode", "inspect workspace contributions").add_subparsers(
+        dest="operation", required=True,
+    )
+    action(group, "plan", "list contributions from active modules")
+    action(group, "export", "write a local VS Code workspace with the active contributions", plan=True)
+    action(group, "git", "merge Git contributions into VS Code JSON/JSONC files", plan=True)
+    group = action(commands, "event", "inspect validation policies").add_subparsers(
+        dest="operation", required=True,
+    )
+    action(group, "list", "list standard events and policies")
+    action(group, "simulate", "simulate project policy for an event").add_argument("name")
+    git_cli.register(commands, action)
+    return root
+
+
+def overrides(items: list[str]) -> dict:
+    data = {}
+    for item in items:
+        key, separator, value = item.partition("=")
+        if not separator or not re.fullmatch(r"globs|rules\.(?:default|MD[0-9]{3})", key):
+            raise Error("Use --set globs=[...] or --set rules.MDNNN=true")
+        parsed = parse_yaml(value, "--set")
+        if key == "globs":
+            data[key] = parsed
+        else:
+            data.setdefault("rules", {})[key.split(".")[1]] = parsed
+    return data
+
+
+def init(arguments) -> dict:
+    raw = arguments.destination.absolute()
+    dest = raw.parent.resolve() / raw.name
+    project_id = arguments.id or re.sub(r"[^a-z0-9]+", "-", dest.name.lower()).strip("-")
+    data = {
+        "project_name": arguments.name or dest.name,
+        "project_id": project_id,
+        "description": arguments.description,
+        "project_type": arguments.type,
+        "languages": arguments.language,
+    }
+    template = arguments.template.absolute() if arguments.template is not None else None
+    return distribution.create(dest, data, template, arguments.ref, plan=arguments.plan)
+
+
+def validate(project: Project, *, diagnose=False) -> dict:
+    issues = []
+    checks = ["project"]
+
+    def inspect(code, operation):
+        checks.append(code)
+        try:
+            return operation()
+        except (Error, OSError, UnicodeError) as exc:
+            message = str(exc) if isinstance(exc, Error) else "Required file could not be read"
+            issues.append(documentation.issue(code, message))
+            return None
+
+    inspect("ownership", lambda: distribution.manifest(project))
+    inspect("update-baseline", lambda: distribution.read_base(project))
+    catalog = inspect("module-catalog", lambda: modules.discover(project))
+    if catalog is not None:
+        lock = inspect("lockfile", lambda: modules.lock_check(project, catalog))
+        inspect("events", lambda: environment.events(project, catalog))
+        if lock is not None:
+            for name in lock["modules"]:
+                inspect(f"config-{name}", lambda: modules.effective(project, catalog, name))
+                if diagnose:
+                    result = inspect(f"doctor-{name}", lambda: modules.diagnostics(modules.context(project, catalog, name)))
+                    if result and not result["ok"]:
+                        issues.append(documentation.issue("module-unavailable", f"{name} failed its installation diagnostic"))
+    inspect("docker", lambda: environment.docker_config(project))
+    inspect("git-policy", lambda: git_standard.policy(project))
+    if project.data["validation"]["documents"]:
+        report = documentation.validate_docs(project.path(project.logical("documentation")), project.data["project"]["id"])
+        checks.extend(report["checks"])
+        issues.extend(report["issues"])
+    return emit_report(checks, issues)
+
+
+def run_module(arguments, project: Project, catalog: dict) -> dict:
+    operation = arguments.operation
+    name = getattr(arguments, "name", None)
+    if operation in ("list", "status"):
+        return {"modules": modules.module_status(project, catalog, name)}
+    if operation in ("enable", "disable"):
+        enabled, mode = operation == "enable", getattr(arguments, "mode", None)
+        return modules.set_enabled(project, catalog, name, enabled, mode, plan=arguments.plan)
+    values = overrides(getattr(arguments, "set", []))
+    if operation == "config":
+        return modules.effective(project, catalog, name, values)
+    if operation == "configure":
+        return modules.configure(project, catalog, name, values, plan=arguments.plan)
+    if operation == "uninstall":
+        return modules.uninstall(project, catalog, name, plan=arguments.plan)
+    context = modules.context(project, catalog, name, values)
+    if operation in ("install", "update"):
+        return modules.install(context, plan=arguments.plan)
+    if operation == "doctor":
+        return modules.diagnostics(context)
+    return modules.lint(context)
+
+
+def execute(arguments) -> dict | str:
+    command = arguments.command
+    operation = getattr(arguments, "operation", None)
+    plan = getattr(arguments, "plan", False)
+    if command == "init":
+        return init(arguments)
+    origin = arguments.project or Path.cwd()
+    project = Project.load(origin, exact=arguments.project is not None)
+    writes_project = (
+        command in ("setup", "update") or
+        (command, operation) in {("doc", "new"), ("lock", "refresh"), ("vscode", "export"),
+                                 ("vscode", "git"), ("git", "hooks")} or
+        (command == "module" and operation in ("enable", "disable", "install", "configure", "uninstall", "update"))
+    )
+    with project.project_lock() if writes_project and not plan else nullcontext():
+        # Reload after taking the lock so concurrent CLI invocations cannot write stale metadata.
+        if writes_project and not plan:
+            project = Project.load(project.root, exact=True)
+            distribution.manifest(project)
+            modules.read_lock(project)
+        if command in ("validate", "doctor"):
+            return validate(project, diagnose=command == "doctor")
+        if command in ("git", "changelog", "release"):
+            return git_cli.execute(arguments, project)
+        if (command, operation) == ("vscode", "git"):
+            return vscode_git.merge(project, plan=plan)
+        if command == "update":
+            source = arguments.template.absolute() if arguments.template is not None else None
+            return distribution.updates(project, source, arguments.ref, plan=plan, preserve=arguments.preserve)
+        if command == "doc":
+            if operation == "validate":
+                return documentation.validate_docs(
+                    project.path(project.logical("documentation")), project.data["project"]["id"],
+                )
+            return documentation.new(project, arguments.type, arguments.title, arguments.summary, plan=plan)
+        catalog = modules.discover(project)
+        if command == "module":
+            return run_module(arguments, project, catalog)
+        if command == "status":
+            return {
+                "project": project.data["project"]["id"], "blueprint_version": project.version(),
+                "cli_version": __version__, "modules": modules.module_status(project, catalog),
+                "publication": project.data["publication"]["enabled"],
+            }
+        if command == "setup":
+            modules.lock_check(project, catalog)
+            contexts = [modules.context(project, catalog, name) for name in modules.selected(project, catalog)]
+            previews = []
+            for context in contexts:
+                previews.append({
+                    "installation": modules.install(context, plan=True),
+                    "configuration": modules.configure(project, catalog, context.name, None, plan=True),
+                })
+            if plan:
+                return {"plan": True, "modules": previews}
+            results = []
+            for context in contexts:
+                results.append({
+                    "installation": modules.install(context),
+                    "configuration": modules.configure(project, catalog, context.name, None, plan=False),
+                })
+            return {"plan": False, "modules": results}
+        if command == "lock":
+            if operation == "check":
+                return {"ok": True, "lock": modules.lock_check(project, catalog)}
+            return modules.refresh(project, catalog, plan=plan)
+        if command == "docker":
+            if operation == "plan":
+                return environment.docker_plan(project, catalog, arguments.target)
+            if operation == "prompt":
+                prompt = environment.docker_prompt(project, catalog, arguments.target, arguments.agent)
+                return {"prompt": prompt} if arguments.json else prompt
+            return environment.docker_action(project, catalog, arguments.target, operation, dry_run=plan)
+        if command == "agent":
+            return environment.agents(project, catalog, arguments.agent)
+        if command == "vscode":
+            return environment.vscode(project, catalog) if operation == "plan" else environment.vscode_export(
+                project, catalog, plan=plan,
+            )
+        return environment.events(project, catalog, getattr(arguments, "name", None))
+
+
+def human(value, indentation=0) -> str:
+    if isinstance(value, dict):
+        if not value:
+            return "(none)"
+        lines = []
+        for key, item in value.items():
+            label = key.replace("_", " ")
+            if isinstance(item, (dict, list)) and item:
+                lines.append(" " * indentation + label)
+                lines.append(human(item, indentation + 2))
+            else:
+                lines.append(" " * indentation + f"{label}  {human(item)}")
+        return "\n".join(lines)
+    if isinstance(value, list):
+        if not value:
+            return "(none)"
+        return "\n".join(
+            " " * indentation + "- " + human(item, indentation + 2).lstrip()
+            for item in value
+        )
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return "(none)" if value is None else str(value)
+
+
+def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+    # Keep --json available after a subcommand and reserve it before any '--' delimiter.
+    values = list(sys.argv[1:] if argv is None else argv)
+    end = values.index("--") if "--" in values else len(values)
+    output_json = "--json" in values[:end]
+    values = [value for index, value in enumerate(values) if value != "--json" or index >= end]
+    arguments = parser().parse_args(values)
+    arguments.json = output_json
+    try:
+        result = execute(arguments)
+        if output_json:
+            sys.stdout.write(json_text(result))
+        else:
+            print(human(result))
+        return 1 if isinstance(result, dict) and result.get("ok") is False else 0
+    except (Error, OSError, UnicodeError, Timeout, subprocess.TimeoutExpired) as exc:
+        if isinstance(exc, Error):
+            message = str(exc)
+        elif isinstance(exc, (Timeout, subprocess.TimeoutExpired)):
+            message = "The operation timed out"
+        else:
+            message = f"Filesystem operation failed ({type(exc).__name__})"
+        if arguments.command in ("validate", "doctor") or (
+            arguments.command == "doc" and arguments.operation == "validate"
+        ):
+            report = emit_report(["project"], [documentation.issue("invalid-project", message)])
+            if output_json:
+                sys.stdout.write(json_text(report))
+            else:
+                print(human(report), file=sys.stderr)
+        elif output_json:
+            result = {"ok": False, "error": message}
+            if isinstance(exc, Error) and exc.result:
+                result["details"] = exc.result
+            sys.stdout.write(json_text(result))
+        else:
+            print(f"blueprint: {message}", file=sys.stderr)
+        return 1

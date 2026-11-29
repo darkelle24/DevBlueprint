@@ -1,0 +1,24 @@
+schema_version: 1
+blueprint_version: 0.1.2
+cli_version_range: '>=0.1.0,<0.2.0'
+modules:
+  markdownlint:
+    module_version: 0.1.0
+    tool_version: 0.24.2
+    dependencies: []
+    platforms:
+      windows: &id001
+      - x64
+      - arm64
+      linux: *id001
+      docker: *id001
+    integrity:
+      .dockerignore: 5a2e1b2f577d46f7a54f04cb1bb4d156d6d6ba6ef37e09ba4500b0ee91587ddd
+      config/config.schema.json: 1f63126579a7e62fccc1d29526fe79a2d2e9db74b186897afe4cec94a6d105c0
+      config/defaults.yml: 96dac2bff18182082803d8da84d7e59faedaaffba7b4ef81d078954794099a92
+      docker/Dockerfile: 6abe5871c95d38030ef7c0f6dcc2f259bc014a84da37156e96d4e4090555bb09
+      install.py: 0f5842bdbd11c64a90b75ed22a12f3841aaac103ddcd39655154aac286ee8418
+      package-lock.json: d34e99839cc03df91250bd39813e481da9b2e5ffe72cd05a264d84c77d6eb541
+      package.json: a455f0509caf454e9cad5e7e1fdc14058f8dcf2b8f7bd000b095514971b26f6b
+      smoke.md: 4eb8e5eb93765a9ec5a4f452412539fdf6b194a8b0174e7ccbfd55be8675394e
+    docker_recipe: .blueprint/modules/markdownlint/docker/Dockerfile

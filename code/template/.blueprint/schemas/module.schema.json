@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "module",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 80
+    },
+    "module_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "tool_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "category": {
+      "enum": [
+        "cli_tool",
+        "agent_plugin",
+        "agent_runtime",
+        "desktop_application",
+        "development_framework",
+        "runtime",
+        "service",
+        "integration"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "platforms": {
+      "type": "object",
+      "properties": {
+        "windows": {
+          "type": "boolean"
+        },
+        "linux": {
+          "type": "boolean"
+        },
+        "docker": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "windows",
+        "linux",
+        "docker"
+      ],
+      "additionalProperties": false
+    },
+    "architectures": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "x64",
+          "arm64"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "maxLength": 80
+      },
+      "uniqueItems": true
+    },
+    "installations": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "shared",
+          "project",
+          "docker"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "implementation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "install",
+          "configure",
+          "update",
+          "uninstall",
+          "doctor"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "configuration": {
+      "type": "object",
+      "properties": {
+        "defaults": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$"
+        },
+        "schema": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$"
+        }
+      },
+      "required": [
+        "defaults",
+        "schema"
+      ],
+      "additionalProperties": false
+    },
+    "agents": {
+      "type": "object",
+      "properties": {
+        "codex": {
+          "enum": [
+            "native",
+            "supported",
+            "experimental",
+            "unsupported",
+            "not_required"
+          ]
+        },
+        "hermes": {
+          "enum": [
+            "native",
+            "supported",
+            "experimental",
+            "unsupported",
+            "not_required"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "vscode": {
+      "type": "object",
+      "properties": {
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "command": {
+                "type": "string",
+                "minLength": 1
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "label",
+              "command",
+              "args"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "docker": {
+      "type": "object",
+      "properties": {
+        "recipe": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$"
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "development",
+              "ci",
+              "production"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "context": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\\\:\\u0000-\\u001F<>\"|?*])[^/]+(?:/[^/]+)*/?$"
+        }
+      },
+      "required": [
+        "recipe",
+        "targets",
+        "context"
+      ],
+      "additionalProperties": false
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "network",
+          "user_storage",
+          "project_storage",
+          "container_build",
+          "external_process"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]+(?:[._][a-z]+)+$"
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "module_version",
+    "tool_version",
+    "category",
+    "description",
+    "platforms",
+    "architectures",
+    "dependencies",
+    "installations",
+    "implementation",
+    "operations",
+    "configuration",
+    "agents",
+    "vscode",
+    "permissions",
+    "diagnostics",
+    "events"
+  ],
+  "additionalProperties": false
+}
