@@ -4,6 +4,7 @@ import asyncio
 import os
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,8 @@ def test_docker_mcp_workspace_persists_files(generated, invoke, tmp_path):
     flags = ("--project", generated)
     invoke(*flags, "remote", "init", "--mode", "docker-local")
     info = invoke(*flags, "remote", "generate", "--wheel", tmp_path / WHEEL)
+    fragment, = invoke(*flags, "remote", "connect", "--agent", "codex")["connections"]
+    entry = tomllib.loads((generated / fragment).read_text(encoding="utf-8"))["mcp_servers"][info["workspace"]]
     image = f"{info['workspace']}:{__version__}"
     compose = ["docker", "compose", "--project-name", info["workspace"],
                "-f", str(generated / DEPLOYMENT / "compose.yaml")]
@@ -41,8 +44,9 @@ def test_docker_mcp_workspace_persists_files(generated, invoke, tmp_path):
     git(generated, "bundle", "create", str(bundle), "workspace-test")
 
     async def session_test(write_file):
-        params = mcp.StdioServerParameters(command=launch[0], args=launch[1:])
-        async with stdio_client(params) as (read, write), mcp.ClientSession(read, write) as session:
+        env = {name: os.environ[name] for name in entry.get("env_vars", []) if name in os.environ}
+        params = mcp.StdioServerParameters(command=entry["command"], args=entry["args"], env=env)
+        async with stdio_client(params, errlog=sys.__stderr__) as (read, write), mcp.ClientSession(read, write) as session:
             await session.initialize()
 
             async def call(name, args=None):

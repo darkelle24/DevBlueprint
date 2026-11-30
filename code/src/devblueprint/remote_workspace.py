@@ -15,6 +15,7 @@ import threading
 import time
 import tomllib
 from pathlib import Path
+from sys import platform
 from zipfile import BadZipFile, ZipFile
 
 import yaml
@@ -223,6 +224,8 @@ def client_entry(agent: str, argv: list[str]) -> dict:
     entry = {"command": argv[0], "args": argv[1:]}
     if agent == "codex":
         entry.update(startup_timeout_sec=30, tool_timeout_sec=130)
+        if platform == "win32" and argv[0] == "docker":
+            entry["env_vars"] = ["ProgramFiles"]
     else:
         entry.update(timeout=130)
     return entry

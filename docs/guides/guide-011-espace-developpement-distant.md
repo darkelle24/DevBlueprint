@@ -65,6 +65,10 @@ blueprint remote connect --agent codex --config-file "$env:USERPROFILE/.codex/co
 blueprint remote connect --agent codex --config-file "$env:USERPROFILE/.codex/config.toml"
 ~~~
 
+En mode `docker-local` sous Windows, la configuration Codex transmet la variable
+`ProgramFiles` au lanceur Docker pour qu'il trouve Compose. Relancez
+`blueprint remote connect` pour actualiser une connexion existante.
+
 Rechargez Codex ou ouvrez une nouvelle session. Appelez `workspace_context`
 avec `agent: codex`, lisez `AGENTS.md` avec `read_file`, puis demandez à
 l'agent d'éditer un fichier et d'exécuter un test. La configuration de

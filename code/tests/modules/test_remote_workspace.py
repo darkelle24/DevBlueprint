@@ -11,6 +11,7 @@ from zipfile import ZipFile
 
 import pytest
 
+from devblueprint import remote_workspace
 from devblueprint.core import Error, Project, read_yaml
 from devblueprint.remote_server import Workspace, seed
 from devblueprint.remote_workspace import DEPLOYMENT, WHEEL, configure_client, probe, replace_generated
@@ -82,6 +83,7 @@ def test_generated_docker_and_ssh_configuration(generated, invoke, wheel, tmp_pa
     hermes = read_yaml(generated / configurations[1])
     for entry in (codex["mcp_servers"][compose["name"]], hermes["mcp_servers"][compose["name"]]):
         assert entry["command"] == "ssh"
+        assert "env_vars" not in entry
         assert {"StrictHostKeyChecking=yes", "ForwardAgent=no", "ClearAllForwardings=yes"} <= set(entry["args"])
         assert entry["args"][-2:] == ["server.example.invalid", "blueprint-workspace"]
     assert invoke(*flags, "remote", "update")["workspace"] == compose["name"]
@@ -89,6 +91,31 @@ def test_generated_docker_and_ssh_configuration(generated, invoke, wheel, tmp_pa
     compose_file.write_text("# customization", encoding="utf-8")
     assert "modified" in invoke(*flags, "remote", "update", code=1)["error"]
     assert compose_file.read_text(encoding="utf-8") == "# customization"
+
+
+def test_reconnect_adds_program_files_to_windows_codex_docker_entry(generated, invoke, wheel, tmp_path, monkeypatch):
+    flags = ("--project", generated)
+    invoke(*flags, "remote", "init", "--mode", "docker-local")
+    name = invoke(*flags, "remote", "generate", "--wheel", wheel)["workspace"]
+    client = tmp_path / "config.toml"
+    original = 'mcp_servers = {} # keep this comment\nmodel = "test"'
+    client.write_text(original, encoding="utf-8")
+    connect = (*flags, "remote", "connect", "--agent", "codex", "--config-file", client)
+
+    monkeypatch.setattr(remote_workspace, "platform", "linux")
+    invoke(*connect)
+    assert "env_vars" not in tomllib.loads(client.read_text(encoding="utf-8"))["mcp_servers"][name]
+
+    monkeypatch.setattr(remote_workspace, "platform", "win32")
+    assert invoke(*connect)["connections"][0]["changed"]
+    fragment, = invoke(*flags, "remote", "connect", "--agent", "codex")["connections"]
+    entry = tomllib.loads((generated / fragment).read_text(encoding="utf-8"))["mcp_servers"][name]
+    assert entry["env_vars"] == ["ProgramFiles"]
+    assert tomllib.loads(client.read_text(encoding="utf-8"))["mcp_servers"][name] == entry
+    assert not invoke(*connect)["connections"][0]["changed"]
+
+    invoke(*flags, "remote", "disconnect", "--agent", "codex", "--config-file", client)
+    assert client.read_text(encoding="utf-8") == original
 
 
 @pytest.mark.parametrize(("agent", "original"), [
