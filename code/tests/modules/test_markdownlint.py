@@ -1,6 +1,9 @@
 import os
+import stat
+import subprocess
 import sys
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -85,3 +88,29 @@ def test_registry_equivalent_paths(tmp_path):
     unrelated.mkdir()
     assert modules.same_installation_path(str(unrelated / ".." / installed.name), installed)
     assert not modules.same_installation_path(str(unrelated), installed)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX bind mount permissions")
+def test_docker_lint_mount_is_readable_inside_a_private_directory(generated, invoke, monkeypatch):
+    invoke("--project", generated, "module", "enable", "markdownlint", "--mode", "docker")
+    atomic_write(generated / "docs" / "guide.md", "# Guide\n")
+    context = make_context(generated)
+    runtime = ("docker", "", "x64", "engine")
+    key, target = modules.installation(context, runtime)
+    monkeypatch.setattr(modules, "runtime_for", lambda _: runtime)
+    monkeypatch.setattr(modules, "installed", lambda *_: True)
+    monkeypatch.setattr(modules, "registry", lambda: {
+        "installations": {key: {"state": "installed", "path": target}},
+    })
+
+    def run(args, *, cwd, **kwargs):
+        assert args[args.index("--mount") + 1] == f"type=bind,src={cwd},dst=/workspace,readonly"
+        assert stat.S_IMODE(cwd.parent.stat().st_mode) == 0o700
+        assert stat.S_IMODE(cwd.stat().st_mode) == 0o755
+        assert stat.S_IMODE((cwd / "docs").stat().st_mode) == 0o755
+        for name in (".markdownlint-cli2.yaml", "docs/guide.md"):
+            assert stat.S_IMODE((cwd / name).stat().st_mode) == 0o644
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(modules.subprocess, "run", run)
+    assert modules.lint(context)["ok"]

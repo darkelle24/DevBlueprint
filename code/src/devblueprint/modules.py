@@ -726,6 +726,8 @@ def lint(context: ModuleContext) -> dict:
         raise Error("No Markdown files matched the effective configuration")
     with tempfile.TemporaryDirectory() as temporary:
         scope = Path(temporary)
+        if context.mode == "docker":
+            scope = scope / "workspace"
         for name in sorted(files):
             atomic_write(scoped(scope, name), context.project.require(name).read_bytes())
         atomic_write(scope / ".markdownlint-cli2.yaml", yaml_text({
@@ -735,6 +737,11 @@ def lint(context: ModuleContext) -> dict:
         if context.mode == "docker":
             if "," in str(scope):
                 raise Error("Docker Markdownlint requires a temporary path without a comma")
+            if os.name == "posix":
+                # The image user must read the mount. Its parent stays private on the host.
+                scope.chmod(0o755)
+                for path in scope.rglob("*"):
+                    path.chmod(0o755 if path.is_dir() else 0o644)
             args = ["docker", "run", "--rm", "--network", "none", "--read-only", "--mount",
                     f"type=bind,src={scope},dst=/workspace,readonly", str(target), "--config",
                     ".markdownlint-cli2.yaml"]
