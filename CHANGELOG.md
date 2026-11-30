@@ -12,6 +12,28 @@ Version cible · `0.1.2`
 - Stabiliser les fondations auto-hébergées de DevBlueprint et leurs contrôles de distribution.
 - Vérifier les versions, le changelog et les conditions de préparation d’une release avec les preuves du projet.
 
+<!-- blueprint:commit 2f81d4ec5773fd59c53cbfa5987198d8661d8f89 -->
+### 📝 docs(release): Intégrer la revue locale au dossier de clôture V0.1
+
+Date : 2026-12-01
+Commit : [`2f81d4ec5773`](https://github.com/darkelle24/DevBlueprint/commit/2f81d4ec5773fd59c53cbfa5987198d8661d8f89)
+
+#### Résumé
+
+REV-009 distingue les observations locales des vérifications du clone
+Linux. La roadmap précise comment justifier le report d’un essai.
+
+#### 📝 Documentation
+
+- 📝 docs(audit): Rassembler les contrôles des contrats dans REV-009.
+- 📝 docs(roadmap): Consigner le classement des essais avant le changement
+  de version, dans le registre des releases et le changement OpenSpec.
+
+#### Références et traçabilité
+
+- [REV-009 — Audit de clôture V0.1](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md)
+- [Roadmap](docs/design/roadmap.md)
+
 <!-- blueprint:commit ca12111ac49ce44b49fd78d343d0832b6db747cf -->
 ### 🐛 fix(markdownlint): Rendre le montage temporaire lisible dans Docker
 
@@ -75,7 +97,7 @@ dans l’index Git de la zone temporaire de rendu.
 #### ⚡️ Performances
 
 - ⚡️ perf(copier): Éviter un appel Git par fichier rendu dans une zone
-  de staging sans fichiers suivis, y compris à l’intérieur d’un dépôt.
+  temporaire sans fichiers suivis, y compris à l’intérieur d’un dépôt.
 
 #### ✅ Tests
 
@@ -94,18 +116,17 @@ Commit : [`884b59c1f19d`](https://github.com/darkelle24/DevBlueprint/commit/884b
 
 #### Résumé
 
-L’entrée MCP générée pour Codex transmet `ProgramFiles` au client Docker
-Desktop sur Windows.
+L’entrée MCP générée pour Codex transmet `ProgramFiles` à Docker Desktop.
 
 #### 🐛 Corrections
 
-- 🐛 fix(remote-workspace): Appliquer ce réglage à Codex sous Windows
-  pour le transport Docker. Documenter le prérequis dans le guide.
+- 🐛 fix(remote-workspace): Appliquer le réglage pour Codex sous Windows
+  avec le transport Docker et le documenter dans le guide.
 
 #### ✅ Tests
 
-- ✅ test(remote-workspace): Couvrir la génération de cette configuration
-  ainsi que l’environnement du processus Docker dans les tests dédiés.
+- ✅ test(remote-workspace): Couvrir la configuration générée et adapter
+  le scénario Docker à l’environnement du processus.
 
 #### Références et traçabilité
 
@@ -120,14 +141,13 @@ Commit : [`7e39420e5742`](https://github.com/darkelle24/DevBlueprint/commit/7e39
 
 #### Résumé
 
-Le brouillon REV-008 rassemble les preuves disponibles pour le candidat
-`f5674b8` et recense les validations encore ouvertes.
+REV-008 rassemble les preuves disponibles pour le candidat `f5674b8`.
 
 #### 📝 Documentation
 
 - 📝 docs(audit): Consigner la couverture du changelog, les résultats Windows
   et les preuves de compatibilité, de migration et de revue indépendante
-  attendues avant de clore la 0.1.2.
+  requises pour la clôture.
 
 #### Références et traçabilité
 
