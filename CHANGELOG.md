@@ -3,14 +3,28 @@
 <!-- Généré depuis la source de releases du projet. -->
 <!-- markdownlint-disable MD024 -->
 
-## 🚧 Non publié — UNRELEASED
+## 🚧 V0.2 — Non publié — UNRELEASED
 
-Version cible · `0.1.2`
+La V0.2 est officiellement ouverte le 2026-12-01. Cette date marque le début
+du cycle de développement, et non la publication d’une release.
 
-### Résumé de la cible
+### Changements intégrés en V0.2
 
-- Stabiliser les fondations auto-hébergées de DevBlueprint et leurs contrôles de distribution.
-- Vérifier les versions, le changelog et les conditions de préparation d’une release avec les preuves du projet.
+Aucun changement intégré à l’ouverture du cycle.
+
+---
+
+## 📦 V0.1 — Cycle de développement clos le 2026-12-01
+
+### Bilan de la V0.1
+
+- La CLI Python et le template Copier créent et mettent à jour des dépôts autonomes.
+- Le socle réunit les validateurs, le réseau documentaire et les workflows des agents.
+- Le module optionnel de workspace distant relie Codex et Hermes à un projet Docker persistant.
+- Le registre de releases relie le changelog à Git ; [REV-009](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md) distingue les vérifications réalisées de celles encore ouvertes.
+
+La clôture du cycle ne vaut pas publication de `0.1.2` et ne change pas le statut
+des [tâches de qualification](openspec/changes/release-management/tasks.md).
 
 <!-- blueprint:commit 2f81d4ec5773fd59c53cbfa5987198d8661d8f89 -->
 ### 📝 docs(release): Intégrer la revue locale au dossier de clôture V0.1
