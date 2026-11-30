@@ -12,6 +12,30 @@ Version cible · `0.1.2`
 - Stabiliser les fondations auto-hébergées de DevBlueprint et leurs contrôles de distribution.
 - Vérifier les versions, le changelog et les conditions de préparation d’une release avec les preuves du projet.
 
+<!-- blueprint:commit 032edd2dd5e5ac6bfb24cb3e1087aea692c6f705 -->
+### 📝 docs(release): Consigner les preuves de clôture de la V0.1
+
+Date : 2026-11-30
+Commit : [`032edd2dd5e5`](https://github.com/darkelle24/DevBlueprint/commit/032edd2dd5e5ac6bfb24cb3e1087aea692c6f705)
+
+#### Résumé
+
+REV-009 consigne la qualification disponible et les conditions du passage
+à 0.2.0. Le jalon V0.2 reste proposé.
+
+#### 📝 Documentation
+
+- 📝 docs(audit,release): Documenter les résultats Linux, la migration
+  synthétique et les blocages de qualification.
+- 📝 docs(roadmap,openspec): Préciser l’ordre des intégrations V0.2,
+  les tâches de clôture et les décisions à valider.
+
+#### Références et traçabilité
+
+- [REV-009 — Audit de clôture V0.1](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md)
+- [Roadmap](docs/design/roadmap.md)
+- [Tâches OpenSpec de qualification](openspec/changes/release-management/tasks.md)
+
 <!-- blueprint:commit de912163eb8be38626646d309a59b903e7b204f5 -->
 ### ⚡️ perf(copier): Éviter les appels Git inutiles sous Windows
 
