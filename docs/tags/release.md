@@ -14,9 +14,15 @@ summary: ''
 Préparation, contrôle et validation des versions de DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=c4b690a4a3608793e65b0e9c40385b502a67606d4a27fe745cba9f5a4d3873a2 -->
+<!-- blueprint:generated sha256=44caa948f0708dee4740a925526e639e7a620b8ac0f203687133f46a166b2cf2 -->
 
 ## Documents associés
+
+### Design
+
+- [DES-001 — Roadmap globale de DevBlueprint](../design/roadmap.md)
+  Clôture de la V0.1, dépendances des versions suivantes et critères de passage
+  vers la V1.0.
 
 ### Décisions
 
@@ -28,6 +34,11 @@ Préparation, contrôle et validation des versions de DevBlueprint.
 - [GUIDE-004 — Commits Gitmoji, changelog, audits et releases](../guides/git-standard.md)
   Préparer un commit, documenter les changements et contrôler un candidat de
   release.
+
+### Références
+
+- [REF-002 — État et clôture de la V0.1](../reference/ref-002-cloture-de-la-v0-1.md)
+  Preuves, écarts et travaux de clôture des fondations DevBlueprint.
 
 ### Audits et revues
 

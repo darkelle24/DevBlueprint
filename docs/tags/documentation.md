@@ -14,9 +14,18 @@ summary: ''
 Règles et commandes du réseau de documents Markdown de DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=3f4fcdb94e329e979278f16ad3387ec924086c775a88221f78ea858c6053263e -->
+<!-- blueprint:generated sha256=f534d5b5a60b9d759735ba5ffc80bf143c25e3788451ecabee5d3fe3988721d3 -->
 
 ## Documents associés
+
+### Design
+
+- [DES-001 — Roadmap globale de DevBlueprint](../design/roadmap.md)
+  Clôture de la V0.1, dépendances des versions suivantes et critères de passage
+  vers la V1.0.
+- [DES-002 — Architecture cible des extensions](../design/des-002-architecture-cible-des-extensions.md)
+  Contrats proposés pour les modules, les agents, les workflows et la
+  maintenance.
 
 ### Décisions
 
@@ -24,11 +33,21 @@ Règles et commandes du réseau de documents Markdown de DevBlueprint.
   Contrat distinct pour les fiches de tags, résolution locale par ID et
   artefacts dérivés.
 
+### Discussions
+
+- [DISC-001 — Vision produit de DevBlueprint](../discussions/disc-001-vision-produit-de-devblueprint.md)
+  Finalité, principes et limites du socle DevBlueprint.
+
 ### Guides
 
 - [GUIDE-005 — Tags, relations et navigation documentaire](../guides/documentation.md)
   Rechercher les documents, entretenir les pages thématiques et vérifier la
   synchronisation.
+
+### Références
+
+- [REF-002 — État et clôture de la V0.1](../reference/ref-002-cloture-de-la-v0-1.md)
+  Preuves, écarts et travaux de clôture des fondations DevBlueprint.
 
 ### Audits et revues
 

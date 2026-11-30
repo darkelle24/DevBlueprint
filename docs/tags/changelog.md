@@ -14,7 +14,7 @@ summary: ''
 Règles de journalisation, couverture des commits et traçabilité des changements.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=c4b690a4a3608793e65b0e9c40385b502a67606d4a27fe745cba9f5a4d3873a2 -->
+<!-- blueprint:generated sha256=3a70f705049444c891b13e95cb78064ee18d2ad9357e224a028c3a95f4ba6517 -->
 
 ## Documents associés
 
@@ -28,6 +28,11 @@ Règles de journalisation, couverture des commits et traçabilité des changemen
 - [GUIDE-004 — Commits Gitmoji, changelog, audits et releases](../guides/git-standard.md)
   Préparer un commit, documenter les changements et contrôler un candidat de
   release.
+
+### Références
+
+- [REF-002 — État et clôture de la V0.1](../reference/ref-002-cloture-de-la-v0-1.md)
+  Preuves, écarts et travaux de clôture des fondations DevBlueprint.
 
 ### Audits et revues
 

@@ -1,9 +1,11 @@
 # Spécifications du projet
 
-Cet espace est réservé aux exigences et aux changements DevBlueprint. Le
-[journal des décisions](../docs/decisions/decisions.md) conserve les choix
-d'architecture. L'intégration du module OpenSpec est prévue dans la
-[roadmap](../docs/design/roadmap.md).
+Cet espace porte les exigences et les changements DevBlueprint. Les trois
+spécifications ci-dessous sont suivies dans Git. La clôture de la V0.1
+réutilise ces exigences et recense les écarts candidats à un changement.
+L'intégration du module OpenSpec est proposée pour la V0.2.
+[Roadmap](../docs/design/roadmap.md) ·
+[État et clôture de la V0.1](../docs/reference/ref-002-cloture-de-la-v0-1.md)
 
 - [Spécification d'auto-hébergement](specs/self-hosting/spec.md)
 - [Standard Git, changelog et release](specs/git-standard/spec.md)

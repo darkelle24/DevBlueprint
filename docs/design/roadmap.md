@@ -2,48 +2,241 @@
 schema_version: 1
 id: DES-001
 type: design
-title: Périmètre des prochaines versions
+title: Roadmap globale de DevBlueprint
 status: proposed
-summary: Extensions envisagées après la V0.1.
-tags: []
+summary: Clôture de la V0.1, dépendances des versions suivantes et critères de passage vers la V1.0.
+tags: [automation, documentation, ai-agents, release]
 relations:
   - {type: depends_on, target: DEC-005}
+  - {type: relates_to, target: DISC-001}
+  - {type: relates_to, target: ARC-001}
+  - {type: relates_to, target: REF-002}
+  - {type: relates_to, target: DES-002}
+  - {type: relates_to, target: DEC-002}
+  - {type: relates_to, target: DEC-003}
+  - {type: relates_to, target: DEC-004}
 ---
 
-# Périmètre des prochaines versions
+# Roadmap globale de DevBlueprint
 
-- Stabiliser le standard Git, changelog et release dans la série V0.1.
-  Vérifier le parcours V0.1 sur des projets existants, la génération
-  Copilot en IDE et les workflows sur GitHub. Soumettre le candidat à un
-  audit indépendant, corriger les anomalies puis obtenir un contre-audit
-  et un accord humain avant d'engager la V0.2.
-- Stabiliser dans la V0.1 les tags Markdown, les relations par ID, la
-  navigation bornée et la synchronisation du réseau documentaire. Vérifier
-  la distribution et la protection du texte manuel avant l'audit global.
-  Les modules Obsidian et Graphify restent des évolutions ultérieures.
-- Évaluer la navigation du réseau dans DevBlueprint Studio, la recherche
-  avancée, les déclencheurs et la réduction mesurée du contexte. Réutiliser
-  la CLI dans les futures Skills Git, changelog, release, audit, Docker,
-  modules et migration. Consigner les opérations répétitives candidates
-  selon DEC-005.
-- OpenSpec est le premier candidat suivant pour gérer exigences, changements
-  et tâches. Tester ses skills, les cibles d'agents et ses recettes Docker.
-- Évaluer Graphify, Lychee, RTK, Obsidian et ccusage ainsi que les modules Codex
-  et Hermes. Aucun de ces candidats ne fait partie du catalogue installable.
-- Évaluer Elephant Goldfish avec l'intégration officielle Codex. Concevoir
-  l'adaptateur Hermes et le tester avant de déclarer sa compatibilité.
-- Reporter DevBlueprint Studio, Angular, API et base centralisées, serveur MCP,
-  AI-Control-Center, orchestration multi-IA, gestion des conversations Hermes,
-  marketplace, index avancé, moteur d'événements et migrations de Resolver
-  et HexGameGodot.
+DevBlueprint vise un socle modulaire et auto-hébergé, utilisable pour créer et
+maintenir des projets indépendants sur plusieurs plateformes. DISC-001 décrit
+la vision et les principes Deterministic-first et Skills-first. ARC-001 décrit
+l’existant, DES-002 les contrats cibles et REF-002 l’état des preuves, les
+écarts et les travaux de clôture de la V0.1. Les placements à partir de la
+V0.2 et les priorités des intégrations restent proposés.
+
+## Gouvernance des jalons
+
+L’avancement d’un chantier peut être envisagé, planifié, en cours, bloqué
+ou reporté. REF-002 rend compte des capacités livrées et de leurs écarts.
+L’implémentation, les tests, l’audit et la validation humaine requièrent
+chacun une preuve. Les statuts officiels du front matter restent
+`draft`, `proposed`, `approved`, `implemented`, `superseded` et `archived`.
+Toute approbation doit désigner son périmètre et ses preuves.
+
+Les identifiants de jalon ci-dessous restent stables. Les spécifications et
+les changements portent les exigences détaillées et les tâches quand OpenSpec
+est adopté. Les notes REV, le changelog et Git portent les preuves. REF-002
+relie les chantiers aux spécifications et aux revues existantes. [OpenSpec](../../openspec/README.md) ·
+[Changelog](../../CHANGELOG.md)
+
+Avant tout passage, vérifier les objectifs, les tâches obligatoires, les
+fonctionnalités, les tests sur les cibles déclarées, la documentation et la
+couverture du changelog. Auditer le candidat avant de changer sa version.
+Les P0 et P1 ouverts bloquent. Documenter l’arbitrage des P2. Un P3 peut être
+reporté si les objectifs restent atteignables. Après correction, obtenir un
+contre-audit si le jalon ou la politique l’exige, puis l’accord humain sur les
+preuves. Le changement de version et la publication suivent des autorisations
+distinctes. Le guide GUIDE-004 décrit le contrôle de release.
+
+## V0.1 — Fondations et stabilisation
+
+**Jalon `v0-1` · Priorité indispensable · En cours.** Disposer d’un socle
+testable et distribuable. La série 0.1 est utilisable, avec version produit
+et socle installé à `0.1.2`. La clôture reste ouverte.
+
+- **Périmètre.** CLI Python et SDK, contrats et verrou, Copier et propriété,
+  bootstrap, plateformes et cibles, module Markdownlint, documentation et
+  réseau Markdown, premiers usages en Skills, Gitmoji, changelog et contrôle
+  de release. Clarifier les contrats de Skills et de profils nécessaires au
+  socle. Préparer OpenSpec sans faire de son intégration complète un prérequis
+  implicite.
+- **Dépendances et risques.** Revalider la roue et la mise à jour du socle
+  installé depuis le candidat. Vérifier la préservation des personnalisations,
+  les chemins Windows et Linux, la protection des données et les intégrations
+  externes. La révision du template diffère de l’installation racine.
+- **Acceptation et passage.** Démontrer création, mise à jour, réparation,
+  `setup`, `status`, `doctor` et `validate`, avec un projet existant de test et
+  les contrôles natifs Windows, Linux et Docker pertinents. Vérifier la Skill
+  dans les agents ciblés, les tâches VS Code, Copilot et les workflows GitHub.
+  Soumettre le candidat identifié à un audit indépendant global, corriger les
+  anomalies bloquantes, effectuer un contre-audit indépendant et faire valider
+  les résultats humainement avant d’engager `v0-2`. Voir REF-002, DEC-002 à
+  DEC-005 et REV-002 à REV-005.
+
+## V0.2 — Écosystème de modules
+
+**Jalon `v0-2` · Priorité importante · Proposé.** Élargir le catalogue en
+réutilisant des outils maintenus. OpenSpec est le premier candidat si son
+intégration complète reste à faire, puis Graphify, Lychee et Obsidian selon
+leurs dépendances, puis RTK et ccusage après preuve de compatibilité. DES-002
+détaille les critères propres à ces six candidats.
+
+- **Dépendances et risques.** `v0-1` validé, protection du registre partagé,
+  verrous et plateformes éprouvés. Le réseau documentaire sert Obsidian et
+  Graphify lorsque leurs formats le permettent. RTK et ccusage dépendent des
+  formats et des capacités effectivement observés pour chaque agent.
+- **Acceptation et passage.** Pour chaque module retenu, démontrer sur un
+  enfant son installation, sa configuration, son diagnostic, sa mise à jour,
+  sa désactivation et son retrait selon les capacités annoncées. Vérifier le
+  respect de la propriété, les dépendances, les données sensibles et la
+  conservation d’un outil partagé encore utilisé. Auditer la distribution et
+  les permissions, puis faire approuver les compatibilités avant `v0-3`.
+  Références DEC-001, REF-001 et DES-002.
+
+## V0.3 — Profils et intégrations des agents
+
+**Jalon `v0-3` · Priorité importante · Proposé.** Résoudre des profils
+portables de façon déterministe et les adapter aux capacités de Codex et
+Hermes. Conserver un mode généraliste, un choix explicite de profil et une
+sélection par tâche structurée.
+
+- **Dépendances et risques.** `v0-2` validé, contrat de Skills éprouvé par
+  au moins une contribution de module et format de tâche stable. Mesurer la
+  parité et le chargement réel dans chaque environnement autorisé.
+- **Acceptation et passage.** Sur chaque agent, montrer la résolution du
+  profil et des Skills, les autorisations effectives, le diagnostic des
+  incompatibilités et les contrôles de fin. Auditer les permissions et la
+  reproductibilité de la sélection puis valider la matrice avant `v0-4`.
+  Références ARC-001, DEC-005 et DES-002.
+
+## V0.4 — Événements, workflows et revues IA
+
+**Jalon `v0-4` · Priorité importante · Proposé.** Transformer le catalogue
+d’événements déclaré en déclencheurs configurables et ajouter des revues
+indépendantes via Elephant Goldfish lorsque la compatibilité est prouvée.
+
+- **Dépendances et risques.** `v0-3` validé, registre des événements et modes
+  de politique stabilisés, autorisations et contextes indépendants vérifiables.
+  Prévenir les relances en boucle et les délégations au-delà des limites.
+- **Acceptation et passage.** Démontrer un contrôle déterministe hors ligne,
+  les modes manuels et requis, les limites, les échecs et la traçabilité
+  d’une revue sur une révision précise. Auditer les déclencheurs et les preuves
+  d’indépendance, puis faire valider les parcours par agent avant `v0-5`.
+  Références DEC-003, REF-001 et DES-002.
+
+## V0.5 — Industrialisation et maintenance
+
+**Jalon `v0-5` · Priorité indispensable pour l’adoption · Proposé.** Renforcer
+installation, verrouillage, mises à jour, migrations, compatibilité de schémas
+et de modules, diagnostics, réparation et sécurité de distribution. Consolider
+Docker avec des recettes de module et des cibles propres aux projets.
+
+- **Dépendances et risques.** `v0-4` validé pour les workflows de maintenance.
+  Les parcours de mise à jour, le verrou et les fondations Docker viennent
+  de `v0-1`. Les procédures doivent borner les pertes après conflit ou
+  interruption et préserver la configuration et les données.
+- **Acceptation et passage.** Prouver simulation, sauvegarde, reprise, tests
+  de défaillance et compatibilité entre versions sur des copies représentatives.
+  Vérifier Docker et Dev Containers dans leurs cibles, puis Windows natif
+  distinctement. Auditer provenance, intégrité, données et récupération avant
+  d’autoriser les pilotes `v0-6`. Références DEC-002, GUIDE-002 et DES-002.
+
+## V0.6 — Adoption dans les projets réels
+
+**Jalon `v0-6` · Priorité indispensable pour la V1.0 · Proposé.** Migrer
+Resolver, puis HexGameGodot. Pour Resolver, inventorier l’organisation,
+les documents, OpenSpec, Graphify, les scripts, tests, instructions IA,
+intégrations Git et changelog. Pour HexGameGodot, couvrir Godot et C#,
+architecture, game design, discussions, décisions, tâches, roadmap,
+relations, Obsidian, Graphify et outils existants. Préserver la logique
+métier et les connaissances historiques des deux projets.
+
+- **Dépendances et risques.** `v0-5` validé, accès et migration autorisés
+  séparément pour chaque dépôt. Le pilote Resolver informe le plan
+  HexGameGodot. Les risques incluent la perte de personnalisation, de tests
+  propres au projet et de justifications documentaires.
+- **Acceptation et passage.** Pour chaque dépôt, audit préalable, plan,
+  risques, migration autorisée, contrôle de préservation, tests, vérification
+  des modules et des instructions et audit après migration. Consigner les
+  difficultés, valider les résultats avec les responsables, puis arbitrer
+  `v0-7-0-9` avec les retours terrain. Références DISC-001 et GUIDE-002.
+
+## V0.7 à V0.9 — Consolidation
+
+**Jalon `v0-7-0-9` · Priorité à arbitrer · Envisagé.** Réserver les jalons
+intermédiaires aux écarts confirmés par les usages, les migrations, les audits
+et la maintenance. Les pistes couvrent performance, contexte, contrats,
+simplicité, sécurité, plateformes, documentation, modules, migrations,
+interfaces, tests et retrait de fonctions inutiles.
+
+- **Dépendances et risques.** Retours et preuves de `v0-6`. Un calendrier
+  prématuré détournerait l’effort des écarts réels.
+- **Acceptation et passage.** Fixer chaque sous-jalon si son périmètre est
+  justifié, mesurer les corrections et vérifier les régressions sur les
+  projets pilotes. Auditer les changements selon le risque, puis approuver
+  les interfaces et écarts résiduels avant `v1-0`. Références DES-002 et REF-002.
+
+## V1.0 — Premier socle stable
+
+**Jalon `v1-0` · Priorité indispensable · Cible.** Recommander le socle pour
+créer et maintenir des projets indépendants sur les plateformes déclarées.
+La date dépend des preuves de stabilité.
+
+- **Dépendances et risques.** Adoptions `v0-6` validées et consolidation des
+  écarts pertinents de `v0-7-0-9`. Les contrats publics, migrations, adaptateurs
+  et personnalisations existantes doivent résister aux mises à jour.
+- **Acceptation et passage.** Architecture et contrats documentés, CLI et
+  distribution fiables, migrations testées, modules maintenables, guides et
+  Skills utilisables, profils éprouvés, intégrations Codex et Hermes vérifiées
+  selon leurs capacités, contrôles Git et automatisations reproductibles,
+  audits exploitables et tests sur les environnements ciblés. Les deux
+  migrations doivent être acceptées avec leurs preuves de préservation. Un
+  audit global indépendant, un contre-audit et la validation humaine sont
+  requis. Les P0 et P1 doivent être clos. Références DISC-001, ARC-001 et DES-002.
+
+## Après V1.0 — Évolutions possibles
+
+**Jalon `post-v1-0` · Priorité exploratoire · Envisagé.** Étudier DevBlueprint
+Studio, une API et un serveur MCP, un catalogue de modules et Skills de tiers,
+une intégration avec AI-Control-Center et le contexte avancé. DES-002 décrit
+les usages et les limites de ces études.
+
+- **Dépendances et risques.** Contrats stables de `v1-0`, réutilisation des
+  services Python, données et permissions des projets. Tout choix de backend,
+  d’interface ou de centralisation demande une décision propre.
+- **Acceptation et passage.** Justifier un besoin par des usages et estimer
+  les coûts. Pour chaque idée retenue, vérifier via une étude d’architecture
+  et de sécurité les données exposées, les droits et le coût opérationnel
+  avant engagement. Références DISC-001, DEC-005 et DES-002.
 
 <!-- blueprint:relations:start -->
-<!-- blueprint:generated sha256=45d6460494445a6fdc9101457338af6e008c21e3508fdba8400cdee57f72ace1 -->
+<!-- blueprint:generated sha256=e589bd35e301adabe076ef3dda7e4448045d9e6e32339980f7ebc2aba604c4dc -->
 
 ## Relations documentaires
 
 | Relation | Document |
 | --- | --- |
 | Dépend de | [DEC-005 — Déléguer les opérations déterministes aux outils](../decisions/deterministic-automation.md) |
+| Associé à | [DISC-001 — Vision produit de DevBlueprint](../discussions/disc-001-vision-produit-de-devblueprint.md) |
+| Associé à | [ARC-001 — Architecture de DevBlueprint V0.1](../architecture/architecture.md) |
+| Associé à | [REF-002 — État et clôture de la V0.1](../reference/ref-002-cloture-de-la-v0-1.md) |
+| Associé à | [DES-002 — Architecture cible des extensions](des-002-architecture-cible-des-extensions.md) |
+| Associé à | [DEC-002 — Développer DevBlueprint sur un socle installé et versionné](../decisions/self-hosting.md) |
+| Associé à | [DEC-003 — Standard Git Gitmoji et changelog de premier parent](../decisions/git-standard.md) |
+| Associé à | [DEC-004 — Réseau documentaire Markdown de DevBlueprint V0.1](../decisions/documentation.md) |
 
 <!-- blueprint:relations:end -->
+
+<!-- blueprint:tags:start -->
+<!-- blueprint:generated sha256=a7308d3aa0c2f2b2fc72a891a7115132216169730cb5e3ec213a4810a3a677aa -->
+
+## Tags
+
+- [Automation](../tags/automation.md)
+- [Documentation](../tags/documentation.md)
+- [Ai Agents](../tags/ai-agents.md)
+- [Release](../tags/release.md)
+
+<!-- blueprint:tags:end -->

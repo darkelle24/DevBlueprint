@@ -38,6 +38,13 @@ mécaniques. Les tests et outils internes résident sous `code/tests/` et
 dans `code/AGENTS.md`. Le package candidat est construit depuis ces
 sources et son template, même si l'installation racine est indisponible.
 
+`pyproject.toml`, `copier.yml` et `distribution.yml` restent à la racine,
+comme prévu dans DEC-002. `artifacts/` reçoit les rapports et index dérivés.
+`.local/` reçoit les données de travail locales générées. La politique de
+distribution limite l'enfant aux ressources autorisées de `code/template/`.
+Le code interne, la roadmap, les audits, les tâches, les tests et les
+instructions de développement du produit restent propres au dépôt principal.
+
 ## Distribution et évolution
 
 La roue inclut le template et sa politique de distribution. En développement,
@@ -136,11 +143,16 @@ documents appartiennent au projet.
 
 Une Skill de projet décrit les conditions d’usage, les commandes, les
 diagnostics et les points de décision sémantique. Copier place la source
-commune de la Skill documentaire dans `.agents/skills/`, reconnue par
-Codex et par Hermes dans les projets approuvés. La CLI sélectionne les
+commune de la Skill documentaire dans `.agents/skills/` pour Codex et Hermes
+dans les projets approuvés. La CLI sélectionne les
 instructions et la Skill installée selon l’agent activé dans `project.yml`.
-Les futurs flux Git, changelog, release, audit, Docker, modules et migration
-suivent le même contrat. Les scripts nécessaires restent dans le produit.
+Le candidat contient la Skill documentaire. Sa présence dépend de la révision
+Copier appliquée au projet. Le socle racine 0.1.2 en cours d’utilisation expose
+les instructions documentaires, avec la Skill et les instructions d’exécution
+encore à adopter. Les futurs flux Git, changelog, release, audit, Docker,
+modules et migration sont des candidats à documenter à la demande. Les scripts
+nécessaires restent dans le produit. Le design DES-002 décrit l’extension
+proposée des contrats et adaptateurs.
 [OpenAI](https://developers.openai.com/api/reference/cli)
 [Hermes](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills)
 
