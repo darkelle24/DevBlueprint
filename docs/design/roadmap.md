@@ -94,6 +94,18 @@ réutilisant Graphify et Obsidian selon leurs dépendances, puis RTK et ccusage
 après preuve de compatibilité. L’activation de RTK par défaut dépend de ces
 preuves. DES-002 décrit les critères d’intégration.
 
+- **Ordre proposé.** Qualifier la mise à jour Copier et les verrous sur le
+  candidat de clôture V0.1. Établir ensuite les formats et les limites de
+  données pour Graphify et Obsidian. Après validation des formats et capacités
+  des agents ciblés, qualifier RTK et ccusage. Ouvrir un changement OpenSpec
+  par intégration retenue après validation de son périmètre.
+- **Tâches ouvertes.** Clore les tâches de qualification de
+  [release-management](../../openspec/changes/release-management/tasks.md)
+  avant la bascule. Décider si les essais Linux, persistance Docker, SSH avec
+  Codex et Hermes et déploiement TrueNAS du
+  [workspace distant](../../openspec/changes/add-remote-workspace/tasks.md)
+  conditionnent la clôture. Consigner chaque report validé dans le registre
+  et le changement OpenSpec.
 - **Dépendances et risques.** `v0-1` validé, protection du registre partagé,
   verrous et plateformes éprouvés. Le réseau documentaire sert Obsidian et
   Graphify lorsque leurs formats le permettent. RTK et ccusage dépendent des

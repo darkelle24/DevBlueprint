@@ -142,6 +142,16 @@ publication. La Skill de release distribuée décrit la procédure pour
 Codex et Hermes. Le workflow `release-check` génère un rapport JSON en
 lecture seule.
 
+Pour un MINOR, rattacher l’audit et la vérification des migrations au SHA
+du cycle à clore. Comparer les résultats aux critères du jalon, consigner le
+bilan des fonctionnalités livrées en cinq lignes au plus et clore les tâches
+appuyées par des preuves. Tracer les reports dans les changements OpenSpec
+et préparer les objectifs et critères du prochain jalon dans la roadmap.
+Après accord humain sur les preuves, synchroniser les sources de version,
+régénérer le changelog depuis le registre et valider le candidat. Une
+incompatibilité en série `0.x` demande une note et, si nécessaire, une
+migration vérifiée et communiquée aux projets enfants concernés.
+
 Pour un nouveau projet enfant, activer le journal structuré au moment
 souhaité avec `changelog migrate`. Exécuter ensuite
 `blueprint validate` et `blueprint changelog validate`. Pour un enfant
