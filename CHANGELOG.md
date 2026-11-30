@@ -12,6 +12,31 @@ Version cible · `0.1.2`
 - Stabiliser les fondations auto-hébergées de DevBlueprint et leurs contrôles de distribution.
 - Vérifier les versions, le changelog et les conditions de préparation d’une release avec les preuves du projet.
 
+<!-- blueprint:commit ca12111ac49ce44b49fd78d343d0832b6db747cf -->
+### 🐛 fix(markdownlint): Rendre le montage temporaire lisible dans Docker
+
+Date : 2026-11-30
+Commit : [`ca12111ac49c`](https://github.com/darkelle24/DevBlueprint/commit/ca12111ac49ce44b49fd78d343d0832b6db747cf)
+
+#### Résumé
+
+L’utilisateur non privilégié du conteneur peut lire les copies de travail
+et la configuration Markdownlint dans le montage en lecture seule.
+
+#### 🐛 Corrections
+
+- 🐛 fix(markdownlint): Créer un sous-répertoire montable et lisible dans
+  le répertoire temporaire privé de l’hôte.
+
+#### ✅ Tests
+
+- ✅ test(markdownlint): Vérifier les permissions POSIX des copies, de la
+  configuration et du répertoire parent avant l’appel Docker.
+
+#### Références et traçabilité
+
+- [REV-009 — Audit de clôture V0.1](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md)
+
 <!-- blueprint:commit 032edd2dd5e5ac6bfb24cb3e1087aea692c6f705 -->
 ### 📝 docs(release): Consigner les preuves de clôture de la V0.1
 
