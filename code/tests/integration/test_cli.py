@@ -5,8 +5,9 @@ import sys
 from pathlib import Path
 
 import pytest
+from copier._main import Worker
 
-from devblueprint.core import atomic_write, read_yaml, yaml_text
+from devblueprint.core import atomic_write, git, read_yaml, yaml_text
 from devblueprint import modules
 
 
@@ -33,6 +34,26 @@ def test_child_distribution_and_read_only_validation(generated, invoke):
     catalog = invoke("--project", generated, "module", "list")["modules"]
     assert {item["module"] for item in catalog if item["required"]} == {"lychee", "markdownlint", "openspec"}
     assert all(not item["enabled"] and not item["installed"] for item in catalog if item["planned"])
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows Copier staging optimization")
+def test_windows_init_does_not_sync_the_staging_git_index(tmp_path, invoke, monkeypatch):
+    def unexpected_sync(*args):
+        pytest.fail("Copier should not synchronize a Git index for temporary output")
+
+    monkeypatch.setattr(Worker, "_sync_git_index_executable_bit", unexpected_sync)
+    git(tmp_path, "init", "--quiet")
+    git(tmp_path, "config", "core.fileMode", "false")
+    atomic_write(tmp_path / "existing.txt", "parent project\n")
+    git(tmp_path, "add", "existing.txt")
+    parent_index = git(tmp_path, "ls-files", "--stage")
+
+    child = tmp_path / "Child"
+    invoke("init", child)
+
+    assert (child / "README.md").is_file()
+    assert Path(git(child, "rev-parse", "--show-toplevel")) == child
+    assert git(tmp_path, "ls-files", "--stage") == parent_index
 
 
 def test_activation_planning_and_lock_tampering(generated, invoke):

@@ -12,7 +12,9 @@ import tempfile
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from copier import Settings, run_copy
+from copier import run_copy
+from copier._main import Worker
+from copier._settings import SettingsModel
 from copier.errors import CopierError
 from . import versions
 
@@ -197,13 +199,28 @@ def prepare_source(staging: Path, source: Path | None, ref: str | None) -> str:
     return "bundled"
 
 
+class _WindowsStagingWorker(Worker):
+    def _sync_git_index_executable_bit(self, dst_relpath: Path, src_mode: int) -> None:
+        # Copier 9.19.1 probes Git for every rendered file. The temporary output
+        # has no tracked files, even when it sits inside the caller's repository.
+        pass
+
+
+def copy_to_staging(source: Path, output: Path, data: dict) -> None:
+    options = dict(data=data, defaults=True, quiet=True, settings=SettingsModel(), unsafe=False, skip_tasks=True)
+    if os.name == "nt":
+        with _WindowsStagingWorker(src_path=str(source), dst_path=output, **options) as worker:
+            worker.run_copy()
+    else:
+        run_copy(str(source), output, **options)
+
+
 def render(staging: Path, output: Path, data: dict, source: Path | None, ref: str | None) -> tuple[dict, str]:
     staging.mkdir()
     identifier = prepare_source(staging, source, ref)
     directory = template_directory(read_yaml(safe_file(staging, "copier.yml")))
     try:
-        run_copy(str(staging), output, data=data, defaults=True, quiet=True, settings=Settings(),
-                 unsafe=False, skip_tasks=True)
+        copy_to_staging(staging, output, data)
     except CopierError:
         raise Error("Copier could not render the selected template") from None
     inventory = files(output)
