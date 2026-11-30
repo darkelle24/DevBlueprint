@@ -1,0 +1,182 @@
+---
+schema_version: 1
+id: GUIDE-005
+type: guide
+title: Tags, relations et navigation documentaire
+status: implemented
+summary: Rechercher les documents, entretenir les pages thématiques et vérifier la synchronisation.
+tags: [documentation, ai-agents]
+relations:
+  - {type: relates_to, target: ARC-001}
+  - {type: implements, target: DEC-004}
+---
+
+# Tags, relations et navigation documentaire
+
+## Trouver les documents utiles
+
+Commencez par les titres, les résumés et les chemins. Ouvrez seulement les
+documents qui répondent à la question. Une relation proche dans le graphe
+indique un lien déclaré. Sa pertinence dépend de la tâche et de la preuve
+consultée.
+
+~~~shell
+blueprint tag list
+blueprint tag show changelog --limit 10
+blueprint doc find DEC-003
+blueprint doc search "git changelog" --limit 5
+blueprint doc search --tag git --type guide --status implemented
+blueprint doc search "premier parent" --content
+blueprint doc context --tag changelog --limit 5 --depth 1
+blueprint doc graph GUIDE-004 --depth 2 --direction outgoing --limit 10 --json
+blueprint doc relations GUIDE-004
+blueprint doc backlinks DEC-003
+blueprint doc show DEC-003
+~~~
+
+La recherche exige tous les mots, sans distinction de casse, dans l'ID, le
+titre, le résumé, le type, le statut et les tags. Activez `--content`
+pour inclure le Markdown et combinez `--relation` et `--target` pour filtrer
+les relations sortantes. Les sélections proposent
+dix résultats par défaut. La profondeur maximale est de vingt et le nombre
+de résultats est compris entre un et cinq cents. Le contexte ajoute la
+raison de chaque sélection et parcourt les relations dans les deux sens.
+Utilisez `--direction` et `--relation` pour limiter le parcours.
+Les parcours ignorent les archives sauf demande avec `--include-archived`.
+Un ID demandé directement reste accessible. Seule la commande `doc show`
+retourne le contenu Markdown intégral.
+
+## Gérer les tags et les relations
+
+Réutilisez un tag existant, avec un nom en kebab-case minuscule. Ajoutez-le au
+champ `tags` du document. Le champ `relations` contient des objets `type`
+et `target`. Les types disponibles sont `relates_to`, `depends_on`,
+`supersedes`, `implements` et `validates`. Le champ `project`
+facultatif réserve une cible dans un autre projet.
+
+~~~yaml
+tags: [git, changelog]
+relations:
+  - {type: relates_to, target: DEC-003}
+~~~
+
+Renseignez `documentation.external_projects` dans `project.yml` pour associer
+un ID externe à une URL HTTPS exacte et publique. La résolution est locale,
+sans appel réseau. Une cible non déclarée reste un avertissement, ou devient
+bloquante avec `documentation.strict_external: true`.
+
+~~~yaml
+documentation:
+  external_projects:
+    projet-voisin:
+      ARC-001: https://example.org/docs/architecture
+~~~
+
+La synchronisation crée `docs/tags/<nom>.md` si nécessaire. Renseignez le
+titre, le résumé et la description de la fiche selon vos besoins. Vous
+pouvez ajouter des liens Markdown manuels vers d'autres fiches en dehors du
+bloc généré. Une fiche vide peut être créée à l'avance avec
+`blueprint tag create <nom> --plan` puis `blueprint tag create <nom>`.
+`blueprint tag unused` signale les fiches à examiner.
+
+Pour remplacer un tag, commencez par comparer les deux fiches, repérer les
+documents et les liens manuels qui le référencent et examiner le diff prévu.
+Créez la nouvelle fiche ou réutilisez la destination existante. Reportez les
+descriptions utiles avant de remplacer les entrées YAML et les liens
+manuels. Synchronisez, validez et relisez le diff. Vous pouvez conserver
+l'ancienne fiche ou la retirer après vérification des liens. Cette
+procédure préserve l'identité et le contenu des fiches conservées.
+
+## Synchroniser et valider
+
+~~~shell
+blueprint doc sync --dry-run
+blueprint doc sync
+blueprint doc sync --changed
+blueprint doc sync --check
+blueprint doc validate --json
+blueprint doc index --check
+~~~
+
+`doc sync-links` et `tag sync` utilisent le même service que `doc sync`, puis
+actualisent `<artifacts>/documentation/index.json` et `validation.json`.
+`doc index` régénère uniquement ces fichiers à partir d'un réseau
+synchronisé. Les deux JSON sont facultatifs pour la validation d'un clone
+propre. Si l'un est présent, la validation contrôle les deux.
+`doc index --check` exige les deux fichiers.
+La navigation relit le YAML courant. Si un outil externe consomme le JSON,
+exécutez `doc index --check` pour vérifier sa fraîcheur.
+
+`--changed` rescane les métadonnées, recalcule les dépendances et relit les
+fichiers. Il évite de retraiter les blocs dont les octets et le résultat
+attendu correspondent au cache local. Sans cache exploitable, il fait une
+synchronisation complète. Le cache est régénérable et ignoré par Git.
+`--dry-run` affiche le plan et `--check` échoue sur une dérive. Les deux modes
+laissent les fichiers en place. Ajoutez `--details` pour tous les chemins.
+
+Le texte entre les marqueurs `blueprint:tags`, `blueprint:relations`,
+`blueprint:backlinks` et `blueprint:tag-index` est réservé à la CLI.
+Activez les backlinks Markdown avec `documentation.markdown_backlinks: true`.
+Si la validation indique un
+bloc endommagé, récupérez le bloc généré depuis Git ou, après avoir extrait
+les ajouts manuels, videz le bloc et gardez une seule paire de marqueurs.
+Relancez la synchronisation. Un changement de nom ou de chemin d'un
+document appelle aussi une synchronisation. Son ID reste identique.
+
+Pour masquer les résumés dans les fiches de tags, définissez
+`documentation.tag_summaries: false` dans `project.yml`. Les résumés
+restent disponibles dans l'index et les commandes de navigation.
+`documentation.tag_index_limit` borne chaque fiche à 100 documents
+par défaut. Les requêtes CLI peuvent accéder aux résultats supplémentaires.
+
+La CI utilise les modes en lecture seule. Pour un contrôle Git facultatif,
+ajoutez `blueprint doc sync --check` à un hook de projet existant et
+déclenchez-le seulement lorsque la documentation est concernée. Le contrôle
+lit le répertoire de travail. Vérifiez le diff indexé si vous préparez un
+commit partiel. La synchronisation se lance explicitement hors du hook.
+
+## Utiliser Obsidian, GitHub et VS Code
+
+Ouvrez le dossier documentaire comme coffre Obsidian pour visualiser ses
+fiches et relations. Les propriétés YAML `tags` sont des listes. Les fiches
+Markdown apparaissent comme des notes reliées. Le graphe local et les
+backlinks reprennent les liens internes. Les types de relations sont
+consultables dans le tableau et le JSON. Si Obsidian réécrit des liens
+générés après un déplacement, restaurez ces blocs depuis Git avant de
+relancer la synchronisation. Pour un coffre partagé, préférez des noms de
+fichiers simples et des tags contenant au moins une lettre.
+[Liens internes](https://obsidian.md/help/links)
+[Graphe](https://obsidian.md/help/plugins/graph)
+[Tags](https://obsidian.md/help/tags)
+
+GitHub et VS Code peuvent suivre les mêmes liens relatifs. Les projets
+existants peuvent prévisualiser les tâches communes avec
+`blueprint vscode documentation --plan` et les ajouter avec
+`blueprint vscode documentation`. La fusion conserve les tâches et
+commentaires locaux et signale un libellé déjà personnalisé.
+
+Graphify et les futurs outils peuvent consommer l'index JSON et les liens
+Markdown. Un adaptateur Graphify et une intégration Obsidian avancée
+restent à évaluer.
+
+<!-- blueprint:tags:start -->
+<!-- blueprint:generated sha256=6cfa68e0fa7465908729d328bf8f4178fcd6d944e976dea497335b189988c6a4 -->
+
+## Tags
+
+- [Documentation](../tags/documentation.md)
+- [Ai Agents](../tags/ai-agents.md)
+
+<!-- blueprint:tags:end -->
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=a4bca31713072069703f4d3a059eb64465dd57b5f23e7fadd612772fa13db97f -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Associé à | [ARC-001 — Architecture de DevBlueprint V0.1](../architecture/architecture.md) |
+| Implémente | [DEC-004 — Réseau documentaire Markdown de DevBlueprint V0.1](../decisions/documentation.md) |
+
+<!-- blueprint:relations:end -->

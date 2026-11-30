@@ -23,13 +23,28 @@ Le rapport d'audit réutilise `validation-report.schema.json` pour le
 résultat de validation et ajoute les données de préparation de release.
 [Guide Git](../guides/git-standard.md)
 
-Les douze contrats distribués résident sous `.blueprint/schemas/`. Les schémas
+Les quatorze contrats candidats résident sous `.blueprint/schemas/` dans le
+template. Les schémas
 du package vérifient les données des projets avec Draft 2020-12. Les
 `extensions` du projet, des documents et des cibles Docker permettent d'ajouter
 du contexte, selon leurs contrats respectifs. Les paramètres de module sont
 validés par le schéma embarqué dans le package. Le lockfile versionné encode des
 empreintes SHA-256 de fichiers texte, et npm vérifie les empreintes SHA-512 des
 archives verrouillées.
+
+`document.schema.json` garde les sept types métier et les cinq relations.
+`tag.schema.json` valide les fiches thématiques, dont l'ID suit
+`TAG-<nom>`. `documentation-index.schema.json` décrit la projection
+des documents et tags, les chemins relatifs, l'archivage et les relations
+orientées. `validation-report.schema.json` couvre le rapport en JSON.
+La section optionnelle `documentation` du projet règle les résumés, la
+taille des index de tags, les backlinks Markdown et les cibles HTTPS
+externes. Les valeurs exportables, dont titres et résumés, sont publiques
+pour les consommateurs de l’index et doivent être exemptes de secrets.
+Les dates métier, les preuves, les extensions et le corps des documents
+restent dans les sources. Les titres et résumés sont des champs destinés
+à la consultation et à l'export.
+[Guide du réseau documentaire](../guides/documentation.md)
 
 Les futurs `agent.schema.json`, `target.schema.json` et `ide.schema.json`
 pourront extraire les structures actuellement intégrées au projet et aux

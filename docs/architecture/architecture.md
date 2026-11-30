@@ -11,6 +11,8 @@ relations:
     target: DEC-001
   - type: implements
     target: DEC-002
+  - type: implements
+    target: DEC-005
 ---
 
 # Architecture de DevBlueprint V0.1
@@ -102,3 +104,55 @@ audité et les anomalies. La vérification finale rattache le commit dédié
 de version et ses sources synchronisées au candidat inspecté. La CLI
 présente les conditions bloquantes et les attestations de l'opérateur.
 [Guide Git](../guides/git-standard.md)
+
+Les automatisations réutilisables sont des fonctions Python exposées par
+la CLI ou le SDK. Les agents choisissent les preuves, interprètent les
+résultats et rédigent les décisions selon [DEC-005](../decisions/deterministic-automation.md).
+
+## Réseau documentaire
+
+`documentation.py` partage le lecteur YAML, les types et la résolution
+d'identifiants avec la validation historique. `doc_network.py` calcule
+les relations inverses et les appartenances aux tags. Les requêtes lisent
+les en-têtes et limitent les résultats. `doc_sections.py` génère les
+liens relatifs et vérifie l'empreinte des zones Markdown avant écriture.
+La synchronisation emprunte le verrou du projet. Le mode incrémental
+compare une empreinte du fichier et des sections attendues, calculées sur
+le graphe courant. Les contrôles en lecture seule revérifient tous les
+blocs Markdown.
+
+Le périmètre se limite au chemin documentaire déclaré. Les dossiers
+cachés, caches, environnements et dossiers de sortie usuels sont exclus.
+Les autres Markdown avec métadonnées sont indexés, y compris sous
+`archive/`. Le statut `archived` signale aussi un document archivé.
+`tags/` est réservé aux fiches thématiques. Les sources Copier, le socle
+installé, les artefacts et OpenSpec restent hors de ce périmètre.
+Les liens et les JSON dérivent du front matter. Copier distribue les
+schémas, le modèle, les instructions et les intégrations. Les fiches et
+documents appartiennent au projet.
+[Guide du réseau documentaire](../guides/documentation.md)
+
+## Skills distribuées
+
+Une Skill de projet décrit les conditions d’usage, les commandes, les
+diagnostics et les points de décision sémantique. Copier place la source
+commune de la Skill documentaire dans `.agents/skills/`, reconnue par
+Codex et par Hermes dans les projets approuvés. La CLI sélectionne les
+instructions et la Skill installée selon l’agent activé dans `project.yml`.
+Les futurs flux Git, changelog, release, audit, Docker, modules et migration
+suivent le même contrat. Les scripts nécessaires restent dans le produit.
+[OpenAI](https://developers.openai.com/api/reference/cli)
+[Hermes](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills)
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=116efdcad537f2838fcb942b14d2c70f3a1bd4ca36334241f923a4ff23e9e878 -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Implémente | [DEC-001 — Choix techniques de la V0.1](../decisions/decisions.md) |
+| Implémente | [DEC-002 — Développer DevBlueprint sur un socle installé et versionné](../decisions/self-hosting.md) |
+| Implémente | [DEC-005 — Déléguer les opérations déterministes aux outils](../decisions/deterministic-automation.md) |
+
+<!-- blueprint:relations:end -->

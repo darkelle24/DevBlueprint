@@ -18,6 +18,10 @@ mise à jour et les modules. Exécutez `python -m build` puis
 Le [guide de bootstrap](../../docs/guides/bootstrap.md) décrit la reconstruction
 de la CLI et le parcours de mise à jour.
 
+Appliquez [DEC-005](../../docs/decisions/deterministic-automation.md) aux
+scripts, aux migrations et aux modules. Exposez les vérifications et
+transformations mécaniques via le SDK, la CLI ou un outil existant.
+
 Un manifeste de module doit valider `module.schema.json`. Utilisez
 `python code/development/new_module.py example-tool` pour obtenir un squelette
 interne sous `code/development/drafts/`. Complétez le manifeste et les tests avant de le

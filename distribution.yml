@@ -9,6 +9,12 @@ required:
   - .blueprint/schemas/distribution.schema.json
   - .blueprint/schemas/lockfile.schema.json
   - .blueprint/schemas/document.schema.json
+  - .blueprint/schemas/tag.schema.json
+  - .blueprint/schemas/documentation-index.schema.json
+  - .blueprint/templates/tag.md
+  - .blueprint/instructions/documentation.md
+  - .blueprint/instructions/execution.md
+  - .agents/skills/blueprint-documentation/SKILL.md
   - .blueprint/schemas/configuration.schema.json
   - .blueprint/schemas/docker.schema.json
   - .blueprint/schemas/validation-report.schema.json
@@ -31,6 +37,7 @@ required:
   - .vscode/tasks.json
   - .github/workflows/publish-images.yml
   - .github/workflows/git-standard.yml
+  - .github/workflows/documentation.yml
   - .github/workflows/release-check.yml
   - config/git.yml
   - .copier-answers.yml
@@ -45,11 +52,13 @@ required:
 allowed:
   - .blueprint/**
   - .agents/README.md
+  - .agents/skills/blueprint-documentation/**
   - .vscode/settings.json
   - .vscode/extensions.json
   - .vscode/tasks.json
   - .github/workflows/publish-images.yml
   - .github/workflows/git-standard.yml
+  - .github/workflows/documentation.yml
   - .github/workflows/release-check.yml
   - .devcontainer/devcontainer.json
   - .copier-answers.yml

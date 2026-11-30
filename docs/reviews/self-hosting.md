@@ -80,3 +80,14 @@ Le test de reconstruction utilise le backend de build présent dans
 
 La mise à jour 0.1.1 a été appliquée dans une copie jetable. L'exécution des
 workflows sur GitHub Actions reste à vérifier.
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=00d02cf31d1d56df8089dcdbfb06a81ba3e4fa7603db3dc0879432d7bf83432a -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Valide | [DEC-002 — Développer DevBlueprint sur un socle installé et versionné](../decisions/self-hosting.md) |
+
+<!-- blueprint:relations:end -->

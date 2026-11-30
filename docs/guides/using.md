@@ -121,3 +121,14 @@ le rendu cible dans Git. Vérifiez l'état Git avant d'intégrer le résultat.
 `blueprint lock check` vérifie les versions et les fichiers de référence.
 `blueprint lock refresh --plan` affiche les changements de verrou que le CLI
 installé peut vérifier. Git permet de revoir ces changements avant intégration.
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=bf0c604f39d80acaac32cf21ea5b3abdfd80464915bc738e0f0d3ced6a8738c8 -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Associé à | [ARC-001 — Architecture de DevBlueprint V0.1](../architecture/architecture.md) |
+
+<!-- blueprint:relations:end -->

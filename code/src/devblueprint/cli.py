@@ -11,7 +11,7 @@ from pathlib import Path
 
 from filelock import Timeout
 
-from . import __version__, distribution, documentation, environment, git_cli, git_standard, modules, vscode_git
+from . import __version__, distribution, doc_network, documentation, environment, git_cli, git_standard, modules, vscode_git
 from .core import Error, Project, check, emit_report, json_text, parse_yaml
 
 
@@ -31,6 +31,32 @@ def parser() -> argparse.ArgumentParser:
     def source(sub):
         sub.add_argument("--template", type=Path, help="approved local template repository")
         sub.add_argument("--ref", help="Git revision in the local template repository")
+
+    def bounded(low, high):
+        def parse(value):
+            try:
+                result = int(value)
+                if low <= result <= high:
+                    return result
+            except ValueError:
+                pass
+            raise argparse.ArgumentTypeError(f"expected an integer between {low} and {high}")
+        return parse
+
+    def selection(sub, *, depth=None):
+        sub.add_argument("--limit", type=bounded(1, 500), default=10)
+        sub.add_argument("--include-archived", action="store_true")
+        if depth is not None:
+            sub.add_argument("--depth", type=bounded(0, 20), default=depth)
+            sub.add_argument("--direction", choices=("outgoing", "incoming", "both"), default="both")
+            sub.add_argument("--relation", choices=doc_network.RELATION_LABELS, action="append")
+
+    def sync_options(sub):
+        modes = sub.add_mutually_exclusive_group()
+        modes.add_argument("--check", action="store_true", help="fail on drift without writing files")
+        modes.add_argument("--plan", "--dry-run", action="store_true", help="plan writes without applying them")
+        sub.add_argument("--changed", action="store_true", help="synchronize changes and their dependencies")
+        sub.add_argument("--details", action="store_true", help="show the paths of all planned or applied writes")
 
     init = action(commands, "init", "generate an autonomous project with Copier", plan=True)
     init.add_argument("destination", type=Path)
@@ -78,14 +104,54 @@ def parser() -> argparse.ArgumentParser:
         if operation == "prompt":
             sub.add_argument("--agent", choices=("codex", "hermes"))
 
-    group = action(commands, "doc", "create and validate Markdown documents").add_subparsers(
+    group = action(commands, "doc", "create, navigate and synchronize Markdown documents").add_subparsers(
         dest="operation", required=True,
     )
     new = action(group, "new", "create a document from a standard template", plan=True)
     new.add_argument("type", choices=documentation.TYPES)
     new.add_argument("title")
     new.add_argument("--summary", required=True)
-    action(group, "validate", "validate document metadata, uniqueness and relationships")
+    action(group, "validate", "validate the documentation network without writing files")
+    for name, description in (
+        ("find", "locate a document by ID"),
+        ("show", "show the full document"),
+        ("relations", "show incoming and outgoing relations"),
+        ("backlinks", "show incoming relations"),
+    ):
+        sub = action(group, name, description)
+        sub.add_argument("id")
+        if name in ("relations", "backlinks"):
+            sub.add_argument("--limit", type=bounded(1, 500), default=10)
+    action(group, "index", "generate the JSON index and report").add_argument("--check", action="store_true")
+    for name in ("sync", "sync-links"):
+        sync_options(action(group, name, "synchronize tags, Markdown links and JSON views"))
+    graph = action(group, "graph", "explore incoming and outgoing relations")
+    graph.add_argument("id")
+    selection(graph, depth=2)
+    context = action(group, "context", "select a bounded context using document metadata")
+    seed = context.add_mutually_exclusive_group(required=True)
+    seed.add_argument("id", nargs="?")
+    seed.add_argument("--tag")
+    selection(context, depth=1)
+    search = action(group, "search", "search keywords in document metadata")
+    search.add_argument("query", nargs="?")
+    search.add_argument("--content", action="store_true", help="also search the Markdown body")
+    search.add_argument("--tag")
+    search.add_argument("--type", choices=documentation.TYPES)
+    search.add_argument("--status", choices=doc_network.STATUSES)
+    search.add_argument("--relation", choices=doc_network.RELATION_LABELS)
+    search.add_argument("--target", metavar="ID", help="filter outgoing relations by target ID")
+    selection(search)
+
+    group = action(commands, "tag", "manage Markdown tag pages").add_subparsers(dest="operation", required=True)
+    action(group, "list", "list known tags and their usage").add_argument("--limit", type=bounded(1, 500), default=25)
+    action(group, "unused", "list retained unused tags").add_argument("--limit", type=bounded(1, 500), default=25)
+    action(group, "create", "create a Markdown tag page", plan=True).add_argument("name")
+    show = action(group, "show", "show a tag and its associated documents")
+    show.add_argument("name")
+    selection(show)
+    sync_options(action(group, "sync", "synchronize tags, Markdown links and JSON views"))
+    action(group, "validate", "validate tag pages and their documentation network without writing files")
 
     group = action(commands, "agent", "show instructions for a configured agent").add_subparsers(
         dest="operation", required=True,
@@ -99,6 +165,7 @@ def parser() -> argparse.ArgumentParser:
     action(group, "plan", "list contributions from active modules")
     action(group, "export", "write a local VS Code workspace with the active contributions", plan=True)
     action(group, "git", "merge Git contributions into VS Code JSON/JSONC files", plan=True)
+    action(group, "documentation", "merge documentation tasks into VS Code JSON/JSONC files", plan=True)
     group = action(commands, "event", "inspect validation policies").add_subparsers(
         dest="operation", required=True,
     )
@@ -166,9 +233,10 @@ def validate(project: Project, *, diagnose=False) -> dict:
     inspect("docker", lambda: environment.docker_config(project))
     inspect("git-policy", lambda: git_standard.policy(project))
     if project.data["validation"]["documents"]:
-        report = documentation.validate_docs(project.path(project.logical("documentation")), project.data["project"]["id"])
-        checks.extend(report["checks"])
-        issues.extend(report["issues"])
+        report = inspect("documentation", lambda: doc_network.maintain(doc_network.Network(project), "validate"))
+        if report is not None:
+            checks.extend(report["checks"])
+            issues.extend(report["issues"])
     return emit_report(checks, issues)
 
 
@@ -198,15 +266,16 @@ def run_module(arguments, project: Project, catalog: dict) -> dict:
 def execute(arguments) -> dict | str:
     command = arguments.command
     operation = getattr(arguments, "operation", None)
-    plan = getattr(arguments, "plan", False)
+    plan = getattr(arguments, "plan", False) or getattr(arguments, "check", False)
     if command == "init":
         return init(arguments)
     origin = arguments.project or Path.cwd()
     project = Project.load(origin, exact=arguments.project is not None)
     writes_project = (
         command in ("setup", "update") or
-        (command, operation) in {("doc", "new"), ("lock", "refresh"), ("vscode", "export"),
-                                 ("vscode", "git"), ("git", "hooks")} or
+        (command, operation) in {("doc", "new"), ("doc", "index"), ("doc", "sync"), ("doc", "sync-links"),
+                                 ("tag", "sync"), ("tag", "create"), ("lock", "refresh"), ("vscode", "export"),
+                                 ("vscode", "git"), ("vscode", "documentation"), ("git", "hooks")} or
         (command == "module" and operation in ("enable", "disable", "install", "configure", "uninstall", "update"))
     )
     with project.project_lock() if writes_project and not plan else nullcontext():
@@ -221,15 +290,15 @@ def execute(arguments) -> dict | str:
             return git_cli.execute(arguments, project)
         if (command, operation) == ("vscode", "git"):
             return vscode_git.merge(project, plan=plan)
+        if (command, operation) == ("vscode", "documentation"):
+            return vscode_git.merge_documentation(project, plan=plan)
         if command == "update":
             source = arguments.template.absolute() if arguments.template is not None else None
             return distribution.updates(project, source, arguments.ref, plan=plan, preserve=arguments.preserve)
-        if command == "doc":
-            if operation == "validate":
-                return documentation.validate_docs(
-                    project.path(project.logical("documentation")), project.data["project"]["id"],
-                )
+        if (command, operation) == ("doc", "new"):
             return documentation.new(project, arguments.type, arguments.title, arguments.summary, plan=plan)
+        if command in ("doc", "tag"):
+            return doc_network.execute(arguments, project)
         catalog = modules.discover(project)
         if command == "module":
             return run_module(arguments, project, catalog)
@@ -317,6 +386,8 @@ def main(argv: list[str] | None = None) -> int:
         result = execute(arguments)
         if output_json:
             sys.stdout.write(json_text(result))
+        elif arguments.command in ("doc", "tag"):
+            print(doc_network.format_result(result, arguments, human))
         else:
             print(human(result))
         return 1 if isinstance(result, dict) and result.get("ok") is False else 0
@@ -328,7 +399,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             message = f"Filesystem operation failed ({type(exc).__name__})"
         if arguments.command in ("validate", "doctor") or (
-            arguments.command == "doc" and arguments.operation == "validate"
+            arguments.command in ("doc", "tag") and arguments.operation == "validate"
         ):
             report = emit_report(["project"], [documentation.issue("invalid-project", message)])
             if output_json:

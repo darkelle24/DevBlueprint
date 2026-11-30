@@ -15,6 +15,13 @@ LABELS = {
     "DevBlueprint: Generate Audit Prompt", "DevBlueprint: Audit Status",
     "DevBlueprint: Generate Release Prompt",
 }
+DOCUMENTATION_LABELS = {
+    "DevBlueprint: Index Documentation", "DevBlueprint: Validate Documentation",
+    "DevBlueprint: Synchronize Documentation", "DevBlueprint: Check Documentation Synchronization",
+    "DevBlueprint: Synchronize Tags",
+    "DevBlueprint: List Tags", "DevBlueprint: Find Document", "DevBlueprint: Generate Documentation Context",
+}
+DOCUMENTATION_INPUTS = {"devblueprintDocumentId", "devblueprintContextDocumentId"}
 TOKENS = re.compile(r'"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/|,(?=\s*[\]}])')
 
 
@@ -91,16 +98,30 @@ def add_items(text: str, key: str, additions: list[dict], *, identity=None) -> t
 def contributions() -> tuple[list[dict], list[dict], list[dict]]:
     settings = read_json(bundled(".vscode/settings.json"))
     tasks = read_json(bundled(".vscode/tasks.json"))
-    return settings[COPILOT], [task for task in tasks["tasks"] if task["label"] in LABELS], tasks["inputs"]
+    return (settings[COPILOT], [task for task in tasks["tasks"] if task["label"] in LABELS],
+            [item for item in tasks["inputs"] if item["id"] not in DOCUMENTATION_INPUTS])
 
 
 def merge(project: Project, *, plan: bool) -> dict:
     copilot, tasks, inputs = contributions()
-    updates, conflicts = [], []
-    for relative, contributions_to_file, default in (
+    return merge_files(project, (
         (".vscode/settings.json", [(COPILOT, copilot, None)], {}),
         (".vscode/tasks.json", [("tasks", tasks, "label"), ("inputs", inputs, "id")], {"version": "2.0.0"}),
-    ):
+    ), plan=plan)
+
+
+def merge_documentation(project: Project, *, plan: bool) -> dict:
+    data = read_json(bundled(".vscode/tasks.json"))
+    tasks = [item for item in data["tasks"] if item["label"] in DOCUMENTATION_LABELS]
+    inputs = [item for item in data["inputs"] if item["id"] in DOCUMENTATION_INPUTS]
+    return merge_files(project, (
+        (".vscode/tasks.json", [("tasks", tasks, "label"), ("inputs", inputs, "id")], {"version": "2.0.0"}),
+    ), plan=plan)
+
+
+def merge_files(project: Project, files: tuple, *, plan: bool) -> dict:
+    updates, conflicts = [], []
+    for relative, contributions_to_file, default in files:
         path = project.path(relative)
         current = path.read_bytes().decode("utf-8") if path.exists() else json_text(default)
         bom = "\ufeff" if current.startswith("\ufeff") else ""

@@ -7,4 +7,5 @@ d'architecture. L'intégration du module OpenSpec est prévue dans la
 
 - [Spécification d'auto-hébergement](specs/self-hosting/spec.md)
 - [Standard Git, changelog et release](specs/git-standard/spec.md)
+- [Réseau documentaire](specs/documentation-network/spec.md)
 - [Conventions de spécification OpenSpec](https://github.com/Fission-AI/OpenSpec/blob/main/docs/writing-specs.md)

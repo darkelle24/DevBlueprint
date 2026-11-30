@@ -120,3 +120,14 @@ a utilisé `actionlint -shellcheck= -pyflakes= .github/workflows/ci.yml code/tem
 Le cahier des charges valide la distribution de tout le catalogue fonctionnel.
 Les autres choix techniques pris sans validation humaine distincte sont
 consignés dans le [journal des décisions](../decisions/decisions.md).
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=4a74cde58eeffaccfbcf759a2ee90ce8b864dac67fd07c3aa08399f13829d48e -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Valide | [ARC-001 — Architecture de DevBlueprint V0.1](../architecture/architecture.md) |
+
+<!-- blueprint:relations:end -->

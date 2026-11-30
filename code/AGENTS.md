@@ -9,3 +9,6 @@ Validez avec `python -m pytest code/tests`. Les marqueurs `network` et
 `docker` correspondent à des vérifications qui utilisent de vrais outils.
 Testez les changements du template sur un projet jetable. Pour un nouveau
 module, commencez par `code/development/README.md`.
+
+Appliquez la [décision sur l’automatisation déterministe](../docs/decisions/deterministic-automation.md)
+aux services Python, aux scripts et aux intégrations des agents.

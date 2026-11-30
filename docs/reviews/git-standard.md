@@ -5,7 +5,7 @@ type: review
 title: Validation du standard Git, changelog et release
 status: implemented
 summary: Tests de la CLI, des hooks, des historiques Git, de la distribution et des workflows.
-tags: []
+tags: [git, changelog, release]
 relations:
   - type: validates
     target: DEC-003
@@ -115,3 +115,25 @@ openspec validate git-standard --type spec --strict
 Pour la suite complète, définir `DEVBLUEPRINT_TEST_NETWORK=1` et
 `DEVBLUEPRINT_TEST_DOCKER=1` avec npm et Docker disponibles, puis lancer
 `python -m pytest`. Les tests de hook nécessitent un shell Git fonctionnel.
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=e3d6d85a403baa07a01209439421e74d61464fffefd718ccc4b1c8f06751d096 -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Valide | [DEC-003 — Standard Git Gitmoji et changelog de premier parent](../decisions/git-standard.md) |
+
+<!-- blueprint:relations:end -->
+
+<!-- blueprint:tags:start -->
+<!-- blueprint:generated sha256=c7cc08b12ff6b2adb32ec784e2d76b9a79846f80157921db96ee57357fb10e40 -->
+
+## Tags
+
+- [Git](../tags/git.md)
+- [Changelog](../tags/changelog.md)
+- [Release](../tags/release.md)
+
+<!-- blueprint:tags:end -->

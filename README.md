@@ -38,6 +38,7 @@ construction et le test d'images. Git sert de sauvegarde lors des mises à jour.
 - [Guide utilisateur](docs/guides/using.md)
 - [Bootstrap et auto-mise à jour](docs/guides/bootstrap.md)
 - [Commits, changelog et releases](docs/guides/git-standard.md)
+- [Réseau documentaire, tags et contexte](docs/guides/documentation.md)
 - [Architecture](docs/architecture/architecture.md)
 - [Décisions](docs/decisions/decisions.md)
 - [Roadmap](docs/design/roadmap.md)

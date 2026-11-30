@@ -75,6 +75,20 @@ blueprint validate
 Consultez le commit de sauvegarde et le plan avant d'appliquer. En cas de
 conflit sur un fichier partagé, examinez la personnalisation et utilisez
 `--preserve <chemin>` pour conserver la version que vous avez commitée.
+`AGENTS.md` contient les règles propres au dépôt auto-hébergé. Conservez-le
+avec `--preserve AGENTS.md` si la mise à jour signale ce conflit.
 L'application respecte la propriété du dépôt et conserve `code/`, y compris
 le template qui sert à construire la CLI suivante. Il n'y a aucun
 déclenchement depuis l'installation, les tests ou la CI.
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=5d2ab882a43055846859f1106ee9ef7805ff7c96e258d9bb8cd2f7add1da6423 -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Associé à | [ARC-001 — Architecture de DevBlueprint V0.1](../architecture/architecture.md) |
+| Associé à | [DEC-002 — Développer DevBlueprint sur un socle installé et versionné](../decisions/self-hosting.md) |
+
+<!-- blueprint:relations:end -->

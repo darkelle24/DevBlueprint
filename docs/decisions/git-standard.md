@@ -5,7 +5,7 @@ type: decision
 title: Standard Git Gitmoji et changelog de premier parent
 status: implemented
 summary: Choix de contrat, validation, couverture et préparation des releases.
-tags: []
+tags: [git, changelog, release]
 relations:
   - type: relates_to
     target: DEC-002
@@ -70,3 +70,25 @@ déclencheur et les conditions. Un appel IA demandera sa propre autorisation.
   L'automatisation existante de publication d'images conserve son activation
   séparée. L'adaptation du format, le stockage REV et la comparaison
   stricte des sources sont des décisions prises pendant l'implémentation.
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=bfffb4291f71b2a7394c00956c21de0fe0abbd70b0f08f5c894410132e7e0b41 -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Associé à | [DEC-002 — Développer DevBlueprint sur un socle installé et versionné](self-hosting.md) |
+
+<!-- blueprint:relations:end -->
+
+<!-- blueprint:tags:start -->
+<!-- blueprint:generated sha256=c7cc08b12ff6b2adb32ec784e2d76b9a79846f80157921db96ee57357fb10e40 -->
+
+## Tags
+
+- [Git](../tags/git.md)
+- [Changelog](../tags/changelog.md)
+- [Release](../tags/release.md)
+
+<!-- blueprint:tags:end -->

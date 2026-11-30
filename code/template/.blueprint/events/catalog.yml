@@ -9,6 +9,11 @@ events:
   - tests.completed
   - task.before_completion
   - documentation.completed
+  - documentation.created
+  - documentation.updated
+  - documentation.sync.before
+  - documentation.sync.completed
+  - documentation.validation.completed
   - migration.before_completion
   - docker.before_build
   - docker.build.completed

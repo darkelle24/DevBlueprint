@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import os
 import re
+import unicodedata
 from datetime import date
 from pathlib import Path
+from typing import BinaryIO
 
-from .core import Error, Project, check, emit_report, linked, parse_yaml, scoped, yaml_text
+from .core import Error, Project, check, emit_report, linked, parse_yaml, portable, yaml_text
 
 
 TYPES = {
@@ -18,6 +21,9 @@ TYPES = {
     "reference": ("REF", "reference"),
     "review": ("REV", "reviews"),
 }
+TAG_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+EXCLUDED = {"artifacts", "build", "dist", "node_modules", "__pycache__", "venv", "cache", "tmp", "temp"}
+CHECKS = ["document-metadata", "document-id-uniqueness", "document-relations"]
 
 
 def issue(code: str, message: str, path: str | None = None, severity: str = "error") -> dict:
@@ -27,8 +33,25 @@ def issue(code: str, message: str, path: str | None = None, severity: str = "err
     return entry
 
 
+def front_matter(path: Path) -> str | None:
+    with path.open("rb") as file:
+        return read_front_matter(file)
+
+
+def read_front_matter(file: BinaryIO) -> str | None:
+    if file.readline().removeprefix(b"\xef\xbb\xbf").rstrip(b"\r\n") != b"---":
+        return None
+    header = []
+    for line in file:
+        if line.rstrip(b"\r\n") == b"---":
+            return b"".join(header).decode("utf-8")
+        header.append(line)
+    raise Error("Unterminated YAML front matter")
+
+
 def markdown_metadata(path: Path) -> dict | None:
-    return parse_markdown_metadata(path.read_text(encoding="utf-8-sig"))
+    header = front_matter(path)
+    return None if header is None else document_metadata(header)
 
 
 def parse_markdown_metadata(text: str) -> dict | None:
@@ -39,8 +62,14 @@ def parse_markdown_metadata(text: str) -> dict | None:
         end = contents.index("---", 1)
     except ValueError:
         raise Error("Unterminated YAML front matter") from None
-    metadata = parse_yaml("\n".join(contents[1:end]), "front matter")
+    return document_metadata("\n".join(contents[1:end]))
+
+
+def document_metadata(header: str) -> dict:
+    metadata = parse_yaml(header, "front matter")
     check("document", metadata, "front matter")
+    for name in metadata["tags"]:
+        tag_name(name)
     expected = TYPES[metadata["type"]][0]
     if not metadata["id"].startswith(expected + "-"):
         raise Error("Document ID prefix differs from its type")
@@ -53,22 +82,69 @@ def parse_markdown_metadata(text: str) -> dict | None:
     return metadata
 
 
-def scan(root: Path, project_id: str | None) -> tuple[dict, list]:
-    indexed, issues = {}, []
-    if not root.is_dir():
+def tag_name(name: str) -> str:
+    if len(name) > 80 or not TAG_NAME.fullmatch(name):
+        raise Error("Expected a lowercase kebab-case tag of at most 80 characters")
+    portable(name + ".md")
+    return name
+
+
+def markdown_paths(root: Path, issues: list):
+    """Walk the documentation scope without following links or scanning tool output."""
+    casing = {}
+
+    def onerror(_):
+        issues.append(issue("document-invalid", "A documentation directory could not be read"))
+
+    for directory, folders, files in os.walk(root, onerror=onerror):
+        directory = Path(directory)
+        folders[:] = sorted(name for name in folders if not name.startswith(".") and name.casefold() not in EXCLUDED)
+        candidates = [*folders, *sorted(name for name in files if not name.startswith(".") and (
+            name.lower().endswith(".md") or (directory == root and name.casefold() == "tags")
+        ))]
+        for name in candidates:
+            path = directory / name
+            relative = path.relative_to(root).as_posix()
+            try:
+                portable(relative)
+                key = unicodedata.normalize("NFC", relative).casefold()
+                previous = casing.setdefault(key, relative)
+                if previous != relative:
+                    raise Error(f"Portable path collides with {previous}")
+                if linked(path) or (name not in folders and not path.is_file()):
+                    raise Error("Documentation path is a symbolic link, junction or special file")
+                if directory == root and name.casefold() == "tags" and (name != "tags" or name not in folders):
+                    raise Error("Tag pages require the directory tags/")
+                if name not in folders:
+                    yield path, relative
+            except (Error, OSError) as exc:
+                if name in folders:
+                    folders.remove(name)
+                issues.append(issue("document-path", str(exc) if isinstance(exc, Error) else "Cannot inspect path", relative))
+
+
+def scan(root: Path, project_id: str | None, *, tag_paths: list | None = None, headers: dict | None = None,
+         external_targets: dict | None = None, strict_external=False) -> tuple[dict, list]:
+    indexed, issues, ambiguous = {}, [], set()
+    if linked(root) or not root.is_dir():
         return indexed, [issue("missing-docs", "Documentation directory is missing")]
-    for path in sorted(root.rglob("*.md")):
-        relative = path.relative_to(root).as_posix()
+    for path, relative in markdown_paths(root, issues):
+        if relative.startswith("tags/"):
+            if tag_paths is not None:
+                tag_paths.append((path, relative))
+            continue
         try:
-            if linked(path) or not scoped(root, relative).is_file():
-                raise Error("Documentation path is a symbolic link or special file")
-            metadata = markdown_metadata(path)
-            if metadata is None:
+            header = front_matter(path)
+            if header is None:
                 if any(folder == path.relative_to(root).parts[0] for _, folder in TYPES.values()):
                     issues.append(issue("missing-front-matter", "This document directory requires metadata", relative))
                 continue
+            metadata = document_metadata(header)
+            if headers is not None:
+                headers[relative] = header
             document_id = metadata["id"]
             if document_id in indexed:
+                ambiguous.add(document_id)
                 issues.append(issue("duplicate-id", f"Duplicate document ID {document_id}", relative))
             else:
                 indexed[document_id] = (relative, metadata)
@@ -78,18 +154,23 @@ def scan(root: Path, project_id: str | None) -> tuple[dict, list]:
     for document_id, (relative, metadata) in indexed.items():
         for relation in metadata["relations"]:
             target = relation["target"]
-            if relation.get("project", project_id) != project_id:
-                issues.append(issue("external-relation", f"External document {target} cannot be verified", relative, "warning"))
+            destination = relation.get("project", project_id)
+            if destination != project_id:
+                if target not in (external_targets or {}).get(destination, {}):
+                    issues.append(issue("external-relation", f"External document {destination}/{target} cannot be verified",
+                                        relative, "error" if strict_external else "warning"))
             elif target == document_id:
                 issues.append(issue("self-relation", f"Document {target} references itself", relative))
             elif target not in indexed:
                 issues.append(issue("missing-relation", f"Local document {target} does not exist", relative))
+            elif target in ambiguous:
+                issues.append(issue("ambiguous-relation", f"Local document {target} has duplicate IDs", relative))
     return indexed, issues
 
 
 def validate_docs(root: Path, project_id: str | None = None) -> dict:
     _, issues = scan(root, project_id)
-    return emit_report(["document-metadata", "document-id-uniqueness", "document-relations"], issues)
+    return emit_report(CHECKS, issues)
 
 
 def new(project: Project, kind: str, title: str, summary: str, *, plan: bool) -> dict:

@@ -154,11 +154,17 @@ def agents(project: Project, catalog: dict, agent: str) -> dict:
             "module": name, "compatibility": compatibility,
             "instructions": path if compatibility in COMPATIBLE_AGENTS and project.path(path).is_file() else None,
         })
+    skill = ".agents/skills/blueprint-documentation/SKILL.md"
     return {
         "agent": agent, "targets": [target for target in project.data["targets"] if target.get("agent") == agent],
         "start": ["AGENTS.md", "project.yml"], "modules": result,
         "git_instructions": ".blueprint/instructions/git/commit.md"
         if project.path(".blueprint/instructions/git/commit.md").is_file() else None,
+        "documentation_instructions": ".blueprint/instructions/documentation.md"
+        if project.path(".blueprint/instructions/documentation.md").is_file() else None,
+        "execution_instructions": ".blueprint/instructions/execution.md"
+        if project.path(".blueprint/instructions/execution.md").is_file() else None,
+        "skills": [skill] if project.path(skill).is_file() else [],
     }
 
 

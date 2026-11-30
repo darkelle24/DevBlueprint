@@ -172,6 +172,62 @@
         "check"
       ],
       "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Index Documentation",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["doc", "index"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Validate Documentation",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["doc", "validate"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Synchronize Documentation",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["doc", "sync"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Check Documentation Synchronization",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["doc", "sync", "--check"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Synchronize Tags",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["tag", "sync"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: List Tags",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["tag", "list"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Find Document",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["doc", "find", "${input:devblueprintDocumentId}"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Generate Documentation Context",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["doc", "context", "${input:devblueprintContextDocumentId}"],
+      "problemMatcher": []
     }
   ],
   "inputs": [
@@ -193,6 +249,16 @@
       "id": "devblueprintTargetVersion",
       "type": "promptString",
       "description": "Target product version"
+    },
+    {
+      "id": "devblueprintDocumentId",
+      "type": "promptString",
+      "description": "Document ID"
+    },
+    {
+      "id": "devblueprintContextDocumentId",
+      "type": "promptString",
+      "description": "Starting document ID"
     }
   ]
 }

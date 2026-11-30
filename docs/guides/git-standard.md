@@ -5,7 +5,7 @@ type: guide
 title: Commits Gitmoji, changelog, audits et releases
 status: implemented
 summary: Préparer un commit, documenter les changements et contrôler un candidat de release.
-tags: []
+tags: [git, changelog, release]
 relations:
   - type: relates_to
     target: DEC-003
@@ -197,3 +197,25 @@ Elle publie un rapport JSON et un prompt Markdown. Activez
 exige toujours une couverture complète. Un déclenchement manuel vérifie
 la branche principale. Le workflow manuel `release-check.yml` produit le
 rapport de préparation avec des attestations explicites de l'opérateur.
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=e7f0d6734eee6a4775a3279fe6b70df50c5874e0c22d79dcd2feac4604348b08 -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Associé à | [DEC-003 — Standard Git Gitmoji et changelog de premier parent](../decisions/git-standard.md) |
+
+<!-- blueprint:relations:end -->
+
+<!-- blueprint:tags:start -->
+<!-- blueprint:generated sha256=c7cc08b12ff6b2adb32ec784e2d76b9a79846f80157921db96ee57357fb10e40 -->
+
+## Tags
+
+- [Git](../tags/git.md)
+- [Changelog](../tags/changelog.md)
+- [Release](../tags/release.md)
+
+<!-- blueprint:tags:end -->

@@ -1,0 +1,33 @@
+name: DevBlueprint documentation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install DevBlueprint
+        env:
+          DEVBLUEPRINT_REQUIREMENT: ${{ vars.DEVBLUEPRINT_REQUIREMENT }}
+        run: |
+          if [ -z "$DEVBLUEPRINT_REQUIREMENT" ]; then
+            echo "::error::Configure DEVBLUEPRINT_REQUIREMENT with a trusted pinned DevBlueprint package or wheel URL."
+            exit 1
+          fi
+          python -m pip install -- "$DEVBLUEPRINT_REQUIREMENT"
+      - name: Check documentation in read-only mode
+        run: |
+          blueprint doc sync --check --json
+          blueprint doc validate --json

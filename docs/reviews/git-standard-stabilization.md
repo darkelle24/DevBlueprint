@@ -5,7 +5,7 @@ type: review
 title: Validation du standard Git et des contrôles de release V0.1
 status: implemented
 summary: Validation locale de la distribution, de la traçabilité et des contrôles d'audit et de release.
-tags: []
+tags: [git, changelog, release]
 relations:
   - type: validates
     target: DEC-003
@@ -122,3 +122,26 @@ des contre-audits. L'activation d'Elephant Goldfish dépend du module
 et des autorisations du projet. Cette revue d'implémentation consigne
 les tests et la revue locale. L'audit indépendant de release et
 l'accord humain restent en attente.
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=e54c84e366becd9361532420abab60b3f37a23bdf06e0669eb7fa50d3cc65de1 -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Valide | [DEC-003 — Standard Git Gitmoji et changelog de premier parent](../decisions/git-standard.md) |
+| Associé à | [REV-003 — Validation du standard Git, changelog et release](git-standard.md) |
+
+<!-- blueprint:relations:end -->
+
+<!-- blueprint:tags:start -->
+<!-- blueprint:generated sha256=c7cc08b12ff6b2adb32ec784e2d76b9a79846f80157921db96ee57357fb10e40 -->
+
+## Tags
+
+- [Git](../tags/git.md)
+- [Changelog](../tags/changelog.md)
+- [Release](../tags/release.md)
+
+<!-- blueprint:tags:end -->

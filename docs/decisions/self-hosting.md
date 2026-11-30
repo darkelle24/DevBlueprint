@@ -35,3 +35,14 @@ La séparation entre installation et source répond à l'exigence
 d'auto-hébergement. Le maintien temporaire de la racine en 0.1.0, le passage
 du candidat en 0.1.1 et la compatibilité avec les anciens chemins sont les
 choix d'implémentation retenus.
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=fd48e51a6960fbea0679b649646c96e0af616c37803eba4e970d48cbfc9b48b0 -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Associé à | [DEC-001 — Choix techniques de la V0.1](decisions.md) |
+
+<!-- blueprint:relations:end -->

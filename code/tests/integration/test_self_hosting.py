@@ -90,12 +90,22 @@ def test_self_update_from_own_git_commit_preserves_all_project_code(self_host, t
     backup = git(self_host, "rev-parse", "HEAD")
     before = {name: file.read_bytes() for name, file in files(self_host / "code").items()}
 
+    # Keep the shared files customized by the self-hosted checkout.
+    conflict = invoke(*update, "--plan", code=1)
+    customized = (".agents/README.md", ".vscode/tasks.json", "AGENTS.md")
+    assert {item["path"] for item in conflict["conflicts"]} == set(customized)
+    root_configuration = {name: (self_host / name).read_bytes() if (self_host / name).exists() else None
+                          for name in customized}
+    update = (*update, *(item for name in customized for item in ("--preserve", name)))
     plan = invoke(*update, "--plan")
     assert (plan["from_version"], plan["to_version"], plan["git_backup"]) == (installed, candidate, backup)
     assert any(item["path"] == ".blueprint/base.json" for item in plan["actions"])
     assert not any(item["path"].startswith("code/") for item in plan["actions"])
     assert not git(self_host, "status", "--porcelain")
     assert invoke(*update)["actions"] == plan["actions"]
+    for name, previous in root_configuration.items():
+        path = self_host / name
+        assert (path.read_bytes() if path.exists() else None) == previous
     assert (self_host / version_file).read_text(encoding="utf-8").strip() == candidate
     assert {name: file.read_bytes() for name, file in files(self_host / "code").items()} == before
     assert invoke("--project", self_host, "validate")["ok"]

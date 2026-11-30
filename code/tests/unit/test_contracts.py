@@ -9,7 +9,7 @@ from devblueprint import distribution
 def test_every_schema_compiles():
     paths = (bundle() / TEMPLATE_DIRECTORY / ".blueprint/schemas").glob("*.schema.json")
     names = [path.name.removesuffix(".schema.json") for path in paths]
-    assert len(names) == 12
+    assert len(names) == 14
     for name in names:
         Draft202012Validator.check_schema(validator(name).schema)
 
