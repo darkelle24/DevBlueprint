@@ -42,6 +42,7 @@ def test_changelog_migration_repeatability_and_git_coverage(generated, invoke):
     assert not source.exists() and changelog_path.read_bytes() == old
     run("changelog", "migrate", "--apply")
     generated_bytes = changelog_path.read_bytes()
+    assert generated_bytes.index(child.encode()) < generated_bytes.index(head.encode())
     assert "📦 Série 0.1.x" in generated_bytes.decode()
     assert "Ancienne note." in generated_bytes.decode()
     assert source.read_text(encoding="utf-8").count("markdown: |") == 2

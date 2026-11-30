@@ -270,7 +270,7 @@ def render(data: dict, index: dict[str, int]) -> str:
         groups.setdefault(value, []).append(sha)
 
     def append_entries(shas, *, nested):
-        for sha in shas:
+        for sha in reversed(shas):
             lines.extend(("", f"<!-- blueprint:commit {sha} -->",
                           display_entry(data["entries"][sha], nested=nested)))
 
@@ -349,4 +349,3 @@ def migrate(project: Project, rules: git.Policy, sequence: list[str], *, apply: 
             "before": {"lines": len(original.splitlines()), "entries": len(blocks)},
             "after": {"lines": len(generated.splitlines()), "entries": len(data["entries"]),
                       "archived_versions": list(data["versions"]), "aliases": data.get("aliases", {})}}
-
