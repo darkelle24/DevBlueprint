@@ -75,7 +75,7 @@ dans l’index Git de la zone temporaire de rendu.
 #### ⚡️ Performances
 
 - ⚡️ perf(copier): Éviter un appel Git par fichier rendu dans une zone
-  temporaire sans fichiers suivis, y compris à l’intérieur d’un dépôt.
+  de staging sans fichiers suivis, y compris à l’intérieur d’un dépôt.
 
 #### ✅ Tests
 
@@ -94,17 +94,18 @@ Commit : [`884b59c1f19d`](https://github.com/darkelle24/DevBlueprint/commit/884b
 
 #### Résumé
 
-L’entrée MCP générée pour Codex transmet `ProgramFiles` à Docker Desktop.
+L’entrée MCP générée pour Codex transmet `ProgramFiles` au client Docker
+Desktop sur Windows.
 
 #### 🐛 Corrections
 
-- 🐛 fix(remote-workspace): Appliquer le réglage pour Codex sous Windows
-  avec le transport Docker et le documenter dans le guide.
+- 🐛 fix(remote-workspace): Appliquer ce réglage à Codex sous Windows
+  pour le transport Docker. Documenter le prérequis dans le guide.
 
 #### ✅ Tests
 
-- ✅ test(remote-workspace): Couvrir la configuration générée et adapter
-  le scénario Docker à l’environnement du processus.
+- ✅ test(remote-workspace): Couvrir la génération de cette configuration
+  ainsi que l’environnement du processus Docker dans les tests dédiés.
 
 #### Références et traçabilité
 
@@ -119,13 +120,14 @@ Commit : [`7e39420e5742`](https://github.com/darkelle24/DevBlueprint/commit/7e39
 
 #### Résumé
 
-REV-008 rassemble les preuves disponibles pour le candidat `f5674b8`.
+Le brouillon REV-008 rassemble les preuves disponibles pour le candidat
+`f5674b8` et recense les validations encore ouvertes.
 
 #### 📝 Documentation
 
 - 📝 docs(audit): Consigner la couverture du changelog, les résultats Windows
   et les preuves de compatibilité, de migration et de revue indépendante
-  requises pour la clôture.
+  attendues avant de clore la 0.1.2.
 
 #### Références et traçabilité
 

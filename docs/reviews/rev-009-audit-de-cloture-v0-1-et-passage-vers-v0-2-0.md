@@ -42,6 +42,22 @@ La qualification globale et le contre-audit restent ouverts.
 - Skills et workflows déterministes, préparation du contexte Codex et Hermes et tâches VS Code.
 - Standard Git, changelog structuré, contrôles SemVer et module optionnel de workspace distant.
 
+## Vérification des contrats
+
+Lors du contrôle local initial, l’arbre de travail était propre et `main`
+correspondait à la référence locale `origin/main`. Aucun tag local n’était
+présent. La résolution DNS dans la sandbox empêchait alors la vérification
+des tags distants ; le contrôle depuis le clone Linux est consigné plus haut.
+
+| Domaine | Résultat et limite |
+| --- | --- |
+| Architecture et propriété | Le package embarque le template sous `code/template/`. La source et les recettes du projet restent séparées du socle installé. Le registre d’outils réside hors du projet par défaut. |
+| Copier et migrations | Les contrats définissent la sauvegarde Git, la simulation, les conflits et la préservation des personnalisations. Le contrôle 0.1.2 → 0.2.0 reste lié au futur candidat. |
+| Modules, manifestes et verrou | Le socle racine valide OpenSpec, Markdownlint et Lychee. Le workspace distant est livré par le template candidat et son absence du catalogue racine est cohérente avec l’installation auto-hébergée antérieure. |
+| Versionnement | Le produit, le template et le socle installé déclarent tous `0.1.2`. Le verrou racine et celui du template excluent actuellement la CLI `0.2.0`. |
+| Codex, Hermes et VS Code | Les catalogues d’agents et les tâches VS Code fournissent les points d’entrée. Hermes est désactivé pour ce projet. L’usage en session réelle et le transport SSH restent à qualifier. |
+| Sécurité et CI | Lecture statique de la configuration du workspace et des workflows. Le conteneur de travail généré déclare un UID non privilégié, un système de fichiers en lecture seule, la suppression des capacités et `no-new-privileges`. La CI définit une matrice Windows/Linux, un job Docker et un contrôle de release en lecture seule. |
+
 ## Écarts et décisions
 
 | Priorité | Écart | État |
