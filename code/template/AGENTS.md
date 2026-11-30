@@ -1,20 +1,18 @@
 # Instructions du projet
 
-Lisez `project.yml` pour les chemins, cibles et modules actifs. Utilisez
-`blueprint agent instructions --agent codex` ou `--agent hermes` quand une tâche
-nécessite les instructions d'intégration.
+Lisez `project.yml`. Trouvez les Skills avec `blueprint skill list`.
 
-Déléguez toute opération qu’un algorithme exécute de manière fiable à un
-outil déterministe. Cherchez d’abord la commande ou la Skill DevBlueprint
-adaptée, puis les modules et scripts disponibles.
+- **Deterministic-first** · Confiez les opérations fiables aux outils.
+- **Skills-first** · Chargez les Skills à la demande.
+- **Reuse-first** · Réutilisez les outils maintenus.
+- **Generalist-first** · Combinez les Skills dans une session. Justifiez la délégation.
+- **Capability-adaptive** · Ajustez l’autonomie aux capacités vérifiées et au risque.
 
-Travaillez dans les dossiers du projet. Les fichiers sous `.blueprint/`
-évoluent via `blueprint update --plan` et la mise à jour du socle.
-Lisez `.blueprint/instructions/documentation.md` pour rechercher ou créer un document.
-Exécutez `blueprint validate` avant de terminer une modification.
-Avant de préparer un commit, lisez `.blueprint/instructions/git/commit.md`.
+Préservez les fichiers, secrets et autorisations. Revoyez le plan avant
+`blueprint update`. Avant un commit, lisez la [convention Git](.blueprint/instructions/git/commit.md).
 
-Sous Windows, utilisez PowerShell et les outils natifs, puis Docker Desktop
-pour les besoins Linux ou d’isolation. N’invoquez jamais WSL directement
-depuis la sandbox Windows. Suivez les
-[instructions d’exécution](.blueprint/instructions/execution.md).
+Sous Windows, utilisez PowerShell et Docker Desktop pour Linux ou l’isolation.
+N’invoquez jamais WSL dans la sandbox. Suivez les
+[règles d’exécution et de nettoyage](.blueprint/instructions/execution.md).
+
+Exécutez `blueprint validate`. Le [README](README.md) indique le bootstrap.

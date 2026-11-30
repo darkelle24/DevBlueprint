@@ -4,11 +4,13 @@ Projet autonome généré avec DevBlueprint. Décrivez ici son installation, son
 fonctionnement et ses conventions spécifiques.
 
 ~~~shell
+blueprint setup
 blueprint status
 blueprint validate
 ~~~
 
-Les modules sont disponibles dans le catalogue local. Activez les outils utiles
-dans ce dépôt, puis passez par `blueprint setup`. Les validations peuvent être
-lancées sans installer d'outils. Pour l'environnement conteneurisé, commencez par
-`blueprint docker plan`.
+Le catalogue verrouille les versions d’OpenSpec, de Markdownlint et de Lychee.
+`blueprint setup --plan` montre l’installation prévue. `blueprint validate`
+réutilise les outils installés et vérifie les liens locaux hors ligne.
+Pour réparer la CLI, utilisez un environnement Python neuf et réinstallez
+la distribution DevBlueprint approuvée par le projet.

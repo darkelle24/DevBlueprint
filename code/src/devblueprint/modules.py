@@ -25,7 +25,7 @@ from .core import (
 
 ASSETS = ("package.json", "package-lock.json", "install.py", "smoke.md", "docker/Dockerfile", ".dockerignore")
 MODULE_BASE = ".blueprint/modules"
-APPROVED = {"markdownlint": "markdownlint-npm"}
+APPROVED = {"markdownlint": "markdownlint-npm", "openspec": "openspec-npm", "lychee": "lychee-release"}
 ARCHITECTURES = {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}
 
 
@@ -52,7 +52,7 @@ def discover(project: Project) -> dict[str, dict]:
         if module["id"] != folder.name:
             raise Error("Module ID differs from its directory")
         base = f"{MODULE_BASE}/{folder.name}/"
-        for path in module["configuration"].values():
+        for path in module.get("configuration", {}).values():
             project.require(base + portable(path))
         if docker := module.get("docker"):
             recipe = project.require(base + portable(docker["recipe"]))
@@ -63,7 +63,33 @@ def discover(project: Project) -> dict[str, dict]:
     for module in result.values():
         if any(dep not in result for dep in module["dependencies"]):
             raise Error(f"Unknown dependency of {module['id']}")
+    baseline = project.path(".blueprint/base.json")
+    reference = read_json(baseline) if baseline.is_file() else {}
+    inventory = reference.get("files") if isinstance(reference, dict) else None
+    installed_catalog = isinstance(inventory, dict) and ".blueprint/agents/catalog.yml" in inventory
+    if (installed_catalog or project.path(".blueprint/agents/catalog.yml").is_file()
+            or any("activation" in item for item in result.values())):
+        for name in sorted(APPROVED):
+            official = read_yaml(bundled(f"{MODULE_BASE}/{name}/module.yml"))
+            if official.get("activation", {}).get("policy") != "required":
+                continue
+            if result.get(name, {}).get("activation", {}).get("policy") != "required":
+                raise Error(f"Missing required catalog definition: {name}")
+            for key in ("activation", "targets", "platforms", "architectures", "platform_architectures"):
+                if result[name].get(key) != official.get(key):
+                    raise Error(f"Required module compatibility or activation differs from the catalog: {name}")
     return result
+
+
+def applicable(project: Project, module: dict) -> bool:
+    return any(target["usage"] in module.get("targets", {}).get("usages", ("development", "ci", "production"))
+               for target in project.data["targets"])
+
+
+def installation_mode(project: Project, module: dict) -> str:
+    return project.data["modules"].get(module["id"], {}).get(
+        "installation", module.get("activation", {}).get("installation", "shared"),
+    )
 
 
 def selected(project: Project, catalog: dict[str, dict]) -> list[str]:
@@ -73,6 +99,25 @@ def selected(project: Project, catalog: dict[str, dict]) -> list[str]:
             raise Error(f"Unknown module: {module_id}")
         if config["installation"] not in catalog[module_id]["installations"]:
             raise Error(f"Unsupported installation mode for {module_id}")
+    enabled = set()
+    for name, module in catalog.items():
+        policy = module.get("activation", {}).get("policy", "optional")
+        config = options.get(name, {})
+        if not applicable(project, module):
+            continue
+        if policy == "required" and config.get("enabled") is False:
+            raise Error(f"Required module cannot be disabled: {name}")
+        if config.get("enabled", policy != "optional"):
+            if module.get("planned"):
+                raise Error(f"Module is planned and has no installation adapter: {name}")
+            for target in project.data["targets"]:
+                if target["usage"] not in module.get("targets", {}).get("usages", ()):
+                    continue
+                platform_name = target["platform"]
+                architectures = module.get("platform_architectures", {}).get(platform_name, module["architectures"])
+                if not module["platforms"][platform_name] or target.get("architecture", architectures[0]) not in architectures:
+                    raise Error(f"{name} is incompatible with the {target['platform']}/{target['usage']} target")
+            enabled.add(name)
     ordered = []
     inspecting = set()
 
@@ -81,7 +126,7 @@ def selected(project: Project, catalog: dict[str, dict]) -> list[str]:
             return
         if module_id in inspecting:
             raise Error(f"Cyclic module dependency: {module_id}")
-        if not options.get(module_id, {}).get("enabled"):
+        if module_id not in enabled:
             raise Error(f"Required module must be enabled: {module_id}")
         inspecting.add(module_id)
         for dependency in catalog[module_id]["dependencies"]:
@@ -89,14 +134,17 @@ def selected(project: Project, catalog: dict[str, dict]) -> list[str]:
         inspecting.remove(module_id)
         ordered.append(module_id)
 
-    for module_id in sorted(options):
-        if options[module_id]["enabled"]:
-            visit(module_id)
+    for module_id in sorted(enabled):
+        visit(module_id)
     return ordered
 
 
 def artifact_hashes(project: Project, module_id: str, module: dict) -> dict:
     names = set(ASSETS if module_id == "markdownlint" else ())
+    if module_id == "openspec":
+        names.update(("package.json", "package-lock.json"))
+    if module_id == "lychee":
+        names.add("releases.yml")
     names.update(module["configuration"].values())
     if docker := module.get("docker"):
         names.add(docker["recipe"])
@@ -120,7 +168,8 @@ def expected_lock(project: Project, catalog: dict, cli_range: str) -> dict:
             "tool_version": module["tool_version"],
             "dependencies": module["dependencies"],
             "platforms": {
-                target: module["architectures"] for target, enabled in module["platforms"].items() if enabled
+                target: module.get("platform_architectures", {}).get(target, module["architectures"])
+                for target, enabled in module["platforms"].items() if enabled
             },
             "integrity": artifact_hashes(project, module_id, module),
         }
@@ -156,7 +205,10 @@ def trusted(module_id: str, module: dict) -> Path:
         raise Error(f"No trusted implementation is registered for {module_id}")
     base = f"{MODULE_BASE}/{module_id}"
     reference = bundled(f"{base}/module.yml")
-    if read_yaml(reference) != module:
+    expected = read_yaml(reference)
+    if module_id == "markdownlint" and "activation" not in module:
+        expected = {key: value for key, value in expected.items() if key not in ("activation", "targets")}
+    if expected != module:
         raise Error(f"{module_id}: catalog manifest differs from the installed CLI")
     return reference.parent
 
@@ -214,6 +266,8 @@ def effective(project: Project, catalog: dict, name: str, override: dict | None 
     module = catalog.get(name)
     if module is None:
         raise Error(f"Unknown module: {name}")
+    if module.get("planned"):
+        raise Error(f"Module is planned and has no configuration: {name}")
     source = assert_trusted_assets(project, name, catalog)
     project_config, local_config = configuration_paths(project, name)
     layers = (
@@ -243,7 +297,8 @@ def effective(project: Project, catalog: dict, name: str, override: dict | None 
 
     schema = read_json(scoped(source, module["configuration"]["schema"]))
     partial = dict(schema, required=[])
-    partial["properties"] = {**schema["properties"], "rules": dict(schema["properties"]["rules"], required=[])}
+    if "rules" in schema["properties"]:
+        partial["properties"] = {**schema["properties"], "rules": dict(schema["properties"]["rules"], required=[])}
     for origin, file in layers:
         if file.exists():
             layer = read_yaml(file)
@@ -254,7 +309,7 @@ def effective(project: Project, catalog: dict, name: str, override: dict | None 
     if override:
         merge(values, override, "cli")
     schema_check(schema, values, f"{name} configuration")
-    for glob in values["globs"]:
+    for glob in values.get("globs", []):
         validate_glob(glob)
     return {"values": values, "origins": origins}
 
@@ -269,10 +324,24 @@ def configure(project: Project, catalog: dict, name: str, override: dict | None,
     selected_module(project, catalog, name)
     result = effective(project, catalog, name, override)
     target = f".local/generated/{name}.yml"
-    output = {"config": result["values"]["rules"], "globs": result["values"]["globs"]}
+    output = generated_configuration(catalog[name], result["values"])
     if not plan:
         atomic_write(project.path(target), yaml_text(output))
     return {"module": name, "file": target, "plan": plan, "origins": result["origins"]}
+
+
+def markdownlint_rules(module: dict, values: dict) -> dict:
+    rules = dict(values["rules"])
+    if module.get("activation") and rules["default"]:
+        # DevBlueprint's document title in the YAML metadata and its H1 serve different purposes.
+        rules.setdefault("MD025", {"front_matter_title": ""})
+    return rules
+
+
+def generated_configuration(module: dict, values: dict) -> dict:
+    if module["id"] == "markdownlint":
+        return {"config": markdownlint_rules(module, values), "globs": values["globs"]}
+    return values
 
 
 def clone_id(project: Project) -> str:
@@ -336,7 +405,7 @@ class ModuleContext:
 def context(project: Project, catalog: dict, name: str, override: dict | None = None) -> ModuleContext:
     manifest = selected_module(project, catalog, name)
     lock = read_lock(project)["modules"][name]
-    mode = project.data["modules"][name]["installation"]
+    mode = installation_mode(project, manifest)
     system = "docker" if mode == "docker" else platform.system().lower()
     architecture = ARCHITECTURES.get(platform.machine().lower(), "unsupported")
     if system != "docker" and architecture not in lock["platforms"].get(system, []):
@@ -360,6 +429,18 @@ def installation(context: ModuleContext, runtime: tuple) -> tuple[str, Path | st
     return key, scoped(root, f"tools/{context.name}/{key}")
 
 
+def same_installation_path(recorded: str, target: Path | str) -> bool:
+    if recorded == str(target):
+        return True
+    if isinstance(target, Path):
+        try:
+            # Windows can canonicalize a newly created user-data directory through a filesystem alias.
+            return target.samefile(recorded)
+        except OSError:
+            return False
+    return False
+
+
 def docker_process(*args: str) -> subprocess.CompletedProcess:
     executable = shutil.which("docker")
     if not executable:
@@ -377,6 +458,10 @@ def docker_process(*args: str) -> subprocess.CompletedProcess:
 
 
 def runtime_for(context: ModuleContext) -> tuple:
+    if context.name == "lychee":
+        from .external_tools import release_asset
+        asset = release_asset(context)
+        return ("", "", asset["sha256"], None)
     if context.mode == "docker":
         result = docker_process("info", "--format", "{{.OSType}} {{.Architecture}} {{.ID}}")
         server = result.stdout.split()
@@ -386,7 +471,10 @@ def runtime_for(context: ModuleContext) -> tuple:
         return ("docker", "", architecture, server[2])
     implementation = adapter()
     try:
-        return implementation["prerequisites"]()
+        runtime = implementation["prerequisites"]()
+        if context.name == "openspec" and tuple(map(int, runtime[2][1:].split("."))) < (22, 20, 0):
+            raise Error("OpenSpec requires Node.js >=22.20")
+        return runtime
     except implementation["InstallError"] as error:
         raise Error(str(error)) from None
 
@@ -401,14 +489,24 @@ def installed(context: ModuleContext, target: Path | str, runtime: tuple) -> boo
                 "--security-opt", "no-new-privileges", str(target), "/opt/markdownlint/smoke.md",
             )
             return f"markdownlint-cli2 v{context.lock['tool_version']}" in result.stdout
-        implementation["verify_install"](target, context.lock["tool_version"], runtime[0])
+        if context.name == "markdownlint":
+            implementation["verify_install"](target, context.lock["tool_version"], runtime[0])
+        else:
+            from .external_tools import verify_install
+            verify_install(context, target, runtime)
     except (implementation["InstallError"], Error):
         return False
     return True
 
 
 def install(context: ModuleContext, *, plan: bool = False) -> dict:
-    runtime = runtime_for(context)
+    try:
+        runtime = runtime_for(context)
+    except Error as error:
+        if not plan:
+            raise
+        return {"module": context.name, "mode": context.mode, "plan": True, "ready": False,
+                "prerequisite": str(error)}
     key, target = installation(context, runtime)
     result = {"module": context.name, "mode": context.mode, "target": str(target), "plan": plan}
     if plan:
@@ -418,7 +516,7 @@ def install(context: ModuleContext, *, plan: bool = False) -> dict:
         state = registry()
         entries = state["installations"]
         entry = entries.get(key)
-        if entry and entry["path"] != str(target):
+        if entry and not same_installation_path(entry["path"], target):
             raise Error("Registry installation path differs from the computed path")
         users = dict(entry["projects"]) if entry else {}
         healthy = bool(entry and entry["state"] == "installed" and installed(context, target, runtime))
@@ -449,7 +547,11 @@ def install(context: ModuleContext, *, plan: bool = False) -> dict:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     with tempfile.TemporaryDirectory(dir=target.parent) as staging:
                         stage = Path(staging) / "install"
-                        implementation["install"](context.source, stage, context.lock["tool_version"], runtime)
+                        if context.name == "markdownlint":
+                            implementation["install"](context.source, stage, context.lock["tool_version"], runtime)
+                        else:
+                            from .external_tools import install_tool
+                            install_tool(context, stage, runtime)
                         # Work under the registry lock and only replace a registered application directory.
                         if target.exists():
                             saved = Path(staging) / "previous"
@@ -508,7 +610,8 @@ def diagnostics(context: ModuleContext) -> dict:
     runtime = runtime_for(context)
     key, target = installation(context, runtime)
     entry = registry()["installations"].get(key)
-    healthy = bool(entry and entry["state"] == "installed" and installed(context, target, runtime))
+    healthy = bool(entry and entry["state"] == "installed"
+                   and same_installation_path(entry["path"], target) and installed(context, target, runtime))
     result = {
         "module": context.name, "ok": healthy, "mode": context.mode,
         "locked_version": context.lock["tool_version"],
@@ -517,7 +620,7 @@ def diagnostics(context: ModuleContext) -> dict:
     }
     if context.mode == "docker":
         result.update(docker_platform=f"linux/{runtime[2]}")
-    else:
+    elif context.name != "lychee":
         result.update(node=runtime[2], npm=runtime[3])
     return result
 
@@ -531,12 +634,12 @@ def module_status(project: Project, catalog: dict, name: str | None = None) -> l
     for key, manifest in catalog.items():
         if name and key != name:
             continue
-        mode = project.data["modules"].get(key, {}).get("installation")
+        mode = installation_mode(project, manifest)
         records = [
             item for item in installations
             if item["module"] == key and item["mode"] == mode
             and item["module_version"] == manifest["module_version"]
-            and item["tool_version"] == manifest["tool_version"]
+            and item["tool_version"] == manifest.get("tool_version")
             and clone_id(project) in item["projects"]
         ]
         installed_here = any(item["state"] == "installed" for item in records)
@@ -545,12 +648,17 @@ def module_status(project: Project, catalog: dict, name: str | None = None) -> l
             generated = project.path(f".local/generated/{key}.yml")
             if generated.is_file():
                 values = effective(project, catalog, key)["values"]
-                configured = read_yaml(generated) == {"config": values["rules"], "globs": values["globs"]}
+                configured = read_yaml(generated) == generated_configuration(manifest, values)
+                if key == "openspec":
+                    configured = configured and project.path("openspec/config.yaml").is_file()
         result.append({
             "module": key, "available": True, "enabled": key in enabled, "mode": mode,
             "installed": installed_here, "configured": configured,
             "incomplete": any(item["state"] == "incomplete" for item in records),
-            "tool_version": manifest["tool_version"], "module_version": manifest["module_version"],
+            "tool_version": manifest.get("tool_version"), "module_version": manifest["module_version"],
+            "policy": manifest.get("activation", {}).get("policy", "optional"),
+            "required": manifest.get("activation", {}).get("policy") == "required" and applicable(project, manifest),
+            "applicable": applicable(project, manifest), "planned": manifest.get("planned", False),
         })
     return result
 
@@ -559,7 +667,8 @@ def lint(context: ModuleContext) -> dict:
     runtime = runtime_for(context)
     key, target = installation(context, runtime)
     entry = registry()["installations"].get(key)
-    if not entry or not installed(context, target, runtime):
+    if (not entry or entry["state"] != "installed" or not same_installation_path(entry["path"], target)
+            or not installed(context, target, runtime)):
         raise Error("Markdownlint is unavailable. Run blueprint setup.")
     files = set()
     for pattern in context.configuration["globs"]:
@@ -576,7 +685,7 @@ def lint(context: ModuleContext) -> dict:
         for name in sorted(files):
             atomic_write(scoped(scope, name), context.project.require(name).read_bytes())
         atomic_write(scope / ".markdownlint-cli2.yaml", yaml_text({
-            "config": context.configuration["rules"],
+            "config": markdownlint_rules(context.manifest, context.configuration),
             "globs": [":" + name for name in sorted(files)],
         }))
         if context.mode == "docker":

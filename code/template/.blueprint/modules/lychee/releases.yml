@@ -1,0 +1,9 @@
+windows-x64:
+  filename: lychee-x86_64-windows.exe
+  sha256: 0fda7ff0a60c0250939fc25361c2d4e6e7853c31c996733fdd5a1dd760bcb824
+linux-x64:
+  filename: lychee-x86_64-unknown-linux-musl.tar.gz
+  sha256: 5538440d2c69a45a0a09983271e5dee0c2fe7137d8035d25b2632e10a66a090a
+linux-arm64:
+  filename: lychee-aarch64-unknown-linux-musl.tar.gz
+  sha256: 4eb6ff3ccd40dbb71843c41429683d3c60fe3b33b2042ffbbff9bb21cedacb39

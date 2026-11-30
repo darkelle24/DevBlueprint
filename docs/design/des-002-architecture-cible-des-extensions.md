@@ -47,7 +47,9 @@ dans le SDK et le manifeste reste soumis au contrat de la V0.1.
 | RTK | Réduction mesurée des sorties sur un corpus, compatibilité des commandes et agents, conservation des diagnostics nécessaires, désactivation vérifiée. |
 | ccusage | Collecte limitée aux formats compatibles, résumé des usages, distinction entre mesure et estimation, protection des données locales. |
 
-La V0.2 peut comparer les coûts et la compatibilité des candidats sur un
+OpenSpec et Lychee sont intégrés aux fondations V0.1. REV-006 porte les
+preuves du candidat. La V0.2 peut comparer les coûts et la
+compatibilité des autres candidats sur un
 enfant représentatif. Les adaptateurs d’agents deviennent des candidats au
 contrat de la V0.3 après validation des contributions modulaires.
 

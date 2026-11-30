@@ -1,0 +1,352 @@
+schema_version: 1
+skills:
+  blueprint-context:
+    version: 0.1.0
+    source: .agents/skills/blueprint-context/SKILL.md
+    owner: blueprint
+    type: fundamental
+    runtimes:
+    - codex
+    - hermes
+    modules: []
+    commands:
+    - doc search
+    depends_on: []
+    references: []
+  blueprint-documentation:
+    version: 0.1.0
+    source: .agents/skills/blueprint-documentation/SKILL.md
+    owner: blueprint
+    type: fundamental
+    runtimes:
+    - codex
+    - hermes
+    modules: []
+    commands:
+    - doc sync
+    - doc validate
+    depends_on: []
+    references:
+    - .blueprint/instructions/documentation.md
+  blueprint-execution:
+    version: 0.1.0
+    source: .agents/skills/blueprint-execution/SKILL.md
+    owner: blueprint
+    type: fundamental
+    runtimes:
+    - codex
+    - hermes
+    modules: []
+    commands: []
+    depends_on: []
+    references:
+    - .blueprint/instructions/execution.md
+  blueprint-git:
+    version: 0.1.0
+    source: .agents/skills/blueprint-git/SKILL.md
+    owner: blueprint
+    type: fundamental
+    runtimes:
+    - codex
+    - hermes
+    modules: []
+    commands:
+    - git validate
+    - changelog status
+    depends_on: []
+    references:
+    - .blueprint/instructions/git/commit.md
+    - .blueprint/instructions/git/changelog.md
+  blueprint-testing:
+    version: 0.1.0
+    source: .agents/skills/blueprint-testing/SKILL.md
+    owner: blueprint
+    type: fundamental
+    runtimes:
+    - codex
+    - hermes
+    modules: []
+    commands:
+    - validate
+    depends_on: []
+    references: []
+  blueprint-feature:
+    version: 0.1.0
+    source: .agents/skills/blueprint-feature/SKILL.md
+    owner: blueprint
+    type: workflow
+    runtimes:
+    - codex
+    - hermes
+    modules: []
+    commands:
+    - module run openspec
+    depends_on: []
+    references: []
+  blueprint-bugfix:
+    version: 0.1.0
+    source: .agents/skills/blueprint-bugfix/SKILL.md
+    owner: blueprint
+    type: workflow
+    runtimes:
+    - codex
+    - hermes
+    modules: []
+    commands:
+    - validate
+    depends_on: []
+    references: []
+  blueprint-release:
+    version: 0.1.0
+    source: .agents/skills/blueprint-release/SKILL.md
+    owner: blueprint
+    type: workflow
+    runtimes:
+    - codex
+    - hermes
+    modules: []
+    commands:
+    - release status
+    depends_on: []
+    references:
+    - .blueprint/instructions/git/release.md
+  blueprint-audit:
+    version: 0.1.0
+    source: .agents/skills/blueprint-audit/SKILL.md
+    owner: blueprint
+    type: workflow
+    runtimes:
+    - codex
+    - hermes
+    modules: []
+    commands:
+    - audit status
+    depends_on: []
+    references:
+    - .blueprint/prompts/audit.md
+  blueprint-migration:
+    version: 0.1.0
+    source: .agents/skills/blueprint-migration/SKILL.md
+    owner: blueprint
+    type: workflow
+    runtimes:
+    - codex
+    - hermes
+    modules: []
+    commands:
+    - update --plan
+    depends_on: []
+    references: []
+workflows:
+  feature:
+    description: Développer une fonctionnalité traçable dans OpenSpec.
+    preload:
+    - blueprint-feature
+    modules:
+    - openspec
+    steps:
+    - id: specify
+      skills:
+      - blueprint-context
+      optional_skills: []
+      validate:
+      - module run openspec
+      when: always
+    - id: implement
+      skills:
+      - blueprint-execution
+      optional_skills:
+      - blueprint-documentation
+      validate: []
+      when: always
+    - id: verify
+      skills:
+      - blueprint-testing
+      - blueprint-documentation
+      optional_skills:
+      - blueprint-git
+      validate:
+      - doc sync --check
+      - validate
+      when: always
+  bugfix:
+    description: Corriger un défaut avec une reproduction et un test ciblé.
+    preload:
+    - blueprint-bugfix
+    modules: []
+    steps:
+    - id: reproduce
+      skills:
+      - blueprint-context
+      - blueprint-execution
+      optional_skills: []
+      validate: []
+      when: always
+    - id: verify
+      skills:
+      - blueprint-testing
+      optional_skills:
+      - blueprint-documentation
+      validate:
+      - validate
+      when: always
+  release:
+    description: Examiner les preuves et préparer un changement de version approuvé.
+    preload:
+    - blueprint-release
+    modules: []
+    steps:
+    - id: collect
+      skills:
+      - blueprint-audit
+      - blueprint-git
+      optional_skills: []
+      validate:
+      - changelog status
+      - release status
+      when: always
+    - id: approve
+      skills:
+      - blueprint-release
+      optional_skills: []
+      validate:
+      - release status
+      when: approval-required
+  audit:
+    description: Collecter les preuves et examiner les écarts du candidat.
+    preload:
+    - blueprint-audit
+    modules: []
+    steps:
+    - id: collect
+      skills:
+      - blueprint-context
+      - blueprint-testing
+      optional_skills: []
+      validate:
+      - validate
+      when: always
+    - id: review
+      skills:
+      - blueprint-audit
+      optional_skills: []
+      validate:
+      - audit status
+      when: always
+  migration:
+    description: Simuler et valider une migration Copier autorisée.
+    preload:
+    - blueprint-migration
+    modules: []
+    steps:
+    - id: simulate
+      skills:
+      - blueprint-execution
+      optional_skills: []
+      validate:
+      - update --plan
+      when: always
+    - id: apply
+      skills:
+      - blueprint-migration
+      - blueprint-testing
+      optional_skills: []
+      validate:
+      - validate
+      when: approval-required
+  documentation:
+    description: Préparer, synchroniser et vérifier une modification documentaire.
+    preload:
+    - blueprint-documentation
+    modules: []
+    steps:
+    - id: select
+      skills:
+      - blueprint-context
+      optional_skills: []
+      validate:
+      - doc search
+      when: always
+    - id: write
+      skills:
+      - blueprint-documentation
+      optional_skills: []
+      validate: []
+      when: always
+    - id: verify
+      skills:
+      - blueprint-documentation
+      optional_skills: []
+      validate:
+      - doc sync --check
+      - doc validate
+      when: always
+  classification:
+    description: Proposer des tags pour un document sélectionné.
+    preload:
+    - blueprint-documentation
+    modules: []
+    steps:
+    - id: select
+      skills:
+      - blueprint-context
+      optional_skills: []
+      validate:
+      - doc search
+      when: always
+    - id: propose
+      skills:
+      - blueprint-documentation
+      optional_skills: []
+      validate:
+      - doc validate
+      when: always
+profiles:
+  documentalist:
+    description: Maintenir un ensemble borné de documents.
+    runtimes:
+    - codex
+    - hermes
+    mode: guided
+    workflow: documentation
+    preload:
+    - blueprint-documentation
+    on_demand: []
+    disabled: []
+    context:
+      max_documents: 5
+      relation_depth: 1
+      max_bytes: 8192
+    limits:
+      max_iterations: 12
+      allow_delegation: false
+      stop_on_error: true
+    permissions:
+      remote_publication: false
+      privileged_installation: false
+      require_isolation: false
+  classifier:
+    description: Proposer des tags et des relations pour un seul document.
+    runtimes:
+    - codex
+    - hermes
+    mode: constrained
+    workflow: classification
+    preload:
+    - blueprint-documentation
+    - blueprint-context
+    on_demand: []
+    disabled: []
+    context:
+      max_documents: 1
+      relation_depth: 0
+      max_bytes: 8192
+    limits:
+      max_iterations: 3
+      allow_delegation: false
+      stop_on_error: true
+    permissions:
+      remote_publication: false
+      privileged_installation: false
+      require_isolation: false
+models: {}

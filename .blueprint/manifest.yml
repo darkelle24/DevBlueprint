@@ -10,6 +10,7 @@ rules:
   - {pattern: ".vscode/extensions.json", owner: shared}
   - {pattern: ".github/workflows/publish-images.yml", owner: shared}
   - {pattern: ".github/workflows/git-standard.yml", owner: shared}
+  - {pattern: ".github/workflows/documentation.yml", owner: shared}
   - {pattern: ".github/workflows/release-check.yml", owner: shared}
   - {pattern: ".devcontainer/devcontainer.json", owner: shared}
   - {pattern: ".gitignore", owner: shared}
@@ -17,9 +18,20 @@ rules:
   - {pattern: ".dockerignore", owner: shared}
   - {pattern: "AGENTS.md", owner: shared}
   - {pattern: ".agents/README.md", owner: shared}
+  - {pattern: ".agents/skills/blueprint-documentation/**", owner: managed}
+  - {pattern: ".agents/skills/blueprint-audit/**", owner: managed}
+  - {pattern: ".agents/skills/blueprint-bugfix/**", owner: managed}
+  - {pattern: ".agents/skills/blueprint-context/**", owner: managed}
+  - {pattern: ".agents/skills/blueprint-execution/**", owner: managed}
+  - {pattern: ".agents/skills/blueprint-feature/**", owner: managed}
+  - {pattern: ".agents/skills/blueprint-git/**", owner: managed}
+  - {pattern: ".agents/skills/blueprint-migration/**", owner: managed}
+  - {pattern: ".agents/skills/blueprint-release/**", owner: managed}
+  - {pattern: ".agents/skills/blueprint-testing/**", owner: managed}
   - {pattern: ".local/**", owner: generated}
   - {pattern: "artifacts/**", owner: generated}
   - {pattern: "openspec/**", owner: tool_managed, tool: openspec}
+  - {pattern: ".agents/skills/.openspec-target", owner: tool_managed, tool: openspec}
   - {pattern: "project.yml", owner: project}
   - {pattern: "README.md", owner: project}
   - {pattern: "CHANGELOG.md", owner: project}

@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "strict": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "strict"
+  ],
+  "additionalProperties": false
+}

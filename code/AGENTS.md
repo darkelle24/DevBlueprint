@@ -12,3 +12,6 @@ module, commencez par `code/development/README.md`.
 
 Appliquez la [décision sur l’automatisation déterministe](../docs/decisions/deterministic-automation.md)
 aux services Python, aux scripts et aux intégrations des agents.
+Les [décisions fondatrices](../docs/architecture/architecture.md) guident les
+contrats. Consultez `blueprint workflow plan` pour choisir les validations
+et réutilisez le SDK et les outils verrouillés.

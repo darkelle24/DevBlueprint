@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from .core import Error, Project, atomic_write, check, json_text, linked, read_yaml
-from .modules import assert_trusted_assets, docker_process, effective, lock_check, selected
+from .modules import assert_trusted_assets, docker_process, effective, lock_check, markdownlint_rules, selected
 
 
 DEFAULT_SECURITY = [
@@ -41,7 +41,7 @@ def docker_config(project: Project) -> dict:
 def docker_plan(project: Project, catalog: dict, target: str) -> dict:
     lock = lock_check(project, catalog)
     config = docker_config(project)
-    recipe_entries, issues = [], []
+    recipe_entries, validators, issues = [], [], []
     if not project.data["docker"]["enabled"]:
         issues.append("Docker is disabled in project.yml")
     if not any(entry["environment"] == "docker" and entry["usage"] == target for entry in project.data["targets"]):
@@ -49,8 +49,10 @@ def docker_plan(project: Project, catalog: dict, target: str) -> dict:
     for name in selected(project, catalog):
         module = catalog[name]
         recipe = module.get("docker", {})
+        if target in module.get("targets", {}).get("usages", ()):
+            validators.append({"module": name, "scope": "host-or-development-environment"})
         if target not in recipe.get("targets", []):
-            if target != "production":
+            if target != "production" and not module.get("activation"):
                 issues.append(f"Active module {name} has no Docker recipe for {target}")
             continue
         assert_trusted_assets(project, name, catalog)
@@ -68,7 +70,8 @@ def docker_plan(project: Project, catalog: dict, target: str) -> dict:
         issues.append("Configured Dockerfile is missing")
     return {
         "target": target, "enabled": project.data["docker"]["enabled"], "project": project.data["project"]["id"],
-        "languages": project.data["project"]["languages"], "modules": recipe_entries, "issues": issues,
+        "languages": project.data["project"]["languages"], "modules": recipe_entries,
+        "validation_modules": validators, "issues": issues,
         "application_dockerfile_declared": configured is not None,
         "configuration": {key: value for key, value in configured.items() if key != "test"} if configured else None,
         "files": [
@@ -144,6 +147,8 @@ def docker_action(project: Project, catalog: dict, target: str, action: str, *, 
 
 
 def agents(project: Project, catalog: dict, agent: str) -> dict:
+    from .agent_catalog import Catalog
+
     if not project.data["agents"].get(agent, {}).get("enabled", False):
         raise Error(f"Agent is not enabled: {agent}")
     result = []
@@ -154,7 +159,7 @@ def agents(project: Project, catalog: dict, agent: str) -> dict:
             "module": name, "compatibility": compatibility,
             "instructions": path if compatibility in COMPATIBLE_AGENTS and project.path(path).is_file() else None,
         })
-    skill = ".agents/skills/blueprint-documentation/SKILL.md"
+    skills = Catalog(project, catalog)
     return {
         "agent": agent, "targets": [target for target in project.data["targets"] if target.get("agent") == agent],
         "start": ["AGENTS.md", "project.yml"], "modules": result,
@@ -164,7 +169,12 @@ def agents(project: Project, catalog: dict, agent: str) -> dict:
         if project.path(".blueprint/instructions/documentation.md").is_file() else None,
         "execution_instructions": ".blueprint/instructions/execution.md"
         if project.path(".blueprint/instructions/execution.md").is_file() else None,
-        "skills": [skill] if project.path(skill).is_file() else [],
+        "skills": [skills.skill_reference(name, agent)["path"]
+                   for name, active in sorted(skills.skill_status(agent).items()) if active],
+        "skill_discovery": {
+            "codex": "project .agents/skills, explicit $skill-name",
+            "hermes": "trust .hermes/skills for OpenSpec and configure .agents/skills in skills.external_dirs",
+        }[agent],
     }
 
 
@@ -185,7 +195,8 @@ def vscode_export(project: Project, catalog: dict, *, plan: bool) -> dict:
     for fragment in contributions:
         assert_trusted_assets(project, fragment["id"], catalog)
         if fragment["id"] == "markdownlint":
-            fragment["settings"]["markdownlint.config"] = effective(project, catalog, "markdownlint")["values"]["rules"]
+            values = effective(project, catalog, "markdownlint")["values"]
+            fragment["settings"]["markdownlint.config"] = markdownlint_rules(catalog["markdownlint"], values)
         for key, value in fragment.get("settings", {}).items():
             if key in settings and settings[key] != value:
                 raise Error(f"Conflicting VS Code setting: {key}")
@@ -224,7 +235,7 @@ def events(project: Project, catalog: dict, event: str | None = None) -> dict:
     if event and event not in standard:
         raise Error("Unknown event")
     for name, module in catalog.items():
-        if set(module["events"]) - set(standard):
+        if set(module.get("events", [])) - set(standard):
             raise Error(f"Unknown event declared by {name}")
     active = selected(project, catalog)
     return {"simulation": bool(event), "events": [

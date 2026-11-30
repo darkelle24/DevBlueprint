@@ -24,7 +24,7 @@ def self_host(tmp_path):
     root = tmp_path / "DevBlueprint"
     root.mkdir()
     for name in (
-        ".blueprint", ".copier-answers.yml", ".devcontainer", ".dockerignore", ".gitattributes",
+        ".agents", ".blueprint", ".copier-answers.yml", ".devcontainer", ".dockerignore", ".gitattributes",
         ".github", ".gitignore", ".vscode", "AGENTS.md", "CHANGELOG.md", "README.md", "blueprint.lock.yml",
         "code", "config", "copier.yml", "distribution.yml", "docker", "docs", "openspec", "project.yml",
         "pyproject.toml",
@@ -45,7 +45,7 @@ def test_checkout_uses_the_project_contract_and_separate_template(invoke):
     assert project.data["project"]["id"] == "devblueprint"
     assert project.logical("code") == "code"
     assert project.data["modules"]["markdownlint"]["enabled"]
-    assert invoke("--project", CHECKOUT, "validate")["ok"]
+    assert invoke("--project", CHECKOUT, "validate", "--contracts-only")["ok"]
     assert invoke("--project", CHECKOUT, "lock", "check")["lock"]["blueprint_version"] == project.version()
 
     template = CHECKOUT / TEMPLATE_DIRECTORY
@@ -80,7 +80,7 @@ def test_self_update_from_own_git_commit_preserves_all_project_code(self_host, t
     assert not (child / "code/AGENTS.md").exists()
     assert not (child / "code/template").exists()
     assert (child / "AGENTS.md").read_bytes() == (self_host / TEMPLATE_DIRECTORY / "AGENTS.md").read_bytes()
-    assert invoke("--project", child, "validate")["ok"]
+    assert invoke("--project", child, "validate", "--contracts-only")["ok"]
 
     own_code = self_host / "code/private.txt"
     atomic_write(own_code, "Keep these project bytes.\n")
@@ -90,13 +90,12 @@ def test_self_update_from_own_git_commit_preserves_all_project_code(self_host, t
     backup = git(self_host, "rev-parse", "HEAD")
     before = {name: file.read_bytes() for name, file in files(self_host / "code").items()}
 
-    # Keep the shared files customized by the self-hosted checkout.
-    conflict = invoke(*update, "--plan", code=1)
+    # Keep the shared files already customized by the self-hosted checkout.
+    result = invoke(*update, "--plan")
     customized = (".agents/README.md", ".vscode/tasks.json", "AGENTS.md")
-    assert {item["path"] for item in conflict["conflicts"]} == set(customized)
+    assert not result["conflicts"]
     root_configuration = {name: (self_host / name).read_bytes() if (self_host / name).exists() else None
                           for name in customized}
-    update = (*update, *(item for name in customized for item in ("--preserve", name)))
     plan = invoke(*update, "--plan")
     assert (plan["from_version"], plan["to_version"], plan["git_backup"]) == (installed, candidate, backup)
     assert any(item["path"] == ".blueprint/base.json" for item in plan["actions"])
@@ -108,7 +107,7 @@ def test_self_update_from_own_git_commit_preserves_all_project_code(self_host, t
         assert (path.read_bytes() if path.exists() else None) == previous
     assert (self_host / version_file).read_text(encoding="utf-8").strip() == candidate
     assert {name: file.read_bytes() for name, file in files(self_host / "code").items()} == before
-    assert invoke("--project", self_host, "validate")["ok"]
+    assert invoke("--project", self_host, "validate", "--contracts-only")["ok"]
     assert git(self_host, "rev-parse", "HEAD") == backup
 
 

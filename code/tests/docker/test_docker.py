@@ -26,7 +26,7 @@ def test_docker_project_command_plans_without_daemon(generated, invoke):
 @pytest.mark.skipif(os.environ.get("DEVBLUEPRINT_TEST_DOCKER") != "1", reason="set DEVBLUEPRINT_TEST_DOCKER=1")
 def test_real_markdownlint_recipe_and_project_docker_commands(generated, invoke):
     invoke("--project", generated, "module", "enable", "markdownlint", "--mode", "docker")
-    runtime = invoke("--project", generated, "setup")["modules"][0]["installation"]
+    runtime = invoke("--project", generated, "module", "install", "markdownlint")
     assert invoke("--project", generated, "module", "doctor", "markdownlint")["ok"]
     atomic_write(generated / "README.md", "# Docker lint check\n")
     assert invoke("--project", generated, "module", "run", "markdownlint")["ok"]

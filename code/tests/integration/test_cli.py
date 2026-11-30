@@ -23,39 +23,41 @@ def test_child_distribution_and_read_only_validation(generated, invoke):
         json.loads((generated / ".vscode" / f"{name}.json").read_text(encoding="utf-8"))
     assert (generated / ".blueprint/modules/markdownlint/package-lock.json").is_file()
     assert not any((generated / name).exists() for name in ("development", "tests", "pyproject.toml", ".local"))
-    assert invoke("--project", generated, "validate")["ok"]
-    assert invoke("--project", generated, "docker", "plan")["modules"] == []
-    assert invoke("--project", generated, "setup")["modules"] == []
+    assert invoke("--project", generated, "validate", "--contracts-only")["ok"]
+    report = invoke("--project", generated, "validate", code=1)
+    assert {"run-lychee", "run-markdownlint", "run-openspec"} <= set(report["checks"])
+    assert not invoke("--project", generated, "docker", "plan", "--target", "production")["modules"]
+    assert len(invoke("--project", generated, "setup", "--plan")["modules"]) == 3
     assert not (generated / ".local/tools").exists()
     assert not modules.registry_path().exists()
-    assert invoke("--project", generated, "module", "list")["modules"][0]["enabled"] is False
+    catalog = invoke("--project", generated, "module", "list")["modules"]
+    assert {item["module"] for item in catalog if item["required"]} == {"lychee", "markdownlint", "openspec"}
+    assert all(not item["enabled"] and not item["installed"] for item in catalog if item["planned"])
 
 
 def test_activation_planning_and_lock_tampering(generated, invoke):
     run = lambda *args, **kw: invoke("--project", generated, *args, **kw)
     assert run("module", "enable", "markdownlint", "--plan")["enabled"]
-    assert not run("module", "list")["modules"][0]["enabled"]
+    assert run("module", "status", "markdownlint")["modules"][0]["mode"] == "shared"
     run("module", "enable", "markdownlint", "--mode", "project")
     lock = run("lock", "check")["lock"]
     assert lock["modules"]["markdownlint"]["tool_version"] == "0.24.2"
     assert run("docker", "plan")["modules"][0]["module"] == "markdownlint"
     assert run("docker", "plan", "--target", "production")["modules"] == []
-    assert "Markdownlint" in run("vscode", "plan")["modules"][0]["tasks"][0]["label"]
+    contributions = {item["id"]: item for item in run("vscode", "plan")["modules"]}
+    assert "Markdownlint" in contributions["markdownlint"]["tasks"][0]["label"]
     workspace = generated / run("vscode", "export")["file"]
     assert "DavidAnson.vscode-markdownlint" in json.loads(workspace.read_text())["extensions"]["recommendations"]
-    assert run("agent", "instructions", "--agent", "codex")["modules"][0]["instructions"]
+    agent_modules = {item["module"]: item for item in run("agent", "instructions", "--agent", "codex")["modules"]}
+    assert agent_modules["markdownlint"]["instructions"]
     assert "markdownlint" in run("docker", "prompt")["prompt"]
     change_yaml(generated / "blueprint.lock.yml",
                 lambda data: data["modules"]["markdownlint"].update(tool_version="1.0.0"))
     assert "Lockfile differs" in run("module", "install", "markdownlint", code=1)["error"]
     assert run("lock", "refresh", "--plan")["changed_modules"] == ["markdownlint"]
     run("lock", "refresh")
-    run("module", "disable", "markdownlint")
-    assert run("docker", "plan")["modules"] == []
-    assert run("agent", "instructions", "--agent", "codex")["modules"] == []
-    assert run("vscode", "plan")["modules"] == []
-    run("vscode", "export")
-    assert json.loads(workspace.read_text())["tasks"]["tasks"] == []
+    assert "cannot be disabled" in run("module", "disable", "markdownlint", code=1)["error"]
+    assert "planned" in run("module", "enable", "graphify", code=1)["error"]
 
 
 def test_mutations_refuse_unknown_contract_versions(generated, invoke):
@@ -83,7 +85,7 @@ def test_configuration_precedence(generated, invoke, tmp_path):
     assert effective["values"]["rules"]["MD013"] is False
     assert not (generated / ".local/generated/markdownlint.yml").exists()
     run("module", "configure", "markdownlint")
-    assert run("module", "status")["modules"][0]["configured"]
+    assert run("module", "status", "markdownlint")["modules"][0]["configured"]
     atomic_write(generated / ".local/config/modules/markdownlint.yml",
                  "schema_version: 1\nvalues: {rules: {secret: do-not-print}}\n")
     assert "do-not-print" not in str(run("validate", code=1))

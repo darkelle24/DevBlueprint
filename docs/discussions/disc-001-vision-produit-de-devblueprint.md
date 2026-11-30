@@ -46,7 +46,25 @@ contraintes critiques et les instructions d’orientation doivent figurer dans
 fichiers, l’orientation, la validation essentielle et les procédures de secours.
 Une Skill s’appuie sur une capacité réelle, appelle la CLI pour ses opérations
 et charge ses références progressivement. Le contrat portable des Skills et
-des profils relève du design DES-002.
+des profils est distribué dans le socle. DEC-006 fixe les règles du catalogue.
+
+## Reuse-first
+
+Privilégier un outil maintenu, compatible et vérifiable lorsqu’il répond
+au besoin. Intégrer son interface et ses versions verrouillées. DEC-007
+fixe les critères de provenance, de maintien et de portabilité.
+
+## Generalist-first
+
+Privilégier une session capable de composer les Skills. Différencier les
+processus lorsque le contexte, les permissions, les ressources ou la
+répartition du travail le justifient. DEC-008 explicite cet arbitrage.
+
+## Capability-adaptive
+
+Ajuster l’autonomie aux capacités évaluées, aux contraintes du runtime et
+au risque de la tâche. Les modes, profils et budgets sont configurables
+et peuvent être validés localement. DEC-009 décrit la résolution.
 
 ## Indépendance des agents et préservation
 

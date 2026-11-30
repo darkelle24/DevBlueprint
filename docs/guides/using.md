@@ -24,24 +24,31 @@ La CLI accepte `--json` et `--project <dossier>`, placé avant la commande.
 blueprint init ExampleProject --type library --language csharp
 cd ExampleProject
 blueprint module list
-blueprint module enable markdownlint --mode shared
 blueprint setup --plan
 blueprint setup
 blueprint module status
-blueprint module doctor markdownlint
-blueprint module run markdownlint
+blueprint doctor
 blueprint validate --json
 ~~~
 
 `shared` mutualise l'installation par versions exactes, empreintes, plateforme,
 architecture et versions de Node/npm. `project` isole le dossier dans
-`.local/`. `docker` construit la recette du module. Node 22 ou supérieur et
-npm 9 ou supérieur sont requis en mode hôte. Le registre se trouve sous
+`.local/`. `docker` construit la recette de Markdownlint. OpenSpec et
+Markdownlint utilisent Node.js et npm. OpenSpec requiert Node.js 22.20 ou
+supérieur et npm 9 ou supérieur. Le registre se trouve sous
 `%LOCALAPPDATA%/DevBlueprint` ou `${XDG_DATA_HOME:-~/.local/share}/devblueprint`.
 Utilisez `DEVBLUEPRINT_HOME` avec un chemin absolu pour isoler le registre.
 `uninstall` retire les références du clone, même après désactivation ou retrait
 de Node/npm. Le cache partagé reste disponible.
-`disable` retire le module du verrou du projet et des plans sans supprimer le cache.
+`disable` retire un module facultatif du verrou et des plans. OpenSpec,
+Markdownlint et Lychee sont requis pour le développement et la CI.
+
+`validate` exécute les outils verrouillés. `validate --contracts-only`
+sert au diagnostic des seuls contrats. Lychee vérifie les liens locaux et
+fragments dans les fichiers Markdown de la documentation, d’OpenSpec et des
+Skills communes, ainsi que les fichiers d’orientation à la racine.
+`config/modules/lychee.yml` peut activer le passage Internet avec
+`online: true` et régler les exclusions avec `exclude_remote`.
 
 L'ordre de résolution est module, préférences utilisateur, projet, local et
 CLI. Le fichier utilisateur est `config/modules/markdownlint.yml` sous
@@ -77,7 +84,7 @@ blueprint event simulate tests.completed
 Les relations externes non vérifiables sont signalées comme avertissements.
 Les discussions examinent les options, les décisions consignent les choix,
 les designs décrivent le produit et l'architecture décrit son organisation.
-OpenSpec peut porter les exigences et changements. Les tests et le code
+OpenSpec porte les exigences et changements. Les tests et le code
 apportent les preuves. Les niveaux d'événements servent à inspecter les
 politiques et à simuler leur sélection.
 

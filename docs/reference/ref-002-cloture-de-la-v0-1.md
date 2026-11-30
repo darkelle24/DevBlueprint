@@ -21,6 +21,7 @@ relations:
   - {type: relates_to, target: REV-003}
   - {type: relates_to, target: REV-004}
   - {type: relates_to, target: REV-005}
+  - {type: relates_to, target: REV-006}
 evidence:
   - project.yml
   - pyproject.toml
@@ -61,7 +62,11 @@ Les trois entrées attendues sont couvertes au point de départ. Git ne détecte
 aucune transition historique du numéro de version produit sur cette chaîne.
 Les sections 0.1.0 et 0.1.1 du changelog sont des notes éditoriales d’archive.
 
-## Capacités constatées et limites des preuves
+Depuis ce point de départ, le chantier des fondations adaptatives a intégré
+les trois validateurs obligatoires et les contrats des Skills, workflows,
+profils et modèles. REV-006 consigne les preuves du candidat correspondant.
+
+## Capacités constatées au point de départ
 
 | Domaine | Implémentation et preuves | Écart de clôture |
 | --- | --- | --- |
@@ -110,9 +115,9 @@ cible.
 | --- | --- |
 | Standard Git, réseau documentaire, audit de clôture | Conservés en V0.1. Remplacer les intentions désormais implémentées par leurs preuves et leurs vérifications restantes. |
 | Projets existants et pilotes métier | Conserver un projet existant de test en V0.1. Placer les migrations autorisées de Resolver puis HexGameGodot en V0.6, après les garanties V0.5. |
-| OpenSpec et tâches | Les spécifications existantes restent la source de leurs exigences. La CLI autonome et le module intégré ont des preuves distinctes. Placer l’intégration en premier candidat V0.2. Écarter toute duplication par un gestionnaire DevBlueprint. |
-| Skills et profils | Stabiliser les instructions et proposer le contrat minimal de Skill et de profil en V0.1. Regrouper sélection, contributions, autorisations et lancement dans la V0.3. La liste des Skills à convertir reste à arbitrer. |
-| Autres modules et liens | Regrouper Graphify, Obsidian, Lychee, RTK et ccusage en V0.2. Le graphe et les liens générés restent au cœur V0.1. Lychee est candidat pour les liens manuels et distants. L’ordre entre ces intégrations reste proposé. |
+| OpenSpec et tâches | OpenSpec est requis en V0.1. Ses spécifications et changements portent les exigences et les tâches. Le module réutilise la CLI et les Skills officielles. |
+| Skills et profils | Les contrats, la sélection locale, la composition et les modes sont inclus en V0.1. Le chargement interactif et le lancement avancé de sessions restent des objectifs V0.3. |
+| Autres modules et liens | Markdownlint et Lychee sont requis en V0.1. Graphify, Obsidian, RTK et ccusage restent planifiés en V0.2. |
 | Événements, Elephant Goldfish et audits | Assurer l’audit V0.1 via un réviseur indépendant autorisé. Réutiliser le catalogue et réserver l’exécution de workflows et l’intégration produit Elephant Goldfish à la V0.4. L’adaptateur Hermes demande une conception et une preuve. |
 | Docker et migrations | Garder les fondations déjà disponibles en V0.1. Reporter le renforcement des recettes, la sécurité, les reprises et les migrations plus générales à la V0.5. |
 | Changelog après push | Appliquer le contrat de premier parent et l’exemption ciblée de DEC-003. Une exigence de couverture de tous les commits internes à un merge, ou d’un blocage systématique après push, demanderait une nouvelle décision. |
@@ -141,7 +146,7 @@ périmètre d’origine.
 <!-- blueprint:tags:end -->
 
 <!-- blueprint:relations:start -->
-<!-- blueprint:generated sha256=e483c74893419789cf7f7caa9b1c8d0fa658a8113be1976d8f8954a0a56a7f5f -->
+<!-- blueprint:generated sha256=639980c7406d48db4badc67bd4d999f66b91ad63238c011f85007c00dcce4dad -->
 
 ## Relations documentaires
 
@@ -161,5 +166,6 @@ périmètre d’origine.
 | Associé à | [REV-003 — Validation du standard Git, changelog et release](../reviews/git-standard.md) |
 | Associé à | [REV-004 — Validation du standard Git et des contrôles de release V0.1](../reviews/git-standard-stabilization.md) |
 | Associé à | [REV-005 — Validation du réseau documentaire V0.1](../reviews/documentation-network.md) |
+| Associé à | [REV-006 — Validation des fondations adaptatives V0.1](../reviews/rev-006-validation-des-fondations-adaptatives-v0-1.md) |
 
 <!-- blueprint:relations:end -->

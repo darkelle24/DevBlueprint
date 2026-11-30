@@ -316,7 +316,10 @@ def updates(project: Project, source: Path | None, ref: str | None, *, plan: boo
             raise Error("Invalid blueprint version") from None
         target_catalog = discover(target)
         target_lock = expected_lock(target, target_catalog, read_lock(target)["cli_version_range"])
-        if target_lock["modules"] != current_lock["modules"]:
+        before_modules, after_modules = current_lock["modules"], target_lock["modules"]
+        promoted = set(after_modules) - set(before_modules)
+        if (any(after_modules.get(name) != entry for name, entry in before_modules.items())
+                or any(target_catalog[name].get("activation", {}).get("policy") != "required" for name in promoted)):
             raise Error("The target changes active lock entries. Review the new package and resolve versions explicitly.")
         for name in target_lock["modules"]:
             assert_trusted_assets(target, name, target_catalog)
@@ -365,6 +368,7 @@ def updates(project: Project, source: Path | None, ref: str | None, *, plan: boo
             "ok": not conflicts, "plan": plan, "from_version": project.version(),
             "to_version": target.version(), "target_revision": revision, "git_backup": head,
             "actions": actions, "preserved": preserved, "conflicts": conflicts,
+            "required_modules_added": sorted(promoted),
         }
         if not plan and not conflicts:
             if git(project.root, "rev-parse", "--verify", "HEAD") != head or git(

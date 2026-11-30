@@ -132,35 +132,60 @@
       "label": "DevBlueprint: Review Changelog",
       "type": "process",
       "command": "blueprint",
-      "args": ["changelog", "review-prompt", "--agent", "${input:devblueprintGitAgent}"],
+      "args": [
+        "changelog",
+        "review-prompt",
+        "--agent",
+        "${input:devblueprintGitAgent}"
+      ],
       "problemMatcher": []
     },
     {
       "label": "DevBlueprint: Draft Changelog",
       "type": "process",
       "command": "blueprint",
-      "args": ["changelog", "draft"],
+      "args": [
+        "changelog",
+        "draft"
+      ],
       "problemMatcher": []
     },
     {
       "label": "DevBlueprint: Generate Audit Prompt",
       "type": "process",
       "command": "blueprint",
-      "args": ["audit", "prompt", "--scope", "${input:devblueprintAuditScope}", "--agent", "${input:devblueprintGitAgent}"],
+      "args": [
+        "audit",
+        "prompt",
+        "--scope",
+        "${input:devblueprintAuditScope}",
+        "--agent",
+        "${input:devblueprintGitAgent}"
+      ],
       "problemMatcher": []
     },
     {
       "label": "DevBlueprint: Audit Status",
       "type": "process",
       "command": "blueprint",
-      "args": ["audit", "status"],
+      "args": [
+        "audit",
+        "status"
+      ],
       "problemMatcher": []
     },
     {
       "label": "DevBlueprint: Generate Release Prompt",
       "type": "process",
       "command": "blueprint",
-      "args": ["release", "prompt", "--version", "${input:devblueprintTargetVersion}", "--agent", "${input:devblueprintGitAgent}"],
+      "args": [
+        "release",
+        "prompt",
+        "--version",
+        "${input:devblueprintTargetVersion}",
+        "--agent",
+        "${input:devblueprintGitAgent}"
+      ],
       "problemMatcher": []
     },
     {
@@ -177,56 +202,154 @@
       "label": "DevBlueprint: Index Documentation",
       "type": "process",
       "command": "blueprint",
-      "args": ["doc", "index"],
+      "args": [
+        "doc",
+        "index"
+      ],
       "problemMatcher": []
     },
     {
       "label": "DevBlueprint: Validate Documentation",
       "type": "process",
       "command": "blueprint",
-      "args": ["doc", "validate"],
+      "args": [
+        "doc",
+        "validate"
+      ],
       "problemMatcher": []
     },
     {
       "label": "DevBlueprint: Synchronize Documentation",
       "type": "process",
       "command": "blueprint",
-      "args": ["doc", "sync"],
+      "args": [
+        "doc",
+        "sync"
+      ],
       "problemMatcher": []
     },
     {
       "label": "DevBlueprint: Check Documentation Synchronization",
       "type": "process",
       "command": "blueprint",
-      "args": ["doc", "sync", "--check"],
+      "args": [
+        "doc",
+        "sync",
+        "--check"
+      ],
       "problemMatcher": []
     },
     {
       "label": "DevBlueprint: Synchronize Tags",
       "type": "process",
       "command": "blueprint",
-      "args": ["tag", "sync"],
+      "args": [
+        "tag",
+        "sync"
+      ],
       "problemMatcher": []
     },
     {
       "label": "DevBlueprint: List Tags",
       "type": "process",
       "command": "blueprint",
-      "args": ["tag", "list"],
+      "args": [
+        "tag",
+        "list"
+      ],
       "problemMatcher": []
     },
     {
       "label": "DevBlueprint: Find Document",
       "type": "process",
       "command": "blueprint",
-      "args": ["doc", "find", "${input:devblueprintDocumentId}"],
+      "args": [
+        "doc",
+        "find",
+        "${input:devblueprintDocumentId}"
+      ],
       "problemMatcher": []
     },
     {
       "label": "DevBlueprint: Generate Documentation Context",
       "type": "process",
       "command": "blueprint",
-      "args": ["doc", "context", "${input:devblueprintContextDocumentId}"],
+      "args": [
+        "doc",
+        "context",
+        "${input:devblueprintContextDocumentId}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: List Skills",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "skill",
+        "list"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Validate Skills",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "skill",
+        "validate"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: List Workflows",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "workflow",
+        "list"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Plan Workflow",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "workflow",
+        "plan",
+        "${input:devblueprintWorkflow}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: List Agent Profiles",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "agent",
+        "list"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Prepare Agent Context",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "agent",
+        "context",
+        "${input:devblueprintAgentProfile}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Validate Required Modules",
+      "type": "process",
+      "command": "blueprint",
+      "args": [
+        "doctor"
+      ],
       "problemMatcher": []
     }
   ],
@@ -235,14 +358,26 @@
       "id": "devblueprintGitAgent",
       "type": "pickString",
       "description": "Agent for the prompt",
-      "options": ["codex", "hermes"],
+      "options": [
+        "codex",
+        "hermes"
+      ],
       "default": "codex"
     },
     {
       "id": "devblueprintAuditScope",
       "type": "pickString",
       "description": "Audit scope",
-      "options": ["global", "release", "module", "architecture", "security", "documentation", "migration", "changelog"],
+      "options": [
+        "global",
+        "release",
+        "module",
+        "architecture",
+        "security",
+        "documentation",
+        "migration",
+        "changelog"
+      ],
       "default": "global"
     },
     {
@@ -259,6 +394,18 @@
       "id": "devblueprintContextDocumentId",
       "type": "promptString",
       "description": "Starting document ID"
+    },
+    {
+      "id": "devblueprintWorkflow",
+      "type": "promptString",
+      "description": "Workflow DevBlueprint",
+      "default": "feature"
+    },
+    {
+      "id": "devblueprintAgentProfile",
+      "type": "promptString",
+      "description": "Profil DevBlueprint",
+      "default": "documentalist"
     }
   ]
 }

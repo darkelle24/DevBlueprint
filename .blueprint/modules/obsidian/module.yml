@@ -1,0 +1,11 @@
+schema_version: 1
+id: obsidian
+module_version: 0.1.0
+description: Explore the Markdown knowledge base. Roadmap V0.2.
+planned: true
+activation:
+  policy: optional
+  installation: shared
+dependencies: []
+installations:
+- shared

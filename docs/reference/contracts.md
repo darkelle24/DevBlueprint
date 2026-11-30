@@ -23,7 +23,7 @@ Le rapport d'audit réutilise `validation-report.schema.json` pour le
 résultat de validation et ajoute les données de préparation de release.
 [Guide Git](../guides/git-standard.md)
 
-Les quatorze contrats candidats résident sous `.blueprint/schemas/` dans le
+Les contrats candidats résident sous `.blueprint/schemas/` dans le
 template. Les schémas
 du package vérifient les données des projets avec Draft 2020-12. Les
 `extensions` du projet, des documents et des cibles Docker permettent d'ajouter
@@ -46,9 +46,13 @@ restent dans les sources. Les titres et résumés sont des champs destinés
 à la consultation et à l'export.
 [Guide du réseau documentaire](../guides/documentation.md)
 
-Les futurs `agent.schema.json`, `target.schema.json` et `ide.schema.json`
-pourront extraire les structures actuellement intégrées au projet et aux
-modules. `event.schema.json`, `trigger.schema.json` et `policy.schema.json`
+Le contrat `agent-catalog.schema.json` définit les Skills, workflows,
+profils et capacités de modèle. Le catalogue livré et `config/agents.yml`
+utilisent les mêmes définitions. Les contrôles Python valident les
+références, l’activation, les cycles et la compatibilité.
+Le contrat `module.schema.json` définit les politiques `required`,
+`default_enabled` et `optional`, les usages et les architectures.
+`event.schema.json`, `trigger.schema.json` et `policy.schema.json`
 pourront séparer événements, conditions, modes et exigences de preuve.
 `migration.schema.json`, `publication.schema.json` et `roadmap.schema.json`
 pourront préciser les sources, les validations et les règles d'intégration.

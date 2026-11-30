@@ -51,6 +51,14 @@
   {"label": "DevBlueprint: List Tags", "type": "process", "command": "blueprint", "args": ["tag", "list"], "problemMatcher": []},
   {"label": "DevBlueprint: Find Document", "type": "process", "command": "blueprint", "args": ["doc", "find", "${input:devblueprintDocumentId}"], "problemMatcher": []},
   {"label": "DevBlueprint: Generate Documentation Context", "type": "process", "command": "blueprint", "args": ["doc", "context", "${input:devblueprintContextDocumentId}"], "problemMatcher": []}
+,
+  {"label": "DevBlueprint: List Skills", "type": "process", "command": "blueprint", "args": ["skill", "list"], "problemMatcher": []},
+  {"label": "DevBlueprint: Validate Skills", "type": "process", "command": "blueprint", "args": ["skill", "validate"], "problemMatcher": []},
+  {"label": "DevBlueprint: List Workflows", "type": "process", "command": "blueprint", "args": ["workflow", "list"], "problemMatcher": []},
+  {"label": "DevBlueprint: Plan Workflow", "type": "process", "command": "blueprint", "args": ["workflow", "plan", "${input:devblueprintWorkflow}"], "problemMatcher": []},
+  {"label": "DevBlueprint: List Agent Profiles", "type": "process", "command": "blueprint", "args": ["agent", "list"], "problemMatcher": []},
+  {"label": "DevBlueprint: Prepare Agent Context", "type": "process", "command": "blueprint", "args": ["agent", "context", "${input:devblueprintAgentProfile}"], "problemMatcher": []},
+  {"label": "DevBlueprint: Validate Required Modules", "type": "process", "command": "blueprint", "args": ["doctor"], "problemMatcher": []}
 ]
 ,
   "inputs": [
@@ -88,5 +96,8 @@
 ,
   {"id": "devblueprintDocumentId", "type": "promptString", "description": "Document ID"},
   {"id": "devblueprintContextDocumentId", "type": "promptString", "description": "Starting document ID"}
+,
+  {"id": "devblueprintWorkflow", "type": "promptString", "description": "Workflow DevBlueprint", "default": "feature"},
+  {"id": "devblueprintAgentProfile", "type": "promptString", "description": "Profil DevBlueprint", "default": "documentalist"}
 ]
 }

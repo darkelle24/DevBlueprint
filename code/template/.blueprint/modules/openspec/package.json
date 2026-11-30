@@ -1,0 +1,1 @@
+{ "name": "devblueprint-openspec", "version": "0.1.0", "private": true, "dependencies": { "@fission-ai/openspec": "2.2.0" } }

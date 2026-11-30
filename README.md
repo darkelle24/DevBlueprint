@@ -21,24 +21,23 @@ Activez l'environnement ou utilisez le chemin complet de l'exécutable.
 ~~~shell
 blueprint init ExampleProject
 cd ExampleProject
-blueprint module list
-blueprint module enable markdownlint
 blueprint setup
-blueprint module doctor markdownlint
 blueprint validate
+blueprint skill list
+blueprint workflow plan feature
 blueprint docker plan
-blueprint docker prompt
-blueprint status
 ~~~
 
-Markdownlint demande un couple Node.js/npm compatible, indiqué par
-`blueprint module doctor markdownlint`. Docker intervient uniquement pour la
-construction et le test d'images. Git sert de sauvegarde lors des mises à jour.
+OpenSpec, Markdownlint et Lychee font partie du socle de développement
+et de CI. Installez Node.js 22.20 ou supérieur et npm 9 ou supérieur
+pour `blueprint setup`. La validation réutilise les outils verrouillés.
+Git sert de sauvegarde lors des mises à jour.
 
 - [Guide utilisateur](docs/guides/using.md)
 - [Bootstrap et auto-mise à jour](docs/guides/bootstrap.md)
 - [Commits, changelog et releases](docs/guides/git-standard.md)
 - [Réseau documentaire, tags et contexte](docs/guides/documentation.md)
+- [Skills et workflows](docs/guides/guide-006-skills-et-workflows-devblueprint.md)
 - [Architecture](docs/architecture/architecture.md)
 - [Décisions](docs/decisions/decisions.md)
 - [Roadmap](docs/design/roadmap.md)

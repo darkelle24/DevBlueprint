@@ -255,27 +255,132 @@
         "pattern": "^[a-z]+(?:[._][a-z]+)+$"
       },
       "uniqueItems": true
+    },
+    "activation": {
+      "type": "object",
+      "properties": {
+        "policy": {
+          "enum": [
+            "required",
+            "default_enabled",
+            "optional"
+          ]
+        },
+        "installation": {
+          "enum": [
+            "shared",
+            "project",
+            "docker"
+          ]
+        }
+      },
+      "required": [
+        "policy",
+        "installation"
+      ],
+      "additionalProperties": false
+    },
+    "targets": {
+      "type": "object",
+      "properties": {
+        "usages": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "development",
+              "ci",
+              "production"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "usages"
+      ],
+      "additionalProperties": false
+    },
+    "planned": {
+      "const": true
+    },
+    "platform_architectures": {
+      "type": "object",
+      "properties": {
+        "linux": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "x64",
+              "arm64"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "docker": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "x64",
+              "arm64"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "x64",
+              "arm64"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
     "schema_version",
     "id",
     "module_version",
-    "tool_version",
-    "category",
     "description",
-    "platforms",
-    "architectures",
     "dependencies",
-    "installations",
-    "implementation",
-    "operations",
-    "configuration",
-    "agents",
-    "vscode",
-    "permissions",
-    "diagnostics",
-    "events"
+    "installations"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "planned"
+        ]
+      },
+      "then": {
+        "required": [
+          "activation"
+        ]
+      },
+      "else": {
+        "required": [
+          "tool_version",
+          "category",
+          "platforms",
+          "architectures",
+          "implementation",
+          "operations",
+          "configuration",
+          "agents",
+          "vscode",
+          "permissions",
+          "diagnostics",
+          "events"
+        ]
+      }
+    }
+  ]
 }

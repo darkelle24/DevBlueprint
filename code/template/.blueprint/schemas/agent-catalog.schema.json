@@ -1,0 +1,589 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agent-catalog",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "skills": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "maxLength": 80
+      },
+      "maxProperties": 100,
+      "additionalProperties": {
+        "$ref": "#/$defs/skill"
+      }
+    },
+    "workflows": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "maxLength": 80
+      },
+      "maxProperties": 100,
+      "additionalProperties": {
+        "$ref": "#/$defs/workflow"
+      }
+    },
+    "profiles": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "maxLength": 80
+      },
+      "maxProperties": 100,
+      "additionalProperties": {
+        "$ref": "#/$defs/profile"
+      }
+    },
+    "models": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "maxLength": 80
+      },
+      "maxProperties": 100,
+      "additionalProperties": {
+        "$ref": "#/$defs/model"
+      }
+    }
+  },
+  "required": [
+    "schema_version"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 250
+    },
+    "skill": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "source": {
+          "$ref": "#/$defs/path"
+        },
+        "owner": {
+          "enum": [
+            "blueprint",
+            "project"
+          ]
+        },
+        "type": {
+          "enum": [
+            "fundamental",
+            "workflow",
+            "module"
+          ]
+        },
+        "runtimes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "codex",
+              "hermes"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 2,
+          "minItems": 1
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "uniqueItems": true,
+          "maxItems": 30
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "doc search",
+              "doc sync",
+              "doc validate",
+              "doc sync --check",
+              "validate",
+              "git validate",
+              "changelog status",
+              "release status",
+              "audit status",
+              "update --plan",
+              "module run openspec",
+              "lock check"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 30
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "uniqueItems": true,
+          "maxItems": 30
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/path"
+          },
+          "uniqueItems": true,
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "version",
+        "source",
+        "owner",
+        "type",
+        "runtimes",
+        "modules",
+        "commands",
+        "depends_on",
+        "references"
+      ],
+      "additionalProperties": false
+    },
+    "workflow": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "preload": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "uniqueItems": true,
+          "maxItems": 8
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "uniqueItems": true,
+          "maxItems": 30
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                "maxLength": 80
+              },
+              "skills": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "maxLength": 80
+                },
+                "uniqueItems": true,
+                "maxItems": 8
+              },
+              "optional_skills": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "maxLength": 80
+                },
+                "uniqueItems": true,
+                "maxItems": 8
+              },
+              "validate": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "doc search",
+                    "doc sync",
+                    "doc validate",
+                    "doc sync --check",
+                    "validate",
+                    "git validate",
+                    "changelog status",
+                    "release status",
+                    "audit status",
+                    "update --plan",
+                    "module run openspec",
+                    "lock check"
+                  ]
+                },
+                "uniqueItems": true,
+                "maxItems": 30
+              },
+              "when": {
+                "enum": [
+                  "always",
+                  "when-needed",
+                  "approval-required"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "skills",
+              "optional_skills",
+              "validate",
+              "when"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true,
+          "maxItems": 20,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "description",
+        "preload",
+        "modules",
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "runtimes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "codex",
+              "hermes"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 2,
+          "minItems": 1
+        },
+        "mode": {
+          "enum": [
+            "guided",
+            "constrained"
+          ]
+        },
+        "workflow": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "maxLength": 80
+        },
+        "preload": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "uniqueItems": true,
+          "maxItems": 8
+        },
+        "on_demand": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "uniqueItems": true,
+          "maxItems": 8
+        },
+        "disabled": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "uniqueItems": true,
+          "maxItems": 8
+        },
+        "context": {
+          "type": "object",
+          "properties": {
+            "max_documents": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "relation_depth": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "max_bytes": {
+              "type": "integer",
+              "minimum": 512,
+              "maximum": 100000
+            }
+          },
+          "required": [
+            "max_documents",
+            "relation_depth",
+            "max_bytes"
+          ],
+          "additionalProperties": false
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "max_iterations": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "allow_delegation": {
+              "const": false
+            },
+            "stop_on_error": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "max_iterations",
+            "allow_delegation",
+            "stop_on_error"
+          ],
+          "additionalProperties": false
+        },
+        "permissions": {
+          "type": "object",
+          "properties": {
+            "remote_publication": {
+              "const": false
+            },
+            "privileged_installation": {
+              "const": false
+            },
+            "require_isolation": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "remote_publication",
+            "privileged_installation",
+            "require_isolation"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "description",
+        "runtimes",
+        "mode",
+        "workflow",
+        "preload",
+        "on_demand",
+        "disabled",
+        "context",
+        "limits",
+        "permissions"
+      ],
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "runtime": {
+          "enum": [
+            "codex",
+            "hermes"
+          ]
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "maxLength": 80
+        },
+        "identifier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "capabilities": {
+          "type": "object",
+          "properties": {
+            "tool_calling": {
+              "enum": [
+                "declared",
+                "verified",
+                "limited",
+                "unsupported",
+                "unverified"
+              ]
+            },
+            "skill_selection": {
+              "enum": [
+                "declared",
+                "verified",
+                "limited",
+                "unsupported",
+                "unverified"
+              ]
+            },
+            "autonomous_planning": {
+              "enum": [
+                "declared",
+                "verified",
+                "limited",
+                "unsupported",
+                "unverified"
+              ]
+            },
+            "structured_output": {
+              "enum": [
+                "declared",
+                "verified",
+                "limited",
+                "unsupported",
+                "unverified"
+              ]
+            },
+            "instruction_following": {
+              "enum": [
+                "declared",
+                "verified",
+                "limited",
+                "unsupported",
+                "unverified"
+              ]
+            },
+            "documentation": {
+              "enum": [
+                "declared",
+                "verified",
+                "limited",
+                "unsupported",
+                "unverified"
+              ]
+            },
+            "code_generation": {
+              "enum": [
+                "declared",
+                "verified",
+                "limited",
+                "unsupported",
+                "unverified"
+              ]
+            },
+            "complex_architecture": {
+              "enum": [
+                "declared",
+                "verified",
+                "limited",
+                "unsupported",
+                "unverified"
+              ]
+            },
+            "independent_review": {
+              "enum": [
+                "declared",
+                "verified",
+                "limited",
+                "unsupported",
+                "unverified"
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "context": {
+          "type": "object",
+          "properties": {
+            "effective_input_tokens": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000000
+            },
+            "reserved_output_tokens": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            }
+          },
+          "required": [
+            "effective_input_tokens",
+            "reserved_output_tokens"
+          ],
+          "additionalProperties": false
+        },
+        "mode": {
+          "enum": [
+            "autonomous",
+            "guided",
+            "constrained"
+          ]
+        },
+        "evaluation": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "unverified",
+                "verified"
+              ]
+            },
+            "evidence": {
+              "$ref": "#/$defs/path"
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "runtime",
+        "provider",
+        "identifier",
+        "capabilities",
+        "context",
+        "mode",
+        "evaluation"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

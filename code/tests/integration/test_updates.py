@@ -74,7 +74,7 @@ def test_real_copier_rendered_update_preserves_child(old_child, versioned_templa
                         ("config/modules/custom.yml", "local value"), ("private.txt", "unknown"),
                         (".vscode/launch.json", "custom debug")):
         assert old_child.joinpath(name).read_text(encoding="utf-8") == value
-    assert invoke("--project", old_child, "validate")["ok"]
+    assert invoke("--project", old_child, "validate", "--contracts-only")["ok"]
     commit(old_child)
     assert invoke(*args, "--plan")["actions"] == []
 
@@ -94,7 +94,7 @@ def test_dirty_git_and_conflicts_leave_files_unchanged(old_child, versioned_temp
     result = invoke(*args, "--preserve", ".vscode/settings.json")
     assert result["preserved"] == [".vscode/settings.json"]
     assert target.read_text() == "{// local comments\n}\n"
-    assert invoke("--project", old_child, "validate")["ok"]
+    assert invoke("--project", old_child, "validate", "--contracts-only")["ok"]
 
 
 def test_target_cannot_reassign_version_control(old_child, versioned_template, invoke):

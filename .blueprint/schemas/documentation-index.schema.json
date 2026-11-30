@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "documentation index",
+  "type": "object",
+  "$defs": {
+    "id": {"type": "string", "pattern": "^(DISC|DEC|DES|ARC|GUIDE|REF|REV)-[0-9]{3,}$"},
+    "path": {"type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[^\\\\:\\r\\n]+\\.[mM][dD]$"},
+    "name": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 80},
+    "relation": {"enum": ["relates_to", "depends_on", "supersedes", "implements", "validates"]},
+    "outgoing": {
+      "type": "object",
+      "properties": {
+        "type": {"$ref": "#/$defs/relation"},
+        "target": {"$ref": "#/$defs/id"},
+        "resolved": {"type": "boolean"},
+        "project": {"$ref": "#/$defs/name"},
+        "url": {"type": "string", "pattern": "^https://", "maxLength": 2048}
+      },
+      "required": ["type", "target", "resolved"],
+      "additionalProperties": false
+    },
+    "incoming": {
+      "type": "object",
+      "properties": {
+        "type": {"$ref": "#/$defs/relation"},
+        "source": {"$ref": "#/$defs/id"}
+      },
+      "required": ["type", "source"],
+      "additionalProperties": false
+    },
+    "document": {
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "path": {"$ref": "#/$defs/path"},
+        "type": {"enum": ["discussion", "decision", "design", "architecture", "guide", "reference", "review"]},
+        "title": {"type": "string", "minLength": 1, "maxLength": 160},
+        "summary": {"type": "string", "minLength": 1, "maxLength": 500},
+        "status": {"enum": ["draft", "proposed", "approved", "implemented", "superseded", "archived"]},
+        "archived": {"type": "boolean"},
+        "tags": {"type": "array", "items": {"$ref": "#/$defs/name"}, "uniqueItems": true},
+        "outgoing": {"type": "array", "items": {"$ref": "#/$defs/outgoing"}, "uniqueItems": true},
+        "incoming": {"type": "array", "items": {"$ref": "#/$defs/incoming"}, "uniqueItems": true}
+      },
+      "required": ["id", "path", "type", "title", "summary", "status", "archived", "tags", "outgoing", "incoming"],
+      "additionalProperties": false
+    },
+    "tag": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "pattern": "^TAG-[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 84},
+        "name": {"$ref": "#/$defs/name"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 160},
+        "summary": {"type": "string", "maxLength": 500},
+        "path": {"$ref": "#/$defs/path"},
+        "documents": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "unused": {"type": "boolean"}
+      },
+      "required": ["id", "name", "title", "summary", "path", "documents", "unused"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "schema_version": {"const": 1},
+    "documents": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/document"}
+    },
+    "tags": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/name"},
+      "additionalProperties": {"$ref": "#/$defs/tag"}
+    }
+  },
+  "required": ["schema_version", "documents", "tags"],
+  "additionalProperties": false
+}

@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "properties": {
+    "online": {
+      "type": "boolean"
+    },
+    "exclude_remote": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    }
+  },
+  "required": [
+    "online",
+    "exclude_remote"
+  ],
+  "additionalProperties": false
+}

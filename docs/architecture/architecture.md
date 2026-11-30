@@ -13,6 +13,10 @@ relations:
     target: DEC-002
   - type: implements
     target: DEC-005
+  - {type: implements, target: DEC-006}
+  - {type: implements, target: DEC-007}
+  - {type: implements, target: DEC-008}
+  - {type: implements, target: DEC-009}
 ---
 
 # Architecture de DevBlueprint V0.1
@@ -29,8 +33,8 @@ Le dépôt principal suit le contrat `project.yml` comme tout projet enfant.
 `.blueprint/`, `.copier-answers.yml` et `blueprint.lock.yml` constituent
 l'installation 0.1.2 consommée par le dépôt. `docs/`, `openspec/`,
 `config/` et `docker/` contiennent ses propres documents, spécifications,
-paramètres et recettes. Le dépôt adopte Markdownlint avec son verrou et sa
-configuration de projet.
+paramètres et recettes. Le catalogue applicable au développement et à la CI
+verrouille OpenSpec, Markdownlint et Lychee.
 
 `code/src/` contient le package Python, le SDK, la CLI et les migrations
 mécaniques. Les tests et outils internes résident sous `code/tests/` et
@@ -82,11 +86,11 @@ manuelle, voir le [guide de bootstrap](../guides/bootstrap.md).
 
 Le SDK résout et valide les paramètres, verrouille le registre et coordonne les
 opérations. Le code Python d'installation provient du package de confiance.
-L'adaptateur V0.1 gère Markdownlint, dont les opérations et formes de paramètres
-sont fixées par le SDK. Ajouter un second outil demandera d'enregistrer son
-adaptateur et sa configuration, selon le guide de développement. Les permissions
-du module décrivent ses besoins et restent déclaratives. Le statut présente
-l'état du registre. Le diagnostic exécute l'outil verrouillé.
+Les adaptateurs V0.1 partagent le verrou, la configuration et le registre.
+OpenSpec et Markdownlint utilisent npm et des verrous de dépendances.
+Lychee utilise une archive officielle vérifiée par SHA-256. Le catalogue
+déclare les modules requis par usage et les outils planifiés. Les permissions
+du module décrivent ses besoins. Le diagnostic exécute les outils verrouillés.
 
 L'installation en mode Docker construit la recette approuvée depuis le package
 et sépare les installations par moteur Linux et architecture. Le projet peut
@@ -141,23 +145,23 @@ documents appartiennent au projet.
 
 ## Skills distribuées
 
-Une Skill de projet décrit les conditions d’usage, les commandes, les
-diagnostics et les points de décision sémantique. Copier place la source
-commune de la Skill documentaire dans `.agents/skills/` pour Codex et Hermes
-dans les projets approuvés. La CLI sélectionne les
-instructions et la Skill installée selon l’agent activé dans `project.yml`.
-Le candidat contient la Skill documentaire. Sa présence dépend de la révision
-Copier appliquée au projet. Le socle racine 0.1.2 en cours d’utilisation expose
-les instructions documentaires, avec la Skill et les instructions d’exécution
-encore à adopter. Les futurs flux Git, changelog, release, audit, Docker,
-modules et migration sont des candidats à documenter à la demande. Les scripts
-nécessaires restent dans le produit. Le design DES-002 décrit l’extension
-proposée des contrats et adaptateurs.
+Copier distribue les Skills communes et leurs métadonnées. OpenSpec génère
+ses propres Skills pour les runtimes activés par le projet. Le catalogue
+valide les chemins, dépendances, compatibilités et références. Les workflows
+déclarent les Skills de départ, celles des étapes et les validations
+attendues. La planification conserve la tâche dans une session généraliste.
+
+Les profils précisent le périmètre, les références, les itérations et les
+permissions souhaitées. Un modèle identifié possède une déclaration de
+capacités distincte. Le plan résout les modes autonomous, guided et constrained
+avec des données locales. Le contexte contient des références bornées issues
+du réseau documentaire. L’application des restrictions et l’exécution des
+étapes relèvent du runtime et de l’opérateur.
 [OpenAI](https://developers.openai.com/api/reference/cli)
 [Hermes](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills)
 
 <!-- blueprint:relations:start -->
-<!-- blueprint:generated sha256=116efdcad537f2838fcb942b14d2c70f3a1bd4ca36334241f923a4ff23e9e878 -->
+<!-- blueprint:generated sha256=2ddf214195d9e8eaf82839aef5e788c4e57f328075408d689a16f8ecdfc339c3 -->
 
 ## Relations documentaires
 
@@ -166,5 +170,9 @@ proposée des contrats et adaptateurs.
 | Implémente | [DEC-001 — Choix techniques de la V0.1](../decisions/decisions.md) |
 | Implémente | [DEC-002 — Développer DevBlueprint sur un socle installé et versionné](../decisions/self-hosting.md) |
 | Implémente | [DEC-005 — Déléguer les opérations déterministes aux outils](../decisions/deterministic-automation.md) |
+| Implémente | [DEC-006 — Skills-first](../decisions/dec-006-skills-first.md) |
+| Implémente | [DEC-007 — Reuse-first](../decisions/dec-007-reuse-first.md) |
+| Implémente | [DEC-008 — Generalist-first](../decisions/dec-008-generalist-first.md) |
+| Implémente | [DEC-009 — Capability-adaptive](../decisions/dec-009-capability-adaptive.md) |
 
 <!-- blueprint:relations:end -->

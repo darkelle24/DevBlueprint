@@ -18,6 +18,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
       - name: Install DevBlueprint
         env:
           DEVBLUEPRINT_REQUIREMENT: ${{ vars.DEVBLUEPRINT_REQUIREMENT }}
@@ -27,7 +30,10 @@ jobs:
             exit 1
           fi
           python -m pip install -- "$DEVBLUEPRINT_REQUIREMENT"
-      - name: Check documentation in read-only mode
+      - name: Install the locked validation tools
+        run: blueprint setup
+      - name: Check documentation and specifications
         run: |
+          blueprint validate
           blueprint doc sync --check --json
           blueprint doc validate --json

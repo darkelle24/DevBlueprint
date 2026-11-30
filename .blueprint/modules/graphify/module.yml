@@ -1,0 +1,11 @@
+schema_version: 1
+id: graphify
+module_version: 0.1.0
+description: Navigate code relationships. Roadmap V0.2.
+planned: true
+activation:
+  policy: optional
+  installation: shared
+dependencies: []
+installations:
+- shared

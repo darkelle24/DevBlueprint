@@ -14,7 +14,7 @@ summary: ''
 Règles et commandes du réseau de documents Markdown de DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=f534d5b5a60b9d759735ba5ffc80bf143c25e3788451ecabee5d3fe3988721d3 -->
+<!-- blueprint:generated sha256=d9cfc68702169a6a74923ecb5fea00d0d979cec033d5786ff99622086edf285b -->
 
 ## Documents associés
 
@@ -32,6 +32,8 @@ Règles et commandes du réseau de documents Markdown de DevBlueprint.
 - [DEC-004 — Réseau documentaire Markdown de DevBlueprint V0.1](../decisions/documentation.md)
   Contrat distinct pour les fiches de tags, résolution locale par ID et
   artefacts dérivés.
+- [DEC-006 — Skills-first](../decisions/dec-006-skills-first.md)
+  Distribuer des compétences spécialisées à charger selon la tâche.
 
 ### Discussions
 

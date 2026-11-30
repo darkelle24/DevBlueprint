@@ -22,6 +22,12 @@ DOCUMENTATION_LABELS = {
     "DevBlueprint: List Tags", "DevBlueprint: Find Document", "DevBlueprint: Generate Documentation Context",
 }
 DOCUMENTATION_INPUTS = {"devblueprintDocumentId", "devblueprintContextDocumentId"}
+AGENT_LABELS = {
+    "DevBlueprint: List Skills", "DevBlueprint: Validate Skills", "DevBlueprint: List Workflows",
+    "DevBlueprint: Plan Workflow", "DevBlueprint: List Agent Profiles", "DevBlueprint: Prepare Agent Context",
+    "DevBlueprint: Validate Required Modules",
+}
+AGENT_INPUTS = {"devblueprintWorkflow", "devblueprintAgentProfile"}
 TOKENS = re.compile(r'"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/|,(?=\s*[\]}])')
 
 
@@ -99,7 +105,7 @@ def contributions() -> tuple[list[dict], list[dict], list[dict]]:
     settings = read_json(bundled(".vscode/settings.json"))
     tasks = read_json(bundled(".vscode/tasks.json"))
     return (settings[COPILOT], [task for task in tasks["tasks"] if task["label"] in LABELS],
-            [item for item in tasks["inputs"] if item["id"] not in DOCUMENTATION_INPUTS])
+            [item for item in tasks["inputs"] if item["id"] not in DOCUMENTATION_INPUTS | AGENT_INPUTS])
 
 
 def merge(project: Project, *, plan: bool) -> dict:
@@ -111,9 +117,17 @@ def merge(project: Project, *, plan: bool) -> dict:
 
 
 def merge_documentation(project: Project, *, plan: bool) -> dict:
+    return merge_tasks(project, DOCUMENTATION_LABELS, DOCUMENTATION_INPUTS, plan=plan)
+
+
+def merge_agents(project: Project, *, plan: bool) -> dict:
+    return merge_tasks(project, AGENT_LABELS, AGENT_INPUTS, plan=plan)
+
+
+def merge_tasks(project: Project, labels: set[str], input_ids: set[str], *, plan: bool) -> dict:
     data = read_json(bundled(".vscode/tasks.json"))
-    tasks = [item for item in data["tasks"] if item["label"] in DOCUMENTATION_LABELS]
-    inputs = [item for item in data["inputs"] if item["id"] in DOCUMENTATION_INPUTS]
+    tasks = [item for item in data["tasks"] if item["label"] in labels]
+    inputs = [item for item in data["inputs"] if item["id"] in input_ids]
     return merge_files(project, (
         (".vscode/tasks.json", [("tasks", tasks, "label"), ("inputs", inputs, "id")], {"version": "2.0.0"}),
     ), plan=plan)

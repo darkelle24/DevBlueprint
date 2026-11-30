@@ -14,7 +14,7 @@ summary: ''
 Intégration des agents IA, choix des outils et gestion de leur contexte.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=09e4b2c562df1866f13a492d82a60720db97181409d36e42b3afb95118989ae2 -->
+<!-- blueprint:generated sha256=7ae0f1ea5fb3209e1a8ee5c9bc1ce9d35843dbce7a698e82ca47aa9b3ba5af98 -->
 
 ## Documents associés
 
@@ -32,6 +32,12 @@ Intégration des agents IA, choix des outils et gestion de leur contexte.
 - [DEC-005 — Déléguer les opérations déterministes aux outils](../decisions/deterministic-automation.md)
   Réserver l’inférence aux décisions sémantiques et réduire le contexte chargé
   par les agents.
+- [DEC-006 — Skills-first](../decisions/dec-006-skills-first.md)
+  Distribuer des compétences spécialisées à charger selon la tâche.
+- [DEC-008 — Generalist-first](../decisions/dec-008-generalist-first.md)
+  Privilégier une session généraliste et justifier les séparations de travail.
+- [DEC-009 — Capability-adaptive](../decisions/dec-009-capability-adaptive.md)
+  Ajuster les modes et le contexte aux capacités vérifiées et au risque.
 
 ### Discussions
 
@@ -43,10 +49,21 @@ Intégration des agents IA, choix des outils et gestion de leur contexte.
 - [GUIDE-005 — Tags, relations et navigation documentaire](../guides/documentation.md)
   Rechercher les documents, entretenir les pages thématiques et vérifier la
   synchronisation.
+- [GUIDE-006 — Skills et workflows DevBlueprint](../guides/guide-006-skills-et-workflows-devblueprint.md)
+  Créer une Skill, l’enregistrer et composer des étapes validables.
+- [GUIDE-007 — Préparer une session Codex Hermes ou locale](../guides/guide-007-preparer-une-session-codex-hermes-ou-locale.md)
+  Choisir un mode, un profil et des références avec les commandes locales.
+- [GUIDE-009 — Sécurité du contexte et des permissions](../guides/guide-009-securite-du-contexte-et-des-permissions.md)
+  Préparer des références bornées et contrôler les permissions effectives.
 
 ### Références
 
 - [REF-002 — État et clôture de la V0.1](../reference/ref-002-cloture-de-la-v0-1.md)
   Preuves, écarts et travaux de clôture des fondations DevBlueprint.
+
+### Audits et revues
+
+- [REV-006 — Validation des fondations adaptatives V0.1](../reviews/rev-006-validation-des-fondations-adaptatives-v0-1.md)
+  Consigner l’implémentation, ses preuves et les vérifications restantes.
 
 <!-- blueprint:tag-index:end -->

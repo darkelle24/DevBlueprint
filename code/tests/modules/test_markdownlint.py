@@ -62,8 +62,8 @@ def test_real_npm_install_shared_across_clones_with_different_config(generated, 
         invoke("--project", project, "module", "enable", "markdownlint")
     atomic_write(other / "config/modules/markdownlint.yml",
                  "schema_version: 1\nvalues: {rules: {MD013: true}}\n")
-    first = invoke("--project", generated, "setup")["modules"][0]["installation"]
-    second = invoke("--project", other, "setup")["modules"][0]["installation"]
+    first = invoke("--project", generated, "module", "install", "markdownlint")
+    second = invoke("--project", other, "module", "install", "markdownlint")
     assert first["target"] == second["target"]
     assert not first["reused"] and second["reused"] and second["references"] == 2
     assert invoke("--project", generated, "module", "doctor", "markdownlint")["installed"]
@@ -72,8 +72,16 @@ def test_real_npm_install_shared_across_clones_with_different_config(generated, 
     assert invoke("--project", generated, "module", "run", "markdownlint")["files"] >= 1
     report = invoke("--project", other, "module", "run", "markdownlint", code=1)
     assert any(finding["rule"] == "MD013" for finding in report["findings"])
-    invoke("--project", generated, "module", "disable", "markdownlint")
     assert invoke("--project", other, "module", "doctor", "markdownlint")["ok"]
     detached = invoke("--project", generated, "module", "uninstall", "markdownlint")
     assert detached["installations"][0]["remaining_references"] == 1
     assert invoke("--project", other, "module", "doctor", "markdownlint")["ok"]
+
+
+def test_registry_equivalent_paths(tmp_path):
+    installed = tmp_path / "tool"
+    installed.mkdir()
+    unrelated = tmp_path / "other"
+    unrelated.mkdir()
+    assert modules.same_installation_path(str(unrelated / ".." / installed.name), installed)
+    assert not modules.same_installation_path(str(unrelated), installed)

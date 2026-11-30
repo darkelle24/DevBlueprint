@@ -4,6 +4,8 @@ module_version: 0.1.0
 tool_version: 0.24.2
 category: cli_tool
 description: Check Markdown files with markdownlint-cli2.
+activation: {policy: required, installation: shared}
+targets: {usages: [development, ci]}
 platforms: {windows: true, linux: true, docker: true}
 architectures: [x64, arm64]
 dependencies: []

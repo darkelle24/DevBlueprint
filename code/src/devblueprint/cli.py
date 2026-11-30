@@ -11,7 +11,10 @@ from pathlib import Path
 
 from filelock import Timeout
 
-from . import __version__, distribution, doc_network, documentation, environment, git_cli, git_standard, modules, vscode_git
+from . import (
+    __version__, agent_catalog, distribution, doc_network, documentation, environment, external_tools,
+    git_cli, git_standard, modules, vscode_git,
+)
 from .core import Error, Project, check, emit_report, json_text, parse_yaml
 
 
@@ -65,11 +68,14 @@ def parser() -> argparse.ArgumentParser:
     init.add_argument("--description", default="")
     init.add_argument("--type", choices=("application", "library", "game", "service", "other"), default="other")
     init.add_argument("--language", action="append", default=[])
+    init.add_argument("--setup", action="store_true", help="install the locked tools after creating the project")
     source(init)
     action(commands, "status", "show blueprint, modules and publication state")
     action(commands, "setup", "install and configure active locked modules", plan=True)
     action(commands, "doctor", "diagnose project and active tools")
-    action(commands, "validate", "validate the project without modifying its files")
+    action(commands, "validate", "validate the project without modifying its files").add_argument(
+        "--contracts-only", action="store_true", help="validate project contracts without running external tools",
+    )
     update = action(commands, "update", "plan or apply a reviewed Copier template update", plan=True)
     source(update)
     update.add_argument("--preserve", action="append", default=[], metavar="SHARED_PATH",
@@ -78,6 +84,9 @@ def parser() -> argparse.ArgumentParser:
     group = action(commands, "module", "manage catalog modules").add_subparsers(dest="operation", required=True)
     action(group, "list", "list the complete available catalog")
     action(group, "status", "show available, active, installed and configured states").add_argument("name", nargs="?")
+    action(group, "path", "show the executable directory for a configured OpenSpec CLI").add_argument(
+        "name", choices=("openspec",),
+    )
     for operation in ("enable", "disable", "install", "configure", "uninstall", "update", "doctor", "config", "run"):
         sub = action(group, operation, f"{operation} a module", plan=operation in (
             "enable", "disable", "install", "configure", "uninstall", "update",
@@ -159,6 +168,40 @@ def parser() -> argparse.ArgumentParser:
     action(group, "instructions", "select instructions for active modules").add_argument(
         "--agent", choices=("codex", "hermes"), required=True,
     )
+    for name in ("list", "doctor", "show", "plan", "context"):
+        select = action(group, name, f"{name} agent profiles or prepare a local execution plan")
+        if name == "show":
+            select.add_argument("name")
+        if name in ("plan", "context"):
+            select.add_argument("profile", nargs="?")
+            select.add_argument("--workflow")
+            select.add_argument("--model")
+            select.add_argument("--mode", choices=agent_catalog.MODES)
+            select.add_argument("--runtime", choices=agent_catalog.RUNTIMES)
+            select.add_argument("--step")
+            select.add_argument("--skill")
+            select.add_argument("--change")
+        if name == "context":
+            seed = select.add_mutually_exclusive_group()
+            seed.add_argument("--document")
+            seed.add_argument("--tag")
+            seed.add_argument("--query")
+    for command, operations in {
+        "skill": ("list", "show", "status", "validate", "doctor"),
+        "workflow": ("list", "show", "plan", "validate"),
+        "model": ("list", "show", "capabilities", "doctor"),
+    }.items():
+        group = action(commands, command, f"inspect or validate {command} contracts").add_subparsers(
+            dest="operation", required=True,
+        )
+        for name in operations:
+            select = action(group, name, f"{name} {command} contracts")
+            if name in ("show", "plan", "capabilities") or (command, name) == ("model", "doctor"):
+                select.add_argument("name")
+            if name in ("status", "plan"):
+                select.add_argument("--runtime", choices=agent_catalog.RUNTIMES)
+            if name == "plan":
+                select.add_argument("--step")
     group = action(commands, "vscode", "inspect workspace contributions").add_subparsers(
         dest="operation", required=True,
     )
@@ -166,6 +209,7 @@ def parser() -> argparse.ArgumentParser:
     action(group, "export", "write a local VS Code workspace with the active contributions", plan=True)
     action(group, "git", "merge Git contributions into VS Code JSON/JSONC files", plan=True)
     action(group, "documentation", "merge documentation tasks into VS Code JSON/JSONC files", plan=True)
+    action(group, "agents", "merge Skills and workflow tasks into VS Code JSON/JSONC files", plan=True)
     group = action(commands, "event", "inspect validation policies").add_subparsers(
         dest="operation", required=True,
     )
@@ -201,10 +245,15 @@ def init(arguments) -> dict:
         "languages": arguments.language,
     }
     template = arguments.template.absolute() if arguments.template is not None else None
-    return distribution.create(dest, data, template, arguments.ref, plan=arguments.plan)
+    result = distribution.create(dest, data, template, arguments.ref, plan=arguments.plan)
+    if arguments.setup and not arguments.plan:
+        project = Project.load(dest, exact=True)
+        with project.project_lock():
+            result["setup"] = setup(project, modules.discover(project), plan=False)
+    return result
 
 
-def validate(project: Project, *, diagnose=False) -> dict:
+def validate(project: Project, *, diagnose=False, contracts_only=False) -> dict:
     issues = []
     checks = ["project"]
 
@@ -223,13 +272,21 @@ def validate(project: Project, *, diagnose=False) -> dict:
     if catalog is not None:
         lock = inspect("lockfile", lambda: modules.lock_check(project, catalog))
         inspect("events", lambda: environment.events(project, catalog))
+        inspect("agent-catalog", lambda: agent_catalog.Catalog(project, catalog))
         if lock is not None:
             for name in lock["modules"]:
                 inspect(f"config-{name}", lambda: modules.effective(project, catalog, name))
-                if diagnose:
-                    result = inspect(f"doctor-{name}", lambda: modules.diagnostics(modules.context(project, catalog, name)))
+                required = catalog[name].get("activation", {}).get("policy") == "required"
+                if diagnose or (required and not contracts_only):
+                    result = inspect(
+                        f"run-{name}",
+                        lambda: run_tool(modules.context(project, catalog, name))
+                        if required else modules.diagnostics(modules.context(project, catalog, name)),
+                    )
                     if result and not result["ok"]:
-                        issues.append(documentation.issue("module-unavailable", f"{name} failed its installation diagnostic"))
+                        details = result.get("findings", []) or result.get("sources", [])
+                        location = f" ({len(details)} findings; use 'blueprint module run {name}' for details)"
+                        issues.append(documentation.issue("module-validation", f"{name} failed validation{location}"))
     inspect("docker", lambda: environment.docker_config(project))
     inspect("git-policy", lambda: git_standard.policy(project))
     if project.data["validation"]["documents"]:
@@ -238,6 +295,31 @@ def validate(project: Project, *, diagnose=False) -> dict:
             checks.extend(report["checks"])
             issues.extend(report["issues"])
     return emit_report(checks, issues)
+
+
+def run_tool(context: modules.ModuleContext) -> dict:
+    return {"openspec": external_tools.validate_openspec, "lychee": external_tools.check_links,
+            "markdownlint": modules.lint}[context.name](context)
+
+
+def setup(project: Project, catalog: dict, *, plan: bool) -> dict:
+    modules.lock_check(project, catalog)
+    contexts = [modules.context(project, catalog, name) for name in modules.selected(project, catalog)]
+    previews = [{
+        "installation": modules.install(context, plan=True),
+        "configuration": modules.configure(project, catalog, context.name, None, plan=True),
+    } for context in contexts]
+    if plan:
+        return {"plan": True, "modules": previews}
+    results = []
+    for context in contexts:
+        installation = modules.install(context)
+        configuration = modules.configure(project, catalog, context.name, None, plan=False)
+        if context.name == "openspec":
+            configuration.update(external_tools.setup_openspec(context))
+        diagnostic = modules.diagnostics(context)
+        results.append({"installation": installation, "configuration": configuration, "diagnostic": diagnostic})
+    return {"ok": all(item["diagnostic"]["ok"] for item in results), "plan": False, "modules": results}
 
 
 def run_module(arguments, project: Project, catalog: dict) -> dict:
@@ -252,15 +334,54 @@ def run_module(arguments, project: Project, catalog: dict) -> dict:
     if operation == "config":
         return modules.effective(project, catalog, name, values)
     if operation == "configure":
-        return modules.configure(project, catalog, name, values, plan=arguments.plan)
+        result = modules.configure(project, catalog, name, values, plan=arguments.plan)
+        if name == "openspec" and not arguments.plan:
+            result.update(external_tools.setup_openspec(modules.context(project, catalog, name, values)))
+        return result
     if operation == "uninstall":
         return modules.uninstall(project, catalog, name, plan=arguments.plan)
     context = modules.context(project, catalog, name, values)
+    if operation == "path":
+        command = external_tools.available_command(context)
+        root = Path(command[1]).parents[4]
+        return {"path": str(root / "node_modules" / ".bin")}
     if operation in ("install", "update"):
         return modules.install(context, plan=arguments.plan)
     if operation == "doctor":
         return modules.diagnostics(context)
-    return modules.lint(context)
+    return run_tool(context)
+
+
+def run_catalog(arguments, project: Project, modules_catalog: dict) -> dict:
+    catalog = agent_catalog.Catalog(project, modules_catalog)
+    command, operation = arguments.command, arguments.operation
+    kind = {"agent": "profiles", "skill": "skills", "workflow": "workflows", "model": "models"}[command]
+    runtime = getattr(arguments, "runtime", None)
+    if operation in ("list", "status"):
+        status = catalog.skill_status(runtime) if kind == "skills" else {}
+        return {kind: [
+            {"id": name, "description": definition.get("description"),
+             **({"active": status[name], "source": definition["source"], "owner": definition["owner"]}
+                if kind == "skills" else {})}
+            for name, definition in sorted(catalog.items[kind].items())
+        ]}
+    if operation in ("show", "capabilities") or (command, operation) == ("model", "doctor"):
+        entry = catalog.get(kind, arguments.name)
+        if operation == "capabilities":
+            return {"id": arguments.name, "capabilities": entry["capabilities"], "evaluation": entry["evaluation"]}
+        if operation == "doctor":
+            return {"ok": True, "evaluation": entry["evaluation"], "configuration_valid": True}
+        return {"id": arguments.name, **entry}
+    if operation in ("validate", "doctor"):
+        return {"ok": True, kind: len(catalog.items[kind])}
+    if command == "workflow":
+        return catalog.plan(workflow=arguments.name, runtime=runtime, step=arguments.step)
+    return catalog.plan(
+        profile=arguments.profile, workflow=arguments.workflow, runtime=runtime, mode=arguments.mode,
+        model=arguments.model, step=arguments.step, skill=arguments.skill, change=arguments.change,
+        context=operation == "context", document=getattr(arguments, "document", None),
+        tag=getattr(arguments, "tag", None), query=getattr(arguments, "query", None),
+    )
 
 
 def execute(arguments) -> dict | str:
@@ -275,7 +396,8 @@ def execute(arguments) -> dict | str:
         command in ("setup", "update") or
         (command, operation) in {("doc", "new"), ("doc", "index"), ("doc", "sync"), ("doc", "sync-links"),
                                  ("tag", "sync"), ("tag", "create"), ("lock", "refresh"), ("vscode", "export"),
-                                 ("vscode", "git"), ("vscode", "documentation"), ("git", "hooks")} or
+                                 ("vscode", "git"), ("vscode", "documentation"), ("vscode", "agents"),
+                                 ("git", "hooks")} or
         (command == "module" and operation in ("enable", "disable", "install", "configure", "uninstall", "update"))
     )
     with project.project_lock() if writes_project and not plan else nullcontext():
@@ -285,13 +407,15 @@ def execute(arguments) -> dict | str:
             distribution.manifest(project)
             modules.read_lock(project)
         if command in ("validate", "doctor"):
-            return validate(project, diagnose=command == "doctor")
+            return validate(project, diagnose=command == "doctor", contracts_only=getattr(arguments, "contracts_only", False))
         if command in ("git", "changelog", "audit", "release"):
             return git_cli.execute(arguments, project)
         if (command, operation) == ("vscode", "git"):
             return vscode_git.merge(project, plan=plan)
         if (command, operation) == ("vscode", "documentation"):
             return vscode_git.merge_documentation(project, plan=plan)
+        if (command, operation) == ("vscode", "agents"):
+            return vscode_git.merge_agents(project, plan=plan)
         if command == "update":
             source = arguments.template.absolute() if arguments.template is not None else None
             return distribution.updates(project, source, arguments.ref, plan=plan, preserve=arguments.preserve)
@@ -309,23 +433,7 @@ def execute(arguments) -> dict | str:
                 "publication": project.data["publication"]["enabled"],
             }
         if command == "setup":
-            modules.lock_check(project, catalog)
-            contexts = [modules.context(project, catalog, name) for name in modules.selected(project, catalog)]
-            previews = []
-            for context in contexts:
-                previews.append({
-                    "installation": modules.install(context, plan=True),
-                    "configuration": modules.configure(project, catalog, context.name, None, plan=True),
-                })
-            if plan:
-                return {"plan": True, "modules": previews}
-            results = []
-            for context in contexts:
-                results.append({
-                    "installation": modules.install(context),
-                    "configuration": modules.configure(project, catalog, context.name, None, plan=False),
-                })
-            return {"plan": False, "modules": results}
+            return setup(project, catalog, plan=plan)
         if command == "lock":
             if operation == "check":
                 return {"ok": True, "lock": modules.lock_check(project, catalog)}
@@ -337,8 +445,10 @@ def execute(arguments) -> dict | str:
                 prompt = environment.docker_prompt(project, catalog, arguments.target, arguments.agent)
                 return {"prompt": prompt} if arguments.json else prompt
             return environment.docker_action(project, catalog, arguments.target, operation, dry_run=plan)
-        if command == "agent":
+        if (command, operation) == ("agent", "instructions"):
             return environment.agents(project, catalog, arguments.agent)
+        if command in ("skill", "workflow", "agent", "model"):
+            return run_catalog(arguments, project, catalog)
         if command == "vscode":
             return environment.vscode(project, catalog) if operation == "plan" else environment.vscode_export(
                 project, catalog, plan=plan,

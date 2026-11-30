@@ -14,7 +14,7 @@ summary: ''
 Opérations fiables confiées aux commandes et scripts DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=e17bdb2b42930050a301147fdca10ae0f151027f1e1207e9654a8eb7f57df345 -->
+<!-- blueprint:generated sha256=ca645aa934a3378368b28bc2ac5a5e66b91e85b380e2e82aaa48f669debd1ab2 -->
 
 ## Documents associés
 
@@ -32,11 +32,22 @@ Opérations fiables confiées aux commandes et scripts DevBlueprint.
 - [DEC-005 — Déléguer les opérations déterministes aux outils](../decisions/deterministic-automation.md)
   Réserver l’inférence aux décisions sémantiques et réduire le contexte chargé
   par les agents.
+- [DEC-007 — Reuse-first](../decisions/dec-007-reuse-first.md)
+  Évaluer les outils existants avant de développer une solution interne.
+- [DEC-009 — Capability-adaptive](../decisions/dec-009-capability-adaptive.md)
+  Ajuster les modes et le contexte aux capacités vérifiées et au risque.
 
 ### Discussions
 
 - [DISC-001 — Vision produit de DevBlueprint](../discussions/disc-001-vision-produit-de-devblueprint.md)
   Finalité, principes et limites du socle DevBlueprint.
+
+### Guides
+
+- [GUIDE-008 — Migrer vers les fondations V0.1](../guides/guide-008-migrer-vers-les-fondations-v0-1.md)
+  Vérifier le plan Copier, les outils verrouillés et les personnalisations.
+- [GUIDE-009 — Sécurité du contexte et des permissions](../guides/guide-009-securite-du-contexte-et-des-permissions.md)
+  Préparer des références bornées et contrôler les permissions effectives.
 
 ### Références
 
@@ -48,5 +59,7 @@ Opérations fiables confiées aux commandes et scripts DevBlueprint.
 - [REV-005 — Validation du réseau documentaire V0.1](../reviews/documentation-network.md)
   Revue locale du moteur Markdown, des intégrations et des performances sur
   Windows.
+- [REV-006 — Validation des fondations adaptatives V0.1](../reviews/rev-006-validation-des-fondations-adaptatives-v0-1.md)
+  Consigner l’implémentation, ses preuves et les vérifications restantes.
 
 <!-- blueprint:tag-index:end -->

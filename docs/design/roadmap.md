@@ -21,7 +21,7 @@ relations:
 
 DevBlueprint vise un socle modulaire et auto-hébergé, utilisable pour créer et
 maintenir des projets indépendants sur plusieurs plateformes. DISC-001 décrit
-la vision et les principes Deterministic-first et Skills-first. ARC-001 décrit
+la vision et les cinq principes fondateurs. ARC-001 décrit
 l’existant, DES-002 les contrats cibles et REF-002 l’état des preuves, les
 écarts et les travaux de clôture de la V0.1. Les placements à partir de la
 V0.2 et les priorités des intégrations restent proposés.
@@ -57,11 +57,11 @@ testable et distribuable. La série 0.1 est utilisable, avec version produit
 et socle installé à `0.1.2`. La clôture reste ouverte.
 
 - **Périmètre.** CLI Python et SDK, contrats et verrou, Copier et propriété,
-  bootstrap, plateformes et cibles, module Markdownlint, documentation et
-  réseau Markdown, premiers usages en Skills, Gitmoji, changelog et contrôle
-  de release. Clarifier les contrats de Skills et de profils nécessaires au
-  socle. Préparer OpenSpec sans faire de son intégration complète un prérequis
-  implicite.
+  bootstrap, plateformes, OpenSpec, Markdownlint, Lychee, documentation,
+  Gitmoji, changelog, audit et contrôle de release. Distribuer les cinq
+  principes, les Skills et workflows fondamentaux, les contrats de profils
+  et de capacités, trois modes et une préparation déterministe du contexte.
+  Vérifier les intégrations minimales Codex et Hermes.
 - **Dépendances et risques.** Revalider la roue et la mise à jour du socle
   installé depuis le candidat. Vérifier la préservation des personnalisations,
   les chemins Windows et Linux, la protection des données et les intégrations
@@ -78,10 +78,9 @@ et socle installé à `0.1.2`. La clôture reste ouverte.
 ## V0.2 — Écosystème de modules
 
 **Jalon `v0-2` · Priorité importante · Proposé.** Élargir le catalogue en
-réutilisant des outils maintenus. OpenSpec est le premier candidat si son
-intégration complète reste à faire, puis Graphify, Lychee et Obsidian selon
-leurs dépendances, puis RTK et ccusage après preuve de compatibilité. DES-002
-détaille les critères propres à ces six candidats.
+réutilisant Graphify et Obsidian selon leurs dépendances, puis RTK et ccusage
+après preuve de compatibilité. L’activation de RTK par défaut dépend de ces
+preuves. DES-002 décrit les critères d’intégration.
 
 - **Dépendances et risques.** `v0-1` validé, protection du registre partagé,
   verrous et plateformes éprouvés. Le réseau documentaire sert Obsidian et
@@ -97,10 +96,10 @@ détaille les critères propres à ces six candidats.
 
 ## V0.3 — Profils et intégrations des agents
 
-**Jalon `v0-3` · Priorité importante · Proposé.** Résoudre des profils
-portables de façon déterministe et les adapter aux capacités de Codex et
-Hermes. Conserver un mode généraliste, un choix explicite de profil et une
-sélection par tâche structurée.
+**Jalon `v0-3` · Priorité importante · Proposé.** Étendre Codex et Hermes,
+intégrer Ollama, approfondir les profils et la préparation du contexte,
+vérifier les limites effectives et le lancement de sessions. Mesurer les
+capacités et la productivité sur des configurations identifiées.
 
 - **Dépendances et risques.** `v0-2` validé, contrat de Skills éprouvé par
   au moins une contribution de module et format de tâche stable. Mesurer la

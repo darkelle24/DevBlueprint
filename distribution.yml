@@ -49,6 +49,10 @@ required:
   - .gitignore
   - .gitattributes
   - .dockerignore
+  - .blueprint/agents/catalog.yml
+  - .blueprint/modules/lychee/module.yml
+  - .blueprint/modules/openspec/module.yml
+  - .blueprint/schemas/agent-catalog.schema.json
 allowed:
   - .blueprint/**
   - .agents/README.md
@@ -76,6 +80,15 @@ allowed:
   - config/docker.yml
   - config/git.yml
   - docker/.gitkeep
+  - .agents/skills/blueprint-audit/**
+  - .agents/skills/blueprint-bugfix/**
+  - .agents/skills/blueprint-context/**
+  - .agents/skills/blueprint-execution/**
+  - .agents/skills/blueprint-feature/**
+  - .agents/skills/blueprint-git/**
+  - .agents/skills/blueprint-migration/**
+  - .agents/skills/blueprint-release/**
+  - .agents/skills/blueprint-testing/**
 forbidden:
   - code/AGENTS.md
   - code/src/**

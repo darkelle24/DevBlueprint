@@ -115,6 +115,13 @@
           "properties": {
             "enabled": {
               "type": "boolean"
+            },
+            "mode": {
+              "enum": [
+                "autonomous",
+                "guided",
+                "constrained"
+              ]
             }
           },
           "required": [
@@ -127,6 +134,13 @@
           "properties": {
             "enabled": {
               "type": "boolean"
+            },
+            "mode": {
+              "enum": [
+                "autonomous",
+                "guided",
+                "constrained"
+              ]
             }
           },
           "required": [
@@ -167,6 +181,12 @@
               "development",
               "ci",
               "production"
+            ]
+          },
+          "architecture": {
+            "enum": [
+              "x64",
+              "arm64"
             ]
           }
         },
@@ -268,6 +288,45 @@
         "enabled",
         "registry"
       ],
+      "additionalProperties": false
+    },
+    "documentation": {
+      "type": "object",
+      "properties": {
+        "tag_summaries": {
+          "type": "boolean",
+          "default": true
+        },
+        "tag_index_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "markdown_backlinks": {
+          "type": "boolean"
+        },
+        "strict_external": {
+          "type": "boolean"
+        },
+        "external_projects": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^(DISC|DEC|DES|ARC|GUIDE|REF|REV)-[0-9]{3,}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^https://",
+              "maxLength": 2048
+            }
+          }
+        }
+      },
       "additionalProperties": false
     },
     "extensions": {

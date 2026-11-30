@@ -262,11 +262,11 @@ def test_copier_update_preserves_documents_tags_and_vscode_tasks(tmp_path, invok
     assert (child / skill).read_bytes() == (source / "code/template" / skill).read_bytes()
     assert (child / ".blueprint/instructions/execution.md").is_file()
     assert not (child / "docs/tags").exists()
-    assert invoke(*args, "agent", "instructions", "--agent", "codex")["skills"] == [skill]
+    assert skill in invoke(*args, "agent", "instructions", "--agent", "codex")["skills"]
     assert "Agent is not enabled" in invoke(*args, "agent", "instructions", "--agent", "hermes", code=1)["error"]
     project = child / "project.yml"
     atomic_write(project, project.read_text(encoding="utf-8").replace("hermes: {enabled: false}", "hermes: {enabled: true}"))
-    assert invoke(*args, "agent", "instructions", "--agent", "hermes")["skills"] == [skill]
+    assert skill in invoke(*args, "agent", "instructions", "--agent", "hermes")["skills"]
     write_document(child, "guides/using.md", "GUIDE-001", "guide", tags=("git",))
     invoke(*args, "doc", "sync")
     tag = child / "docs/tags/git.md"
@@ -283,4 +283,4 @@ def test_copier_update_preserves_documents_tags_and_vscode_tasks(tmp_path, invok
     commit(source)
     invoke(*args, "update", "--template", source, "--ref", "HEAD")
     assert files(child, "docs", ".vscode") == before
-    assert invoke(*args, "validate")["ok"]
+    assert invoke(*args, "validate", "--contracts-only")["ok"]

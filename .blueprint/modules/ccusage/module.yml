@@ -1,0 +1,11 @@
+schema_version: 1
+id: ccusage
+module_version: 0.1.0
+description: Inspect local usage reports. Roadmap V0.2.
+planned: true
+activation:
+  policy: optional
+  installation: shared
+dependencies: []
+installations:
+- shared
