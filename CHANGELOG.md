@@ -4,6 +4,57 @@
 
 ## À paraître
 
+<!-- blueprint:commit 89ca474cc6b872b61b5e0fa9fecf71d88e73533b -->
+### ✨ feat(documentation): Stabiliser le réseau documentaire V0.1
+
+Date : 2026-11-30
+Commit : [`89ca474cc6b8`](https://github.com/darkelle24/DevBlueprint/commit/89ca474cc6b872b61b5e0fa9fecf71d88e73533b)
+
+#### Résumé
+
+Le moteur Python synchronise les fiches de tags, les liens par identifiant
+et les artefacts JSON à partir du Markdown. La CLI permet de rechercher
+les documents et de parcourir leurs relations sans appel à un fournisseur IA.
+
+#### ✨ Fonctionnalités
+
+- ✨ feat(documentation): Résoudre les relations locales et externes,
+  calculer les backlinks et produire des résultats bornés par recherche,
+  tag ou parcours du graphe.
+- ✨ feat(documentation): Protéger les sections générées, planifier les
+  écritures et ajouter les modes de contrôle, de simulation et de
+  synchronisation incrémentale.
+
+#### 🔧 Configuration
+
+- 🔧 chore(distribution, vscode): Distribuer les schémas, le modèle de fiche,
+  une Skill commune à Codex et Hermes et huit tâches documentaires. La
+  fusion VS Code préserve les tâches locales.
+
+#### 👷 Intégration continue
+
+- 👷 ci(documentation): Exécuter la validation et le contrôle des dérives
+  documentaires en lecture seule.
+
+#### 📝 Documentation
+
+- 📝 docs(architecture): Officialiser le recours aux outils déterministes
+  et documenter la gestion de Windows, Docker et des ressources temporaires.
+- 📝 docs(documentation): Appliquer le moteur au dépôt, documenter la CLI
+  et consigner les mesures, limites et résultats de validation.
+
+#### ✅ Tests
+
+- ✅ test(documentation, distribution): Vérifier les déménagements de notes,
+  l’équivalence de la synchronisation incrémentale, la protection du texte
+  manuel et la conservation des personnalisations lors d’une mise à jour Copier.
+
+#### Références et traçabilité
+
+- [REV-005 — Validation du réseau documentaire](docs/reviews/documentation-network.md)
+- [DEC-005 — Automatisation déterministe](docs/decisions/deterministic-automation.md)
+- [OpenSpec — Réseau documentaire](openspec/specs/documentation-network/spec.md)
+
 <!-- blueprint:commit 44b023a42780ad6ffff1d07d4cd11397e4162880 -->
 ### ✨ feat(git, release): Stabiliser le changelog et la préparation des releases
 
