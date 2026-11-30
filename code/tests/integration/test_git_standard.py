@@ -398,7 +398,7 @@ def test_version_summary_limit_and_multiple_version_ranges(generated, invoke):
 
 
 def audit_fixture(project, review_id, sha, *, findings=(), verdict="approved", independent=True,
-                  supersedes=(), resolves=(), target="1.1.0", current="1.0.0"):
+                  supersedes=(), resolves=(), target="1.1.0", current="1.0.0", scope="release"):
     path = project / "docs/reviews" / f"{review_id.lower()}.md"
     path.parent.mkdir(exist_ok=True)
     metadata = {
@@ -407,7 +407,7 @@ def audit_fixture(project, review_id, sha, *, findings=(), verdict="approved", i
         "created_on": "2026-11-29", "evidence": ["Synthetic evidence only"],
         "relations": [{"type": "relates_to", "target": prior} for prior in supersedes],
         "extensions": {"audit": {
-            "date": "2026-11-29", "scope": "release", "commit": sha, "current_version": current,
+            "date": "2026-11-29", "scope": scope, "commit": sha, "current_version": current,
             "target_version": target, "reviewer": "Fixture", "independent": independent,
             "method": "Synthetic fixture", "requirements": ["Fixture requirement"], "tools": ["Git"],
             "checks": ["Fixture check"], "tests_executed": [], "tests_simulated": ["Synthetic evidence"],
@@ -488,13 +488,27 @@ def test_release_rejects_invalid_uncommitted_and_non_independent_evidence(genera
     assert not run("audit", "validate", "--version", "1.1.0", code=1)["ok"]
 
 
+def test_scoped_audit_blockers_are_not_overridden_by_global_approval(generated, invoke):
+    run = run_for(invoke, generated)
+    configure(generated, version={"format": "text", "path": "VERSION"})
+    atomic_write(generated / "VERSION", "1.0.0\n")
+    candidate = commit(generated, "✨ feat(core): initial product")
+    audit_fixture(generated, "REV-001", candidate, findings=("P1",), verdict="blocked", scope="architecture")
+    audit_fixture(generated, "REV-002", candidate, scope="global")
+    commit(generated, "📝 docs(audit): record test evidence")
+    report = run("audit", "status", "--version", "1.1.0")
+    assert "REV-001#I1" in report["blocking"] and not report["approved"]
+
+
 def test_copier_contributes_git_settings_and_jsonc_merge(generated, invoke):
     run = run_for(invoke, generated)
     settings = generated / ".vscode/settings.json"
     tasks = generated / ".vscode/tasks.json"
     policy = generated / "config/git.yml"
     assert policy.exists() and (generated / ".github/workflows/git-standard.yml").exists()
-    assert json.loads(settings.read_text())[vscode_git.COPILOT] == [{"file": ".blueprint/instructions/git/commit.md"}]
+    instructions = json.loads(settings.read_text(encoding="utf-8"))[vscode_git.COPILOT]
+    assert instructions[0] == {"file": ".blueprint/instructions/git/commit.md"}
+    assert any("approved release commit" in item.get("text", "") for item in instructions)
     assert vscode_git.LABELS <= {item["label"] for item in json.loads(tasks.read_text())["tasks"]}
     raw = '{\n  // team setting\n  "editor.tabSize": 7,\n  "' + vscode_git.COPILOT + '": [{"text":"Team instruction"},],\n}\n'
     atomic_write(settings, raw)
@@ -502,7 +516,7 @@ def test_copier_contributes_git_settings_and_jsonc_merge(generated, invoke):
     assert run("vscode", "git", "--plan")["files"] == [".vscode/settings.json", ".vscode/tasks.json"]
     assert settings.read_text() == raw
     assert run("vscode", "git")["ok"]
-    contents = settings.read_text()
+    contents = settings.read_text(encoding="utf-8")
     assert "// team setting" in contents
     parsed = json.loads(vscode_git.mask(vscode_git.mask(contents), trailing=True))
     assert parsed["editor.tabSize"] == 7

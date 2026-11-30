@@ -91,9 +91,11 @@ def test_self_update_from_own_git_commit_preserves_all_project_code(self_host, t
     before = {name: file.read_bytes() for name, file in files(self_host / "code").items()}
 
     # Keep the shared files already customized by the self-hosted checkout.
-    result = invoke(*update, "--plan")
-    customized = (".agents/README.md", ".vscode/tasks.json", "AGENTS.md")
-    assert not result["conflicts"]
+    shared = (".vscode/settings.json", ".vscode/tasks.json")
+    result = invoke(*update, "--plan", code=1)
+    assert {item["path"] for item in result["conflicts"]} == set(shared)
+    update = (*update, "--preserve", shared[0], "--preserve", shared[1])
+    customized = (".agents/README.md", "AGENTS.md", *shared)
     root_configuration = {name: (self_host / name).read_bytes() if (self_host / name).exists() else None
                           for name in customized}
     plan = invoke(*update, "--plan")

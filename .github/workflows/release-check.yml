@@ -49,6 +49,8 @@ jobs:
             echo "::error::Configure DEVBLUEPRINT_REQUIREMENT with a trusted pinned DevBlueprint package or wheel URL."
             exit 1
           fi
+      - name: Verify module versions and the active lockfile
+        run: blueprint module compatibility --json
       - name: Check release readiness
         env:
           TARGET: ${{ inputs.version }}

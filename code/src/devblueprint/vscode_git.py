@@ -14,6 +14,7 @@ LABELS = {
     "DevBlueprint: Review Changelog", "DevBlueprint: Draft Changelog",
     "DevBlueprint: Generate Audit Prompt", "DevBlueprint: Audit Status",
     "DevBlueprint: Generate Release Prompt",
+    "DevBlueprint: Suggest Release Version", "DevBlueprint: Check Module Compatibility",
 }
 DOCUMENTATION_LABELS = {
     "DevBlueprint: Index Documentation", "DevBlueprint: Validate Documentation",

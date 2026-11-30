@@ -79,6 +79,22 @@ def test_real_copier_rendered_update_preserves_child(old_child, versioned_templa
     assert invoke(*args, "--plan")["actions"] == []
 
 
+def test_update_keeps_structured_changelog_and_its_source(old_child, versioned_template, invoke):
+    def run(*args, **kwargs):
+        return invoke("--project", old_child, *args, **kwargs)
+
+    git(old_child, "branch", "-M", "trunk")
+    run("changelog", "migrate", "--apply")
+    paths = ("config/releases.yml", "CHANGELOG.md", "config/git.yml", "private.txt")
+    before = {path: (old_child / path).read_bytes() for path in paths}
+    commit(old_child, "Adopt structured history")
+    args = ("update", "--template", versioned_template, "--ref", "v0.1.1")
+    assert run(*args, "--plan")["ok"]
+    assert run(*args)["ok"]
+    assert before == {path: (old_child / path).read_bytes() for path in paths}
+    assert run("validate", "--contracts-only")["ok"]
+
+
 def test_dirty_git_and_conflicts_leave_files_unchanged(old_child, versioned_template, invoke):
     args = ("--project", old_child, "update", "--template", versioned_template, "--ref", "v0.1.1")
     target = old_child / ".vscode/settings.json"

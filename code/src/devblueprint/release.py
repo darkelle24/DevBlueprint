@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import re
+from contextlib import nullcontext
 from pathlib import Path
 
-from . import audit, changelog
+from . import audit, changelog, modules, release_ledger, release_manager, versions
 from .core import Error, Project, atomic_write, bundled, json_text, linked, read_json, scoped
 from .git_standard import (
     SHA, Policy, boundary, changed, commit, empty_main, history, message_result, output, repo, require_full_history,
@@ -17,10 +18,12 @@ ACKNOWLEDGEMENTS = ("tests", "migrations", "notes", "approval", "roadmap")
 
 
 def release(project: Project, rules: Policy, acknowledgements: set[str], *, check: bool,
-            target: str | None = None) -> dict:
+            target: str | None = None, exact: bool = False, draft: dict | None = None) -> dict:
     root = repo(project)
-    report = changelog.scan(project, rules)
     sequence = [] if empty_main(root, rules) else history(root, rules)
+    head = sequence[-1] if sequence else None
+    read_at = head if exact else None
+    report = changelog.scan(project, rules, at=read_at)
     first = boundary(sequence, rules.data["changelog"]["start_after"])
     version = report["version"]
     if target is not None and not changelog.semver(target):
@@ -28,6 +31,11 @@ def release(project: Project, rules: Policy, acknowledgements: set[str], *, chec
     target = target or version
     preparing = bool(target and target != version)
     tag = rules.data["release"]["tag_prefix"] + target if target else None
+    ledger = release_ledger.load(project, read_at)
+    if draft is not None and ledger is not None:
+        ledger = ledger | {"target": target, "versions": ledger["versions"] | {target: draft}}
+    if ledger is not None and target:
+        release_ledger.target_version(target, release_ledger.settings(ledger))
     audits = audit.status(project, rules, sequence, target, committed_only=True)
     bump = report["last_version_change"]
     audited_before_bump = True
@@ -63,19 +71,27 @@ def release(project: Project, rules: Policy, acknowledgements: set[str], *, chec
         ))},
         {"check": "available-local-tag", "ok": bool(tag
             and not query(root, "check-ref-format", f"refs/tags/{tag}").returncode
-            and not output(root, "tag", "--list", tag).strip())},
+            and query(root, "show-ref", "--verify", "--quiet", f"refs/tags/{tag}").returncode == 1)},
     ]
+    if ledger is not None and target:
+        equivalents = [row["tag"] for row in release_manager.tags(project, rules, sequence)
+                       if versions.compare(versions.require(row["version"]), versions.require(target)) == 0]
+        statuses.append({"check": "unused-semver-precedence", "ok": not equivalents, "tags": equivalents})
     if rules.data["release"]["monotonic_versions"]:
         changes = [item["sha"] for item in report["missing"] + report["documented"] if item["version_changed"]
                    and item["previous_version"]
-                   and changelog.semver(item["version"]) <= changelog.semver(item["previous_version"])]
+                   and versions.compare(versions.require(item["version"]), versions.require(item["previous_version"])) <= 0]
         valid_target = not preparing or bool(version and changelog.semver(target) > changelog.semver(version))
         statuses.append({"check": "version-precedence", "ok": not changes and valid_target, "commits": changes})
     release_policy = rules.data["release"]
     if release_policy["roadmap"]:
         statuses.append({"check": "roadmap", "ok": project.path(release_policy["roadmap"]).is_file()
                          and "roadmap" in acknowledgements, "evidence": "human"})
-    if release_policy["openspec_changes"]:
+    plan = []
+    if ledger is not None and target:
+        plan, extra = structured_checks(project, rules, ledger, target, sequence, version, audits, preparing)
+        statuses.extend(extra)
+    elif release_policy["openspec_changes"]:
         directory = project.path(release_policy["openspec_changes"])
         pending = []
         if directory.is_dir():
@@ -93,7 +109,151 @@ def release(project: Project, rules: Policy, acknowledgements: set[str], *, chec
     return {"ok": ready if check else True, "ready": ready, "project": report["project"], "branch": report["branch"],
             "product_version": version, "target_version": target, "suggested_local_tag": tag, "checks": statuses,
             "schema_version": 1, "head": report["head"], "phase": "pre-version" if preparing else "pre-release",
-            "changelog": report["path"]}
+            "changelog": report["path"], "audit_plan": plan}
+
+
+def structured_checks(project, rules, ledger, target, sequence, declared, audits, preparing):
+    policy = release_ledger.settings(ledger)
+    candidate = ledger["versions"].get(target, {})
+    version = versions.require(target)
+    current = versions.parse(declared)
+    final = version.truncate()
+    previous = current if current and current.truncate() != final else versions.parse(candidate.get("previous"))
+    kind = versions.kind(final, previous)
+    head = sequence[-1] if sequence else None
+    tagged = release_manager.tags(project, rules, sequence)
+    prior = next((tag for tag in tagged if tag["version_matches"] and not tag["prerelease"]), None)
+    if prior and versions.require(prior["version"]) < final:
+        previous = versions.require(prior["version"])
+        kind = versions.kind(final, previous)
+    start = boundary(sequence, prior["commit"]) if prior else 0
+    commits = [commit(project.root, sha) for sha in sequence[start:]]
+    touched = sorted(set().union(*(changed(project.root, item) for item in commits)))
+    messages = [message_result(rules, item.message, merge=len(item.parents) > 1, email=item.email)
+                for item in commits]
+    rows = [row for row in release_manager.entry_rows(ledger, release_ledger.positions(sequence))
+            if row["sha"] in sequence[start:]]
+    changes = release_manager.targeted_changes(ledger, target)
+    breaking = (any(row.get("compatibility") == "breaking" for row in [candidate, *rows, *changes])
+                or any(item["breaking"] for item in messages))
+    feature = (any(item.get("change_type") == "feat" for item in changes)
+               or bool(prior and any(item["type"] == "feat" for item in [*messages, *rows])))
+    minimum = release_manager.minimum_kind(previous or current, policy, breaking=breaking, feature=feature)
+    levels = ("PATCH", "MINOR", "MAJOR")
+    plan = release_manager.audit_plan(policy, kind, touched, breaking=breaking)
+    statuses = [
+        {"check": "release-summary", "ok": bool(candidate.get("summary"))},
+        {"check": "release-record", "ok": candidate.get("status") in {"planned", "in-development"}},
+        {"check": "release-target", "ok": ledger.get("target") in {None, target}},
+        {"check": "release-type-compatibility", "ok": levels.index(kind) >= levels.index(minimum),
+         "actual": kind, "minimum": minimum},
+        {"check": "compatibility", "ok": candidate.get("compatibility") in {"compatible", "breaking"}
+         and (not breaking or kind != "PATCH" and bool(candidate.get("migrations")))},
+    ]
+    if "global" in plan:
+        statuses.append({"check": "global-audit", "ok": any(
+            report["independent"] and report["verdict"] == "approved" and report["scope"] == "global"
+            and report["target_version"] == target and report["state"] in {"exact", "evidence-only", "version-only"}
+            for report in audits["reports"]
+        )})
+    if "architecture" in plan:
+        statuses.append({"check": "architecture-audit", "ok": any(
+            report["independent"] and report["verdict"] == "approved" and report["scope"] == "architecture"
+            and report["target_version"] == target and report["state"] in {"exact", "evidence-only", "version-only"}
+            for report in audits["reports"]
+        )})
+    if "roadmap" in plan and not rules.data["release"]["roadmap"]:
+        statuses.append({"check": "roadmap", "ok": False})
+    if "roadmap" in plan:
+        statuses.append({"check": "release-milestone", "ok": bool(candidate.get("milestone"))})
+    try:
+        catalog = modules.discover(project)
+        lock = modules.lock_check(project, catalog)
+        mismatch = [name for name, value in candidate.get("modules", {}).items()
+                    if catalog.get(name, {}).get("module_version") != value]
+        statuses.append({"check": "module-compatibility", "ok": not mismatch, "mismatched": mismatch})
+        active = "openspec" in lock["modules"]
+        independent_review_available = "elephant-goldfish" in lock["modules"]
+    except Error as exc:
+        statuses.append({"check": "module-compatibility", "ok": False, "error": str(exc)})
+        active = independent_review_available = False
+    if "global" in plan:
+        statuses.append({"check": "elephant-goldfish", "ok": True,
+                         "state": "operator-evidence-required" if independent_review_available else "unavailable"})
+    # Task completion is derived from the candidate, not edited by release commands.
+    statuses.append(release_manager.openspec_states(project, rules, ledger, target, at=head, active=active))
+    if not preparing:
+        index = release_ledger.positions(sequence)
+        previous_releases = [index[item["through"]] for _, item in release_ledger.released(ledger, index)]
+        boundary_index = index.get(candidate.get("through"), -1)
+        statuses.append({"check": "release-candidate",
+                         "ok": boundary_index > max(previous_releases, default=-1),
+                         "through": candidate.get("through")})
+    return plan, statuses
+
+
+def verify(project: Project, rules: Policy, value: str) -> dict:
+    versions.require(value)
+    sequence = release_manager.sequence(project, rules)
+    report = next((item for item in release_manager.tags(project, rules, sequence)
+                   if item["version"] == value), None)
+    data = release_ledger.load(project)
+    issues = release_manager.metadata_issues(project, rules, data, sequence) if data else []
+    return {"ok": bool(report and report["version_matches"] and not issues), "version": value,
+            "tag": report, "issues": issues}
+
+
+def candidate_input_issues(project: Project, rules: Policy, head: str) -> list[str]:
+    root = project.root
+    index = output(root, "ls-files", "-v", "-z").rstrip("\0").split("\0")
+    hidden_changes = {item[2:] for item in index if item and (item[0] == "S" or item[0].islower())}
+    paths = {
+        "project.yml", "blueprint.lock.yml", ".blueprint/VERSION", ".blueprint/base.json",
+        ".blueprint/git/defaults.yml", ".blueprint/git/gitmojis.json",
+        f"{project.logical('configuration')}/git.yml", release_ledger.source_path(project),
+        rules.data["changelog"]["path"], *(spec["path"] for spec in version_sources(rules.data)),
+    }
+    if roadmap := rules.data["release"]["roadmap"]:
+        paths.add(roadmap)
+    catalog_path = project.path(modules.MODULE_BASE)
+    if catalog_path.is_dir():
+        for folder in catalog_path.iterdir():
+            if folder.is_dir() and not folder.name.startswith("."):
+                paths.add(f"{modules.MODULE_BASE}/{folder.name}/module.yml")
+    changed_inputs = set()
+    for path in paths:
+        source = project.path(path)
+        contents = source.read_bytes().replace(b"\r\n", b"\n") if source.is_file() else None
+        snapshot = changelog.snapshot_bytes(root, head, path)
+        if snapshot is not None:
+            snapshot = snapshot.replace(b"\r\n", b"\n")
+        if contents != snapshot:
+            changed_inputs.add(path)
+    return sorted(hidden_changes | changed_inputs)
+
+
+def finalize(project: Project, rules: Policy, acknowledgements: set[str], version: str, *, create_tag: bool) -> dict:
+    with project.project_lock() if create_tag else nullcontext():
+        result = release(project, rules, acknowledgements, check=True, target=version, exact=True)
+        result["tag_created"] = False
+        input_issues = candidate_input_issues(project, rules, result["head"]) if result["head"] else []
+        result["checks"].append({"check": "exact-candidate-inputs", "ok": not input_issues, "paths": input_issues})
+        if input_issues:
+            result["ok"] = result["ready"] = False
+        if result["phase"] != "pre-release":
+            result["ok"] = result["ready"] = False
+            result["checks"].append({"check": "candidate-version-finalized", "ok": False})
+        if not create_tag or not result["ready"]:
+            return result
+        root = project.root
+        if (revision(root, "HEAD") != result["head"]
+                or output(root, "status", "--porcelain", "--untracked-files=all")
+                or candidate_input_issues(project, rules, result["head"])):
+            raise Error("The candidate changed during finalization. Check the current candidate again.")
+        command = query(root, "tag", "--", result["suggested_local_tag"], result["head"])
+        if command.returncode:
+            raise Error("Git could not create the new local tag. Verify that it does not already exist.")
+        return result | {"tag_created": True}
 
 
 def prompt(project: Project, rules: Policy, target: str, agent: str) -> str:
@@ -117,6 +277,12 @@ def event_sha(value: object, *, allow_null: bool = False) -> str | None:
             return None
         raise Error("GitHub event has an empty Git object ID")
     return value
+
+
+def acceptable_coverage(report: dict, rules: Policy) -> bool:
+    if any(report["structured"] or issue["code"] == "maintenance-altered-history" for issue in report["issues"]):
+        return False
+    return report["ok"] or not rules.data["changelog"]["blocking_push"]
 
 
 def analyze_event(project: Project, rules: Policy, event: dict, *, event_name: str | None = None,
@@ -144,9 +310,8 @@ def analyze_event(project: Project, rules: Policy, event: dict, *, event_name: s
             return {"ok": True, "status": "skipped", "event": "workflow_dispatch"}, ""
         report = changelog.scan(project, rules, at=revision(root, "HEAD"))
         messages = validate_items(root, rules, report["integrated"])
-        protected = not any(issue["code"] == "maintenance-altered-history" for issue in report["issues"])
         return {
-            "ok": messages["ok"] and protected and (report["ok"] or not rules.data["changelog"]["blocking_push"]),
+            "ok": messages["ok"] and acceptable_coverage(report, rules),
             "status": "complete" if report["ok"] else "changelog-incomplete", "event": "workflow_dispatch",
             "commits": messages, "coverage": report,
         }, changelog.prompt(project, rules, report)
@@ -160,8 +325,7 @@ def analyze_event(project: Project, rules: Policy, event: dict, *, event_name: s
     sequence = history(root, rules, at=head)
     start = max(boundary(sequence, before), boundary(sequence, rules.data["changelog"]["start_after"]))
     messages = validate_items(root, rules, sequence[start:])
-    protected = not any(issue["code"] == "maintenance-altered-history" for issue in report["issues"])
-    ok = messages["ok"] and protected and (report["ok"] or not rules.data["changelog"]["blocking_push"])
+    ok = messages["ok"] and acceptable_coverage(report, rules)
     return {"ok": ok, "status": "complete" if report["ok"] else "changelog-incomplete", "event": "push",
             "commits": messages, "coverage": report, "before": before, "after": head}, changelog.prompt(project, rules, report)
 

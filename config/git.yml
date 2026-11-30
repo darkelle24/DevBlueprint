@@ -1,6 +1,7 @@
 schema_version: 1
 changelog:
   entry_format: detailed
+  blocking_push: true
 multiple_scopes: true
 version:
   format: toml

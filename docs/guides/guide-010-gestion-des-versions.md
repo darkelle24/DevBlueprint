@@ -1,0 +1,176 @@
+---
+schema_version: 1
+id: GUIDE-010
+type: guide
+title: Gestion des versions, du changelog et des releases
+status: implemented
+summary: Politique SemVer, preuves de publication et adoption du changelog structuré.
+tags: [git, changelog, release]
+relations:
+  - {type: relates_to, target: DEC-003}
+  - {type: relates_to, target: ARC-001}
+  - {type: relates_to, target: DES-001}
+  - {type: relates_to, target: GUIDE-002}
+  - {type: relates_to, target: GUIDE-004}
+  - {type: relates_to, target: REF-002}
+---
+
+# Gestion des versions, du changelog et des releases
+
+## Version produit et contrats publics
+
+`pyproject.toml` déclare la version produit DevBlueprint. Chaque enfant
+choisit une source primaire via `config/git.yml`. Les éventuelles sources
+secondaires sont vérifiées par la CLI. Le socle installé possède sa propre
+version dans `.blueprint/VERSION`. Le manifeste, les réponses Copier et le
+verrou appartiennent au parcours de mise à jour du socle.
+
+| Type | Usage |
+| --- | --- |
+| 🛠️ PATCH | Correction et stabilisation compatibles |
+| 🧩 MINOR | Contrat compatible ou nouvelle fonctionnalité |
+| 🧱 MAJOR | Première version stable puis changements incompatibles |
+| 🧪 ALPHA, 🔬 BETA, 🎯 RC | Préversions numérotées, liées à leur version finale |
+| 🚧 UNRELEASED, 📦 SERIES, 🔖 RELEASE | Travail en cours, famille et commit de release |
+
+Le classement suit SemVer 2.0.0. `0.1.10` suit `0.1.9`.
+Une rupture durant `0.x` peut relever d'un MINOR, avec des preuves de
+compatibilité et un parcours de migration explicite. Une RC requiert les
+contrôles du type final. Le catalogue de versions privilégie les versions
+stables, et `--prereleases` inclut les autres canaux. Pour Copier, indiquer
+explicitement la référence de préversion lors d'une mise à jour.
+
+Les contrats publics incluent les commandes et formats de sortie de la CLI,
+le SDK, les fichiers et schémas distribués, le manifeste de propriété, le
+verrou, les points d'intégration Codex et Hermes, les opérations des modules
+et les garanties de préservation du parcours Copier. Une modification d'un
+de ces contrats doit préciser son impact et les migrations nécessaires.
+Voir aussi [les contrats](../reference/contracts.md).
+
+## Source structurée et rattrapage
+
+`config/releases.yml` suit le dossier de configuration déclaré par le
+projet. Cette source YAML génère `CHANGELOG.md` et les requêtes JSON.
+La politique par défaut est dans
+[`release-defaults.yml`](../../code/template/.blueprint/git/release-defaults.yml).
+Ses clés `emoji`, `channels`, `breaking_pre_1`, `categories` et `audit`
+sont surchargeables sous `policy` dans le fichier projet.
+
+| Clé | Usage |
+| --- | --- |
+| `target`, `series` | Cible courante et descriptions des familles |
+| `entries` | Blocs Markdown éditoriaux indexés par SHA d'intégration, avec modules, compatibilité, migrations, tâches et références |
+| `versions` | État, jalon, résumé en cinq lignes maximum, borne Git, précédente, modules, audits, compatibilité, migrations et OpenSpec |
+| `changes` | Identifiant OpenSpec, historique ordonné des cibles, version livrée, jalon, priorité, dépendances et références |
+| `legacy_archive`, `aliases` | Notes éditoriales initiales et correspondances entre anciennes formes abrégées et SemVer |
+
+Les statuts possibles d'une version sont `planned`, `in-development`,
+`deferred`, `abandoned`, `historical` et `published`. Un état `published`
+exige le tag existant, son SHA, la date attestée, une borne `through` sur le
+premier parent et un résumé. Les sections historiques 0.1.0 et 0.1.1
+sont des archives éditoriales. Leurs dates et tags sont inconnus.
+Les titres et modifications conservent la convention Gitmoji du projet.
+Chaque entrée associe le SHA du premier parent aux changements détaillés.
+Un merge peut renseigner les SHA de branche intégrés dans `commits`.
+Le validateur refuse les doublons et les SHA étrangers à ce merge.
+
+~~~shell
+blueprint changelog migrate --json
+blueprint changelog migrate --apply
+blueprint changelog missing --json
+blueprint changelog draft --limit 10 --agent codex
+blueprint changelog generate --apply
+blueprint changelog validate --json
+blueprint changelog query --version unreleased --type fix --limit 10 --json
+blueprint changelog query --series 0.1.x --json
+blueprint changelog index --json
+~~~
+
+Sans `--apply`, migration et génération affichent un aperçu. La
+migration vérifie les marqueurs et l'historique avant toute écriture.
+L'adoption est volontaire pour les enfants existants. Copier conserve
+leurs sources, versions, configurations et changelogs projet. Le journal
+étant généré, corriger la source en cas de dérive. Si un commit est
+manquant, terminer sa couverture dans un commit `docs(changelog)`
+qui touche uniquement le journal, ses données ou les deux. Les changements de
+l'outil lui-même restent soumis à la couverture.
+
+## Modules, OpenSpec et préparation
+
+`blueprint module versions --json` affiche séparément la version du module,
+la version de l'outil tiers et l'entrée verrouillée. `blueprint module
+compatibility` vérifie le catalogue et les verrous actifs. Un module peut
+déclarer `compatibility.blueprint`, `compatibility.dependencies` et
+`compatibility.incompatible`. Les expressions suivent le format
+[`SimpleSpec`](https://python-semanticversion.readthedocs.io/en/latest/reference.html#semantic_version.SimpleSpec).
+`maturity`, `history`, `migrations` et `contracts` complètent le manifeste.
+Toute modification d'outil ou de verrou se traite par une mise à jour
+explicite.
+
+Pour OpenSpec, les mêmes identifiants sont référencés dans le registre
+DevBlueprint, les tâches et les notes. La dernière cible de `targets`
+est la cible courante. Ajouter une cible à la liste pour tracer un report.
+L'état calculé vient du dossier actif ou d'une archive OpenSpec unique et
+des tâches réellement cochées. `released_in` est réservé à un enregistrement
+publié. La validation de structure OpenSpec 2.2.0 reste assurée par
+`blueprint validate` lorsque le module est actif. La désactivation du module
+rend ce contrôle inapplicable lorsque la release ne dépend d'aucun changement.
+
+~~~shell
+blueprint release versions --json
+blueprint release compare 0.1.9 0.1.10
+blueprint release suggest --json
+blueprint release prepare --version <version> --dry-run --json
+blueprint release notes <version> --consolidated
+blueprint release check --version <version> --json
+blueprint release verify --version <version> --json
+~~~
+
+Le mode de préparation par défaut est en lecture seule. Ajouter
+`--apply` pour écrire un brouillon local, avec `--summary` répétable,
+`--milestone` et `--compatibility` si leurs valeurs sont établies.
+La préparation conserve le numéro déclaré et les références Git.
+
+La suggestion combine les entrées qualifiées, les commits, les changements
+OpenSpec, la compatibilité déclarée, les chemins et les modules. Les champs
+sémantiques restent à confirmer. Un PATCH exige un audit ciblé. Un MINOR
+ajoute un audit global, les modules, Copier et la roadmap. Un MAJOR ajoute
+un audit d'architecture. Une rupture ou des chemins à risque élèvent le
+niveau. Les tests, migrations, notes et approbations sont attestés par
+l'opérateur et les rapports REV disponibles. La CI n'exécute aucune
+publication. La Skill de release distribuée décrit la procédure pour
+Codex et Hermes. Le workflow `release-check` génère un rapport JSON en
+lecture seule.
+
+Pour un nouveau projet enfant, activer le journal structuré au moment
+souhaité avec `changelog migrate`. Exécuter ensuite
+`blueprint validate` et `blueprint changelog validate`. Pour un enfant
+existant, simuler d'abord la mise à jour Copier et la conversion du journal.
+Les grandes archives sont consultables par les requêtes ciblées.
+
+<!-- blueprint:tags:start -->
+<!-- blueprint:generated sha256=c7cc08b12ff6b2adb32ec784e2d76b9a79846f80157921db96ee57357fb10e40 -->
+
+## Tags
+
+- [Git](../tags/git.md)
+- [Changelog](../tags/changelog.md)
+- [Release](../tags/release.md)
+
+<!-- blueprint:tags:end -->
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=07425e4f85c0fe147f21c2e0121d2c83e51cee6fb1d0200641c7075158538eb7 -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Associé à | [DEC-003 — Standard Git Gitmoji et changelog de premier parent](../decisions/git-standard.md) |
+| Associé à | [ARC-001 — Architecture de DevBlueprint V0.1](../architecture/architecture.md) |
+| Associé à | [DES-001 — Roadmap globale de DevBlueprint](../design/roadmap.md) |
+| Associé à | [GUIDE-002 — Bootstrap et auto-mise à jour de DevBlueprint](bootstrap.md) |
+| Associé à | [GUIDE-004 — Commits Gitmoji, changelog, audits et releases](git-standard.md) |
+| Associé à | [REF-002 — État et clôture de la V0.1](../reference/ref-002-cloture-de-la-v0-1.md) |
+
+<!-- blueprint:relations:end -->

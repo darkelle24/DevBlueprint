@@ -75,6 +75,14 @@ et socle installé à `0.1.2`. La clôture reste ouverte.
   les résultats humainement avant d’engager `v0-2`. Voir REF-002, DEC-002 à
   DEC-005 et REV-002 à REV-005.
 
+### 📦 Série 0.1.x
+
+La gestion SemVer, le changelog structuré et les contrôles de préparation
+font partie du travail de clôture de `v0-1`. Le suivi technique se trouve
+dans [OpenSpec](../../openspec/changes/release-management/tasks.md).
+Le registre rattache le travail à la cible locale 0.1.2 en développement.
+GUIDE-010 décrit les preuves requises et les commandes de préparation.
+
 ## V0.2 — Écosystème de modules
 
 **Jalon `v0-2` · Priorité importante · Proposé.** Élargir le catalogue en

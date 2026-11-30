@@ -11,6 +11,7 @@ from posixpath import dirname, join, normpath
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 
+from .versions import parse as semver
 from .core import Error, Project, bundled, portable
 from .documentation import parse_markdown_metadata
 from .git_standard import (
@@ -19,26 +20,11 @@ from .git_standard import (
 )
 
 
-VERSION = re.compile(
-    r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
-    r"(?:-([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))?(?:\+[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?\Z"
-)
 MARKER = re.compile(r"^<!-- blueprint:commit(?: |=)([a-f0-9]+) -->$")
 END = "<!-- blueprint:end -->"
 QUALIFIED = re.compile(QUALIFIER)
 LINK = re.compile(r"!?\[([^\]\n]+)\]\((?:<([^<>\n]+)>|([^()\s]+))\)")
 REFERENCE_SECTION = "Références et traçabilité"
-
-
-def semver(value: object) -> tuple | None:
-    if not isinstance(value, str) or not (parsed := VERSION.fullmatch(value)):
-        return None
-    a, b, c, suffix = parsed.groups()
-    tokens = suffix.split(".") if suffix else []
-    if any(token.isascii() and token.isdigit() and len(token) > 1 and token[0] == "0" for token in tokens):
-        return None
-    order = [(0, int(token)) if token.isascii() and token.isdigit() else (1, token) for token in tokens]
-    return int(a), int(b), int(c), not suffix, order
 
 
 def snapshot_bytes(root, sha: str, path: str) -> bytes | None:
@@ -106,8 +92,8 @@ def commit_link(root, sha: str) -> str | None:
 
 
 def preserves_log(before: str, after: str, *, allow_correction: bool = False) -> bool:
-    old_entries, _ = entries(before.lstrip("\ufeff"))
-    new_entries, new_issues = entries(after.lstrip("\ufeff"))
+    old_entries, _ = entries(before.lstrip("\ufeff"), preserve_fences=True)
+    new_entries, new_issues = entries(after.lstrip("\ufeff"), preserve_fences=True)
     def archive(text):
         before_end, marker, tail = text.partition(END)
         if not marker and re.search(r"(?m)^\s*(?:## |[-*+] )", before_end):
@@ -130,22 +116,39 @@ def details(project: Project, rules: Policy, item: Commit, *, read_version=None)
     current, state = lookup(item.sha)
     result = message_result(rules, item.message, merge=len(item.parents) > 1, email=item.email)
     is_version_change = bool(item.parents and state == "known" and previous_state != "unknown" and current != previous)
+    from . import release_ledger as ledger
+
+    path = rules.data["changelog"]["path"]
+    touched = changed(source, item)
+    ledger_path = ledger.source_path(project)
+    structured_only = touched in ({ledger_path}, {path, ledger_path})
     maintenance_candidate = (
         rules.data["changelog"]["maintenance_exemption"]
         and ((len(item.parents) > 1 and result["type"] == "merge")
              or (result["type"], result["scope"]) == ("docs", "changelog"))
         and result["ok"] and not result["breaking"]
-        and changed(source, item) == {portable(rules.data["changelog"]["path"])}
+        and (touched == {path} or structured_only)
     )
+    guarded = maintenance_candidate or ledger_path in touched
     protected = True
-    if maintenance_candidate and item.parents:
-        path = rules.data["changelog"]["path"]
-        before = snapshot(source, item.parents[0], path) or ""
-        after = snapshot(source, item.sha, path) or ""
-        allow_correction = any(
+    if guarded and item.parents:
+        previous_data = ledger.load(project, item.parents[0])
+        current_data = ledger.load(project, item.sha)
+        index = ledger.positions(history(source, rules, at=item.sha)) if previous_data or current_data else {}
+        before = ledger.projection(previous_data, index) if previous_data else snapshot(source, item.parents[0], path) or ""
+        allow_correction = maintenance_candidate and any(
             re.match(r"Changelog-Correction: [ \t]*\S", line) for line in message_trailers(item.message)
         )
-        protected = preserves_log(before, after, allow_correction=allow_correction)
+        if current_data:
+            protected = ledger.preserves_adoption(before, current_data, index, allow_correction=allow_correction)
+            if previous_data:
+                protected = protected and ledger.preserves_published(previous_data, current_data,
+                                                                   allow_correction=allow_correction)
+        elif not previous_data and ledger_path not in touched:
+            after = snapshot(source, item.sha, path) or ""
+            protected = preserves_log(before, after, allow_correction=allow_correction)
+        else:
+            protected = False
     return {
         "sha": item.sha, "parents": list(item.parents), "merge": len(item.parents) > 1, "date": item.date,
         "type": result["type"] if result["type"] in rules.data["types"] else None,
@@ -155,7 +158,7 @@ def details(project: Project, rules: Policy, item: Commit, *, read_version=None)
         or previous_state == "unknown",
         "commit_link": commit_link(source, item.sha),
         "maintenance": maintenance_candidate and protected,
-        "maintenance_altered_history": maintenance_candidate and not protected,
+        "maintenance_altered_history": guarded and not protected,
         "commands": [
             f"git show --no-patch --format=fuller {item.sha}",
             f"git diff --name-status --find-renames {item.parents[0]} {item.sha}" if item.parents
@@ -167,7 +170,7 @@ def details(project: Project, rules: Policy, item: Commit, *, read_version=None)
     }
 
 
-def entries(text: str) -> tuple[dict[str, list[str]], list[dict]]:
+def entries(text: str, *, preserve_fences: bool = False) -> tuple[dict[str, list[str]], list[dict]]:
     blocks: dict[str, list[str]] = {}
     issues = []
     current = None
@@ -180,8 +183,12 @@ def entries(text: str) -> tuple[dict[str, list[str]], list[dict]]:
                 fence = token
             elif token.startswith(fence) and not suffix.strip():
                 fence = None
+            if current is not None and preserve_fences:
+                current.append(line)
             continue
         if fence is not None:
+            if current is not None and preserve_fences:
+                current.append(line)
             continue
         if line == END:
             if closed:
@@ -219,21 +226,28 @@ def section_present(lines: list[str], names: tuple[str, ...]) -> bool:
     return False
 
 
-def editorial_qualifications(text: str, rules: Policy, *, multiple: bool, breaking: bool = False) -> list[str]:
-    emojis = []
+def qualified_changes(text: str, *, multiple: bool = True) -> tuple[list[tuple], str]:
+    items = []
     while match := QUALIFIED.match(text):
-        emoji, kind, scope, bang = match.groups()
+        items.append(match.groups())
+        text = text[match.end():]
+        if text.startswith(": ") and text[2:].strip():
+            return items, text[2:]
+        if not multiple or not text.startswith(", "):
+            break
+        text = text[2:]
+    return [], ""
+
+
+def editorial_qualifications(text: str, rules: Policy, *, multiple: bool, breaking: bool = False) -> list[str]:
+    items, _ = qualified_changes(text, multiple=multiple)
+    emojis = []
+    for emoji, kind, scope, bang in items:
         _, issues = qualification(rules, emoji, kind, scope, bool(bang or breaking), editorial=True)
         if issues:
             return []
         emojis.append(normalize_emoji(emoji))
-        text = text[match.end():]
-        if text.startswith(": ") and text[2:].strip():
-            return emojis
-        if not multiple or not text.startswith(", "):
-            break
-        text = text[2:]
-    return []
+    return emojis
 
 
 def detailed_failures(lines: list[str], heading: str, item: dict, rules: Policy) -> list[str]:
@@ -438,8 +452,23 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
     path = portable(options["path"])
     local = project.path(path)
     content = (snapshot(root, at, path) or "") if at else local.read_text(encoding="utf-8-sig") if local.is_file() else ""
+    from . import release_ledger as ledger, release_manager
+
+    data = ledger.load(project, at)
+    rendered = content
+    if data is not None:
+        index = ledger.positions(sequence)
+        rendered = ledger.render(data, index)
+        previous = content
+        content = ledger.projection(data, index)
+        metadata = release_manager.metadata_issues(project, rules, data, sequence, at=at)
+        if previous != rendered:
+            metadata.append({"code": "generated-changelog-drift", "path": path})
+    else:
+        metadata = []
     existing, issues = entries(content.lstrip("\ufeff"))
-    valid_reference = reference_checker(project, path, content, at)
+    issues.extend(metadata)
+    valid_reference = reference_checker(project, path, rendered, at)
     read_version = lru_cache(maxsize=None)(lambda sha: version(root, rules, sha))
 
     def resolve_prefix(prefix, sha):
@@ -475,8 +504,17 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
             transitions.append(item)
         if item["version_uncertain"]:
             warnings.append({"code": "product-version-uncertain", "sha": sha})
-        if item["maintenance_altered_history"] and not preserves_log(snapshot(root, item["parents"][0], path) or "", content):
-            issues.append({"code": "maintenance-altered-history", "sha": sha})
+        if item["maintenance_altered_history"]:
+            prior = ledger.load(project, item["parents"][0])
+            previous = ledger.projection(prior, index) if prior is not None else snapshot(root, item["parents"][0], path) or ""
+            if data is not None:
+                restored = ledger.preserves_adoption(previous, data, index)
+                if prior is not None:
+                    restored = restored and ledger.preserves_published(prior, data)
+            else:
+                restored = prior is None and preserves_log(previous, content)
+            if not restored:
+                issues.append({"code": "maintenance-altered-history", "sha": sha})
         if sha in existing:
             documented.append(item)
             failures = validate_entry(existing[sha], item, rules, resolve_prefix=resolve_prefix)
@@ -490,7 +528,7 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
     return {
         "ok": not missing and not issues, "project": project.data["project"]["id"], "branch": rules.data["main_branch"],
         "path": path, "version": current, "version_state": state, "start_after": options["start_after"],
-        "schema_version": 1, "head": sequence[-1] if sequence else None,
+        "schema_version": 1, "head": sequence[-1] if sequence else None, "structured": data is not None,
         "considered": len(sequence) - first, "integrated": sequence[window_start:], "missing": missing,
         "documented": documented, "exempt": exempt, "issues": issues, "warnings": warnings,
         "last_version_change": transitions[-1]["sha"] if transitions else version_base,

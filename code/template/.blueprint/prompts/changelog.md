@@ -1,6 +1,8 @@
 # Rattrapage du changelog
 
-Lis les instructions Git du projet. Travaille uniquement dans le changelog.
+Lis les instructions Git du projet. Si le registre de releases du projet
+existe, complète les entrées de sa source YAML par SHA, puis lance
+blueprint changelog generate --apply. Sinon, complète le changelog Markdown du projet.
 Pour chaque SHA manquant, ouvre le message, les noms et statuts des fichiers,
 puis le diff réel. Pour un merge, compare avec le premier parent.
 Examine les sources, configurations, dépendances, tests, documents, renommages,

@@ -2,7 +2,7 @@
 
 from pathlib import PurePosixPath
 
-from . import changelog, documentation
+from . import changelog, documentation, release_ledger
 from .core import Error, Project, bundled, check, emit_report
 from .git_standard import SHA, Policy, changed, commit, output, version_sources
 
@@ -90,9 +90,20 @@ def candidate_state(project: Project, rules: Policy, sequence: list[str], report
     for sha in sequence[sequence.index(report["commit"]) + 1:]:
         item = commit(root, sha)
         paths = changed(root, item)
-        if paths == {rules.data["changelog"]["path"]}:
+        changelog_path = rules.data["changelog"]["path"]
+        ledger_path = release_ledger.source_path(project)
+        if paths and paths <= {changelog_path, ledger_path}:
             if not changelog.details(project, rules, item)["maintenance"]:
                 return "stale"
+            if ledger_path in paths:
+                prior = release_ledger.load(project, item.parents[0])
+                current = release_ledger.load(project, sha)
+                if not prior or not current or (
+                    {k: v for k, v in prior.items() if k != "entries"}
+                    != {k: v for k, v in current.items() if k != "entries"}
+                    or any(current["entries"].get(key) != row for key, row in prior["entries"].items())
+                ):
+                    return "stale"
             continue
         if paths and paths <= approved_paths:
             added = output(root, "diff-tree", "-r", "--name-only", "--no-renames", "--diff-filter=A",
@@ -190,8 +201,7 @@ def status(project: Project, rules: Policy, sequence: list[str], target: str | N
         if report["verdict"] == "approved" and report["id"] not in invalid and report["independent"]:
             inherited = set().union(*(verified_resolutions.get(prior, set()) for prior in report["supersedes"]))
             verified_resolutions[report["id"]] = inherited | set(report["resolves"])
-    relevant = [report for report in ordered if report["target_version"] == target
-                and report["scope"] in {"global", "release"} and report["independent"]]
+    relevant = [report for report in ordered if report["target_version"] == target and report["independent"]]
     eligible = [report for report in relevant if report["state"] in accepted_states and report["id"] not in invalid]
     resolved = set().union(*(verified_resolutions.get(report["id"], set()) for report in eligible))
     blocking = []
@@ -201,9 +211,9 @@ def status(project: Project, rules: Policy, sequence: list[str], target: str | N
         if report["commit"] in index:
             blocking.extend(f"{report['id']}#{finding['id']}" for finding in report["findings"]
                             if finding["severity"] in severity and f"{report['id']}#{finding['id']}" not in resolved)
-    latest = eligible[-1] if eligible else None
+    latest = next((report for report in reversed(eligible) if report["scope"] in {"global", "release"}), None)
     approving = bool(latest and latest["verdict"] == "approved" and not blocking and not issues)
-    latest = latest or (relevant[-1] if relevant else None)
+    latest = latest or next((report for report in reversed(relevant) if report["scope"] in {"global", "release"}), None)
     validation = emit_report(["audit-document", "audit-evidence", "counter-audit-chain"], issues)
     return validation | {"approved": approving, "head": sequence[-1] if sequence else None, "target": target,
         "available": len(found), "latest": latest["id"] if latest else None,

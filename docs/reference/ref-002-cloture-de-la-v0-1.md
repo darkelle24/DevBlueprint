@@ -66,6 +66,13 @@ Depuis ce point de départ, le chantier des fondations adaptatives a intégré
 les trois validateurs obligatoires et les contrats des Skills, workflows,
 profils et modèles. REV-006 consigne les preuves du candidat correspondant.
 
+## Gestion des versions
+
+Le changement OpenSpec release-management suit les contrôles SemVer,
+les preuves de release et la conversion du journal existant. L'association
+est rattachée au jalon v0-1. GUIDE-010 décrit les commandes et les données.
+L'audit indépendant de clôture et l'accord humain restent à obtenir.
+
 ## Capacités constatées au point de départ
 
 | Domaine | Implémentation et preuves | Écart de clôture |

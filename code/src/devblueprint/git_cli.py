@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import audit, changelog, git_standard as git, release
+from . import audit, changelog, git_standard as git, release, release_ledger, release_manager, versions
 from .core import Error, Project, portable
 
 
@@ -48,6 +48,18 @@ def register(commands, action):
         if name == "review-prompt":
             prompt.add_argument("--version")
         agent_option(prompt)
+    action(group, "missing", "report uncovered first-parent commits")
+    migrate = action(group, "migrate", "preview or adopt the structured changelog")
+    migrate.add_argument("--apply", action="store_true")
+    generate = action(group, "generate", "render the changelog deterministically")
+    generate.add_argument("--apply", action="store_true")
+    action(group, "index", "read the changelog index as structured data")
+    query = action(group, "query", "read a filtered changelog")
+    for option in ("version", "series", "module", "type", "openspec", "after-version", "through-version"):
+        query.add_argument(f"--{option}")
+    for option in ("breaking", "migration", "since-stable"):
+        query.add_argument(f"--{option}", action="store_true")
+    query.add_argument("--limit", type=int, default=30)
     action(group, "diff", "show first-parent comparison commands for a commit").add_argument("commit")
     group = action(commands, "audit", "inspect independent audit evidence").add_subparsers(
         dest="operation", required=True)
@@ -66,6 +78,30 @@ def register(commands, action):
         sub = action(group, name, f"{name} release readiness")
         sub.add_argument("--ack", choices=release.ACKNOWLEDGEMENTS, action="append", default=[])
         sub.add_argument("--version", help="target for the pre-version check")
+    inventory = action(group, "versions", "list the declared, historical and locally tagged versions")
+    inventory.add_argument("--prereleases", action="store_true")
+    action(group, "semver", "validate a SemVer value").add_argument("value")
+    compare = action(group, "compare", "compare two versions by SemVer precedence")
+    compare.add_argument("left")
+    compare.add_argument("right")
+    suggest = action(group, "suggest", "propose a version and audit requirements")
+    suggest.add_argument("--channel", choices=("alpha", "beta", "rc"))
+    notes = action(group, "notes", "render notes for a release ledger record")
+    notes.add_argument("version")
+    notes.add_argument("--consolidated", action="store_true")
+    for name in ("prepare", "audit", "finalize", "verify"):
+        sub = action(group, name, f"{name} a local release candidate")
+        sub.add_argument("--version", required=True)
+        sub.add_argument("--ack", choices=release.ACKNOWLEDGEMENTS, action="append", default=[])
+        if name == "prepare":
+            modes = sub.add_mutually_exclusive_group()
+            modes.add_argument("--dry-run", action="store_true", help="explicitly request the default read-only preview")
+            modes.add_argument("--apply", action="store_true", help="write the local draft and generated changelog")
+            sub.add_argument("--summary", action="append", default=[], help="one summary line, repeat up to five times")
+            sub.add_argument("--milestone")
+            sub.add_argument("--compatibility", choices=("compatible", "breaking", "unknown"))
+        if name == "finalize":
+            sub.add_argument("--create-tag", action="store_true", help="explicitly authorize creation of the local tag")
     sub = action(group, "prompt", "generate a pre-version audit and release prompt")
     sub.add_argument("--version", required=True)
     agent_option(sub)
@@ -76,14 +112,45 @@ def generated_prompt(arguments, content: str) -> str | dict:
 
 
 def execute(arguments, project: Project) -> dict | str:
+    operation = arguments.operation
+    if arguments.command == "release" and operation in {"semver", "compare"}:
+        if operation == "semver":
+            return {"ok": True, "version": str(versions.require(arguments.value))}
+        return {"ok": True, "comparison": versions.compare(versions.require(arguments.left),
+                                                            versions.require(arguments.right))}
     rules = git.policy(project)
     root = git.repo(project)
-    operation = arguments.operation
     if arguments.command == "release":
         if operation == "prompt":
             return generated_prompt(arguments, release.prompt(project, rules, arguments.version, arguments.agent))
-        return release.release(project, rules, set(arguments.ack), check=operation == "check",
-                               target=arguments.version)
+        if operation == "versions":
+            return release_manager.inventory(project, rules, prereleases=arguments.prereleases)
+        if operation == "suggest":
+            return release_manager.proposal(project, rules, channel=arguments.channel)
+        if operation == "notes":
+            return generated_prompt(arguments, release_manager.notes(project, rules, arguments.version,
+                                                                      consolidated=arguments.consolidated))
+        if operation == "verify":
+            return release.verify(project, rules, arguments.version)
+        acknowledgements = set(arguments.ack)
+        if operation == "finalize":
+            return release.finalize(project, rules, acknowledgements, arguments.version, create_tag=arguments.create_tag)
+        draft = None
+        if operation == "prepare" and (arguments.apply or arguments.summary or arguments.milestone
+                                       or arguments.compatibility):
+            preview = release_manager.prepare_draft(project, rules, arguments.version, summary=arguments.summary,
+                                                    milestone=arguments.milestone, compatibility=arguments.compatibility,
+                                                    apply=arguments.apply)
+            if arguments.apply:
+                return preview
+            draft = preview["record"]
+        result = release.release(project, rules, acknowledgements, check=operation == "check",
+                                 target=arguments.version, draft=draft)
+        if draft is not None:
+            result["draft"] = draft
+        if operation in {"prepare", "audit"}:
+            return result | {"dry_run": True}
+        return result
     if arguments.command == "audit":
         report = changelog.scan(project, rules)
         sequence = git.history(root, rules, at=report["head"]) if report["head"] else []
@@ -102,6 +169,18 @@ def execute(arguments, project: Project) -> dict | str:
             return generated_prompt(arguments, content)
         return audits if operation == "validate" else audits | {"ok": True, "valid": audits["ok"]}
     if arguments.command == "changelog":
+        if operation == "migrate":
+            return release_ledger.migrate(project, rules, release_manager.sequence(project, rules), apply=arguments.apply)
+        if operation in {"generate", "index"}:
+            return release_manager.changelog_view(project, rules, apply=getattr(arguments, "apply", False),
+                                                  index_only=operation == "index")
+        if operation == "query":
+            return release_manager.query_entries(project, rules, version=arguments.version, series=arguments.series,
+                                                 module=arguments.module, kind=arguments.type, openspec=arguments.openspec,
+                                                 breaking=arguments.breaking, migration=arguments.migration,
+                                                 since_stable=arguments.since_stable, limit=arguments.limit,
+                                                 after_version=arguments.after_version,
+                                                 through_version=arguments.through_version)
         if operation == "diff":
             git.require_full_history(root)
             return changelog.details(project, rules, git.commit(root, git.revision(root, arguments.commit)))
@@ -116,6 +195,8 @@ def execute(arguments, project: Project) -> dict | str:
             content = changelog.prompt(project, rules, report, arguments.limit, agent=arguments.agent,
                                        review=review, draft=operation == "draft", items=items)
             return generated_prompt(arguments, content)
+        if operation == "missing":
+            return {key: report[key] for key in ("ok", "head", "missing", "issues", "warnings")}
         if operation == "status":
             return {key: value for key, value in report.items()
                     if key not in ("integrated", "missing", "exempt", "documented")} | {

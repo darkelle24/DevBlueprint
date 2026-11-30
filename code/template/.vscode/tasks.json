@@ -2,6 +2,20 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "DevBlueprint: Suggest Release Version",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["release", "suggest", "--json"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Check Module Compatibility",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["module", "compatibility", "--json"],
+      "problemMatcher": []
+    },
+    {
       "label": "DevBlueprint: Setup",
       "type": "process",
       "command": "blueprint",

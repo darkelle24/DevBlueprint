@@ -58,7 +58,7 @@ jobs:
           blueprint git ci --event-file "$GITHUB_EVENT_PATH" --event-name "$GITHUB_EVENT_NAME" \
             --event-ref "$GITHUB_REF" --output "$directory" --json || result=$?
           if [ -f "$directory/git-report.json" ] && jq -e '.status == "changelog-incomplete"' "$directory/git-report.json" >/dev/null; then
-            echo "::warning::The first-parent changelog is incomplete. Open the workflow artifacts for the report and prompt."
+            echo "::warning::The first-parent changelog coverage or generated release data needs review. Open the workflow artifacts for the report and prompt."
           fi
           exit "$result"
       - uses: actions/upload-artifact@v4

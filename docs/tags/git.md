@@ -14,7 +14,7 @@ summary: ''
 Conventions et contrôles du dépôt Git, de ses commits et de son historique.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=3a70f705049444c891b13e95cb78064ee18d2ad9357e224a028c3a95f4ba6517 -->
+<!-- blueprint:generated sha256=334064042ccb0431ac0dba01e35a549a1ab2e98ca548817994e0a8d23038e54d -->
 
 ## Documents associés
 
@@ -28,11 +28,16 @@ Conventions et contrôles du dépôt Git, de ses commits et de son historique.
 - [GUIDE-004 — Commits Gitmoji, changelog, audits et releases](../guides/git-standard.md)
   Préparer un commit, documenter les changements et contrôler un candidat de
   release.
+- [GUIDE-010 — Gestion des versions, du changelog et des releases](../guides/guide-010-gestion-des-versions.md)
+  Politique SemVer, preuves de publication et adoption du changelog structuré.
 
 ### Références
 
 - [REF-002 — État et clôture de la V0.1](../reference/ref-002-cloture-de-la-v0-1.md)
   Preuves, écarts et travaux de clôture des fondations DevBlueprint.
+- [REF-003 — Bilan de la gestion des versions et des releases](../reference/ref-003-bilan-gestion-des-versions.md)
+  Périmètre livré, vérifications exécutées et conditions restantes pour clore la
+  V0.1.
 
 ### Audits et revues
 

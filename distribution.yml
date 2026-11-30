@@ -23,6 +23,8 @@ required:
   - .blueprint/schemas/audit.schema.json
   - .blueprint/git/defaults.yml
   - .blueprint/git/gitmojis.json
+  - .blueprint/git/release-defaults.yml
+  - .blueprint/schemas/release-ledger.schema.json
   - .blueprint/instructions/git/commit.md
   - .blueprint/instructions/git/changelog.md
   - .blueprint/instructions/git/release.md

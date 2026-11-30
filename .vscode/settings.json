@@ -8,6 +8,9 @@
   "github.copilot.chat.commitMessageGeneration.instructions": [
   {
     "file": ".blueprint/instructions/git/commit.md"
+  },
+  {
+    "text": "Reserve 🔖 release(scope): description for an expressly approved release commit. Apply Gitmoji, type and scope rules to ordinary changes."
   }
 ]
 }

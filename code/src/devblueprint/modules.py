@@ -16,7 +16,7 @@ from pathlib import Path
 
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 
-from . import __version__
+from . import __version__, versions
 from .core import (
     Error, Project, atomic_write, bundled, check, json_text, linked, lock_for,
     portable, read_json, read_yaml, schema_check, scoped, user_config, user_root, yaml_text,
@@ -49,6 +49,9 @@ def discover(project: Project) -> dict[str, dict]:
             raise Error("Invalid entry in the module catalog")
         module = read_yaml(project.require(f"{MODULE_BASE}/{folder.name}/module.yml"))
         check("module", module)
+        versions.require(module["module_version"])
+        if "tool_version" in module:
+            versions.require(module["tool_version"])
         if module["id"] != folder.name:
             raise Error("Module ID differs from its directory")
         base = f"{MODULE_BASE}/{folder.name}/"
@@ -63,6 +66,15 @@ def discover(project: Project) -> dict[str, dict]:
     for module in result.values():
         if any(dep not in result for dep in module["dependencies"]):
             raise Error(f"Unknown dependency of {module['id']}")
+        compatibility = module.get("compatibility", {})
+        if not compatibility.get("dependencies", {}).keys() <= set(module["dependencies"]):
+            raise Error(f"Version constraints require declared dependencies: {module['id']}")
+        if not set(compatibility.get("incompatible", [])) <= (result.keys() - {module["id"]}):
+            raise Error(f"Incompatible modules must be catalog IDs distinct from {module['id']}")
+        if "blueprint" in compatibility:
+            versions.matches(project.version(), compatibility["blueprint"])
+        for dep, window in compatibility.get("dependencies", {}).items():
+            versions.matches(result[dep]["module_version"], window)
     baseline = project.path(".blueprint/base.json")
     reference = read_json(baseline) if baseline.is_file() else {}
     inventory = reference.get("files") if isinstance(reference, dict) else None
@@ -118,6 +130,15 @@ def selected(project: Project, catalog: dict[str, dict]) -> list[str]:
                 if not module["platforms"][platform_name] or target.get("architecture", architectures[0]) not in architectures:
                     raise Error(f"{name} is incompatible with the {target['platform']}/{target['usage']} target")
             enabled.add(name)
+    for name in sorted(enabled):
+        compatibility = catalog[name].get("compatibility", {})
+        if "blueprint" in compatibility and not versions.matches(project.version(), compatibility["blueprint"]):
+            raise Error(f"{name} is incompatible with the installed DevBlueprint version")
+        for dep, window in compatibility.get("dependencies", {}).items():
+            if not versions.matches(catalog[dep]["module_version"], window):
+                raise Error(f"{name} requires {dep} in SemVer range {window}")
+        if incompatibilities := sorted(enabled.intersection(compatibility.get("incompatible", []))):
+            raise Error(f"{name} is incompatible with active modules: {', '.join(incompatibilities)}")
     ordered = []
     inspecting = set()
 

@@ -1,0 +1,32 @@
+schema_version: 1
+emoji:
+  MAJOR: 🧱
+  MINOR: 🧩
+  PATCH: 🛠️
+  ALPHA: 🧪
+  BETA: 🔬
+  RC: 🎯
+  SERIES: 📦
+  UNRELEASED: 🚧
+  RELEASE: 🔖
+channels: [alpha, beta, rc]
+breaking_pre_1: minor
+categories:
+  feat: Ajouts
+  fix: Corrections
+  docs: Documentation
+  refactor: Architecture
+  perf: Performances
+  test: Tests
+  ci: Intégration continue
+  chore: Configuration
+  build: Dépendances et construction
+  security: Sécurité
+  breaking: Compatibilité
+  migration: Migrations
+  remove: Suppressions
+audit:
+  PATCH: [targeted]
+  MINOR: [targeted, global, modules, copier, roadmap]
+  MAJOR: [targeted, global, architecture, modules, copier, roadmap]
+  risk_paths: [code/template/, copier.yml, distribution.yml, code/src/devblueprint/distribution.py]

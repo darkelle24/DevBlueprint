@@ -14,7 +14,7 @@ from pathlib import Path
 
 from copier import Settings, run_copy
 from copier.errors import CopierError
-from packaging.version import InvalidVersion, Version
+from . import versions
 
 from .core import (
     TEMPLATE_DIRECTORY, Error, Project, atomic_write, bundle, check, git, json_text, linked,
@@ -309,11 +309,8 @@ def updates(project: Project, source: Path | None, ref: str | None, *, plan: boo
         target = Project(output, project.data)
         replacement = baseline(target, inventory, revision, project)
         target_policy = manifest(target)
-        try:
-            if Version(target.version()) < Version(project.version()):
-                raise Error("Blueprint downgrades are unsupported")
-        except InvalidVersion:
-            raise Error("Invalid blueprint version") from None
+        if versions.require(target.version()) < versions.require(project.version()):
+            raise Error("Blueprint downgrades are unsupported")
         target_catalog = discover(target)
         target_lock = expected_lock(target, target_catalog, read_lock(target)["cli_version_range"])
         before_modules, after_modules = current_lock["modules"], target_lock["modules"]

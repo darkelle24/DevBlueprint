@@ -13,7 +13,7 @@ from filelock import Timeout
 
 from . import (
     __version__, agent_catalog, distribution, doc_network, documentation, environment, external_tools,
-    git_cli, git_standard, modules, vscode_git,
+    git_cli, git_standard, modules, release_ledger, release_manager, vscode_git,
 )
 from .core import Error, Project, check, emit_report, json_text, parse_yaml
 
@@ -83,6 +83,8 @@ def parser() -> argparse.ArgumentParser:
 
     group = action(commands, "module", "manage catalog modules").add_subparsers(dest="operation", required=True)
     action(group, "list", "list the complete available catalog")
+    action(group, "versions", "show independent module, tool and locked versions")
+    action(group, "compatibility", "validate active module compatibility and the lockfile")
     action(group, "status", "show available, active, installed and configured states").add_argument("name", nargs="?")
     action(group, "path", "show the executable directory for a configured OpenSpec CLI").add_argument(
         "name", choices=("openspec",),
@@ -288,7 +290,12 @@ def validate(project: Project, *, diagnose=False, contracts_only=False) -> dict:
                         location = f" ({len(details)} findings; use 'blueprint module run {name}' for details)"
                         issues.append(documentation.issue("module-validation", f"{name} failed validation{location}"))
     inspect("docker", lambda: environment.docker_config(project))
-    inspect("git-policy", lambda: git_standard.policy(project))
+    rules = inspect("git-policy", lambda: git_standard.policy(project))
+    release_data = inspect("release-ledger", lambda: release_ledger.load(project))
+    if rules is not None and release_data is not None and not contracts_only:
+        details = inspect("release-changelog", lambda: release_manager.changelog_view(project, rules))
+        if details is not None and details["would_change"]:
+            issues.append(documentation.issue("generated-changelog-drift", "Run blueprint changelog generate --apply"))
     if project.data["validation"]["documents"]:
         report = inspect("documentation", lambda: doc_network.maintain(doc_network.Network(project), "validate"))
         if report is not None:
@@ -324,6 +331,8 @@ def setup(project: Project, catalog: dict, *, plan: bool) -> dict:
 
 def run_module(arguments, project: Project, catalog: dict) -> dict:
     operation = arguments.operation
+    if operation in {"versions", "compatibility"}:
+        return release_manager.module_report(project, catalog)
     name = getattr(arguments, "name", None)
     if operation in ("list", "status"):
         return {"modules": modules.module_status(project, catalog, name)}

@@ -91,7 +91,10 @@ def policy(project: Project) -> Policy:
                  effective["release"]["openspec_changes"]):
         if path is not None:
             portable(path)
-    reserved = {effective["changelog"]["path"]}
+    ledger_path = f"{project.logical('configuration')}/releases.yml"
+    if effective["changelog"]["path"].casefold() == ledger_path.casefold():
+        raise Error("The changelog and release ledger must use distinct paths")
+    reserved = {effective["changelog"]["path"], ledger_path}
     for spec in version_sources(effective):
         path = portable(spec["path"])
         if path in reserved or path.startswith(".blueprint/"):
