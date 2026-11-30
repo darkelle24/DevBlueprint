@@ -12,102 +12,171 @@ Version cible · `0.1.2`
 - Stabiliser les fondations auto-hébergées de DevBlueprint et leurs contrôles de distribution.
 - Vérifier les versions, le changelog et les conditions de préparation d’une release avec les preuves du projet.
 
-<!-- blueprint:commit f024c2e79448ec8fbac615a02743e4bca6db13d7 -->
-### ✨ feat(blueprint): Premier socle DevBlueprint auto-hébergé
-
-Date : 2026-11-29
-Commit : [`f024c2e79448`](https://github.com/darkelle24/DevBlueprint/commit/f024c2e79448ec8fbac615a02743e4bca6db13d7)
-
-#### Résumé
-
-Le premier commit fournit le socle 0.1.2 et l'utilise dans le dépôt qui le
-développe. Les projets enfants peuvent appliquer les mêmes contrôles avec la
-CLI et leurs propres configurations.
-
-#### ✨ Fonctionnalités
-
-- ✨ feat(cli, distribution): La CLI Python crée des dépôts autonomes avec
-  Copier, valide leurs contrats et prépare les mises à jour à partir de Git en
-  protégeant les fichiers du projet et le changelog personnalisé.
-- ✨ feat(modules): Le module Markdownlint verrouille ses dépendances et gère les
-  installations mutualisées, isolées et Docker.
-- ✨ feat(git, changelog): Le standard Git valide les messages Gitmoji, suit la
-  couverture sur le premier parent et vérifie les conditions d'une release.
-
-#### 🏗️ Architecture
-
-- 🏗️ refactor(distribution): Le dépôt développe son template sous `code/template/`
-  et utilise le socle installé sous `.blueprint/`. Les sources permettent de
-  reconstruire le package même si le socle installé est indisponible.
-
-#### 👷 Intégration continue
-
-- 👷 ci(workflows): Les workflows couvrent validation Git, tests et images
-  Docker. La publication GHCR requiert une activation explicite.
-
-#### 🔧 Configuration
-
-- 🔧 chore(vscode): Les tâches partagées exposent la validation et les opérations
-  locales du socle dans l'éditeur.
-
-#### ✅ Tests
-
-- ✅ test(git, distribution): Les suites couvrent les hooks Git réels, les
-  scénarios de changelog et la préservation lors des mises à jour Copier.
-
-#### Références et traçabilité
-
-- [REV-003 — Validation de l'implémentation initiale](docs/reviews/git-standard.md)
-- [ARC-001 — Architecture](docs/architecture/architecture.md)
-- [OpenSpec — Standard Git](openspec/specs/git-standard/spec.md)
-
-<!-- blueprint:commit 44b023a42780ad6ffff1d07d4cd11397e4162880 -->
-### ✨ feat(git, release): Stabiliser le changelog et la préparation des releases
+<!-- blueprint:commit 71dfc7849aaddce5fddd715b5e57f31e4417777b -->
+### 🔀 merge(remote-workspace): Intégrer les espaces de développement distants
 
 Date : 2026-11-30
-Commit : [`44b023a42780`](https://github.com/darkelle24/DevBlueprint/commit/44b023a42780ad6ffff1d07d4cd11397e4162880)
+Commit : [`71dfc7849aad`](https://github.com/darkelle24/DevBlueprint/commit/71dfc7849aaddce5fddd715b5e57f31e4417777b)
 
 #### Résumé
 
-Les projets peuvent relier chaque changement au premier parent Git et
-vérifier avant une release que l'audit indépendant couvre le candidat.
-Les prompts aident à rattraper et à revoir le changelog depuis les diffs.
+Un module optionnel distribué par Copier donne à Codex et Hermes un accès MCP
+à un projet Docker persistant. La connexion au fournisseur IA reste sur le poste.
 
 #### ✨ Fonctionnalités
 
-- ✨ feat(changelog): Vérifier les entrées qualifiées, les SHA abrégés,
-  les références locales et les résumés de version. Calculer les bornes
-  de chaque période depuis les versions déclarées dans Git.
-- ✨ feat(git): Étendre les associations Gitmoji et permettre aux projets
-  d'autoriser plusieurs scopes dans un titre de commit.
-- ✨ feat(audit, release): Exiger un rapport REV suivi dans Git, vérifier
-  les contre-audits et bloquer les P0 et P1 non résolus. Contrôler l'état
-  audité et vérifier que les sources de version déclarées sont synchronisées.
-- ✨ feat(agents): Produire des prompts de rattrapage, de revue, d'audit et de
-  release pour Codex et Hermes à partir des références du projet.
+- ✨ feat(modules,remote-workspace): Générer un espace Docker isolé, importer un
+  projet depuis un bundle Git et relier les clients locaux via Docker ou SSH.
+- ✨ feat(agents): Exposer les opérations fichier, les commandes, Git et les
+  instructions du projet par MCP. Préserver les réglages clients existants.
 
-#### 👷 Intégration continue
+#### 📝 Documentation
 
-- 👷 ci(git, release): Ajouter un déclenchement manuel au contrôle Git et
-  un workflow de préparation de release qui produit un rapport JSON.
-
-#### 🔧 Configuration
-
-- 🔧 chore(distribution, vscode): Distribuer les nouveaux contrats et
-  intégrer les tâches VS Code avec une fusion qui préserve les paramètres
-  personnalisés. Les projets existants peuvent migrer leur journal à leur rythme.
+- 📝 docs(architecture,roadmap): Documenter les choix d'isolation, l'usage
+  sous Windows et Linux, le parcours TrueNAS et les contrôles encore ouverts.
 
 #### ✅ Tests
 
-- ✅ test(git, release): Vérifier les historiques Git réels, la préservation
-  par Copier et les conditions d'approbation à l'aide de rapports d'audit
-  synthétiques. Le rapport de validation consigne les exécutions locales.
+- ✅ test(remote-workspace): Contrôler la génération et la mise à jour Copier,
+  les réglages clients, le protocole stdio et l'inventaire de la roue. Préparer
+  le scénario Docker qui vérifie la persistance après reconnexion.
 
 #### Références et traçabilité
 
-- [REV-004 — Validation de la stabilisation](docs/reviews/git-standard-stabilization.md)
-- [DEC-003 — Décisions techniques](docs/decisions/git-standard.md)
-- [OpenSpec — Standard Git](openspec/specs/git-standard/spec.md)
+- [Changement OpenSpec](openspec/changes/add-remote-workspace/proposal.md)
+- [Guide](docs/guides/guide-011-espace-developpement-distant.md)
+- [Revue indépendante](docs/reviews/rev-007-espaces-developpement-distants.md)
+- [Commit d’implémentation sur la branche distante](https://github.com/darkelle24/DevBlueprint/commit/9e46b0313eb023fdfbd1d6a997f48523f95463a0)
+
+<!-- blueprint:commit 7f53ede235051128dc7d0b58c577b06abe498be9 -->
+### 🐛 fix(changelog): Afficher les commits les plus récents en premier
+
+Date : 2026-11-30
+Commit : [`7f53ede23505`](https://github.com/darkelle24/DevBlueprint/commit/7f53ede235051128dc7d0b58c577b06abe498be9)
+
+#### Résumé
+
+Le journal généré suit l’ordre du premier parent du plus récent au plus ancien.
+
+#### 🐛 Corrections
+
+- 🐛 fix(changelog): Afficher les entrées dans l’ordre décroissant au sein
+  de chaque groupe de version, y compris la section non publiée.
+
+#### ✅ Tests
+
+- ✅ test(changelog): Vérifier l’ordre de deux commits après la migration.
+
+<!-- blueprint:commit 9d0deef3676ddc81db050b82729d3f5cf1b28bf8 -->
+### ✨ feat(release-management): Introduire la gestion des versions et des releases
+
+Date : 2026-11-30
+Commit : [`9d0deef3676d`](https://github.com/darkelle24/DevBlueprint/commit/9d0deef3676ddc81db050b82729d3f5cf1b28bf8)
+
+#### Résumé
+
+DevBlueprint distingue la version déclarée, la cible en préparation et les
+releases attestées par Git. Le journal et les notes de release sont générés
+depuis un registre YAML qui conserve les entrées et les archives éditoriales.
+
+#### ✨ Fonctionnalités
+
+- ✨ feat(changelog): Migrer le journal, le régénérer et interroger les
+  changements par version, type ou association OpenSpec.
+- ✨ feat(release): Inventorier les versions et leurs tags, suggérer une
+  cible et simuler sa préparation. Vérifier la compatibilité des modules,
+  les tâches OpenSpec et les rapports d’audit avant la finalisation locale.
+- ✨ feat(modules, distribution): Partager les comparaisons SemVer entre
+  le produit, les modules et les mises à jour Copier. Préserver les
+  journaux et les registres de release des projets enfants.
+
+#### 👷 Intégration continue
+
+- 👷 ci(git, release): Rendre la couverture du journal bloquante au push
+  et vérifier la compatibilité des modules et du verrou avant la release.
+
+#### 🔧 Configuration
+
+- 🔧 chore(vscode, distribution): Distribuer la politique et le schéma du
+  registre, ainsi que les tâches VS Code de génération et de vérification.
+
+#### 📝 Documentation
+
+- 📝 docs(release): Décrire le rattrapage, les preuves attendues et les
+  conditions de clôture de la V0.1. La cible `0.1.2` reste en développement.
+
+#### ✅ Tests
+
+- ✅ test(git, release, distribution): Couvrir la migration du journal,
+  les scénarios SemVer, les blocages de release et la préservation du
+  registre pendant une mise à jour Copier.
+
+#### Références et traçabilité
+
+- [GUIDE-010 — Gestion des versions et des releases](docs/guides/guide-010-gestion-des-versions.md)
+- [REF-003 — Bilan de la gestion des releases](docs/reference/ref-003-bilan-gestion-des-versions.md)
+- [OpenSpec — Gestion des releases](openspec/changes/release-management/specs/release-management/spec.md)
+
+<!-- blueprint:commit ee3d74d101dbf300d72fe865f11a2ac17188e253 -->
+### ✨ feat(socle): Intégrer les fondations adaptatives V0.1
+
+Date : 2026-11-30
+Commit : [`ee3d74d101db`](https://github.com/darkelle24/DevBlueprint/commit/ee3d74d101dbf300d72fe865f11a2ac17188e253)
+
+#### Résumé
+
+Le socle réunit les validateurs verrouillés et prépare les workflows, les
+profils et le contexte des agents à partir des données locales du projet.
+
+#### ✨ Fonctionnalités
+
+- ✨ feat(modules): Exiger OpenSpec, Markdownlint et Lychee pour le développement
+  et la CI. Vérifier les liens et fragments locaux hors ligne et conserver
+  un contrôle Internet configurable.
+- ✨ feat(agents): Distribuer dix Skills et sept workflows, puis résoudre les
+  modes autonome, guidé et encadré. Réutiliser les Skills officielles OpenSpec
+  pour Codex et Hermes.
+- ✨ feat(distribution): Mettre à jour le socle installé via Copier et préserver
+  les fichiers personnalisés ainsi que les spécifications OpenSpec existantes.
+
+#### 👷 Intégration continue
+
+- 👷 ci(validation): Installer les outils verrouillés avant la validation CI
+  et ajouter des tâches VS Code pour les Skills, les workflows et le contexte.
+
+#### 📝 Documentation
+
+- 📝 docs(architecture, roadmap): Consigner les principes fondateurs, les
+  exigences OpenSpec, le parcours de migration et les limites des runtimes.
+
+#### ✅ Tests
+
+- ✅ test(socle): Vérifier le rendu et la mise à jour Copier, les contrôles
+  Windows et Linux, l’installation Docker de Markdownlint et la distribution
+  de la roue Python.
+
+#### Références et traçabilité
+
+- [Spécification des fondations adaptatives](openspec/specs/adaptive-foundations/spec.md)
+- [REV-006 — Validation des fondations adaptatives V0.1](docs/reviews/rev-006-validation-des-fondations-adaptatives-v0-1.md)
+
+<!-- blueprint:commit 6bba5311b5d2bb5986fa9b7bc6cc90435b3a42c6 -->
+### 📝 docs(roadmap): Consolider les jalons et la clôture V0.1
+
+Date : 2026-11-30
+Commit : [`6bba5311b5d2`](https://github.com/darkelle24/DevBlueprint/commit/6bba5311b5d2bb5986fa9b7bc6cc90435b3a42c6)
+
+#### Résumé
+
+La roadmap relie les jalons aux spécifications, aux preuves existantes et
+aux validations requises avant de clôturer la V0.1.
+
+#### 📝 Documentation
+
+- 📝 docs(roadmap): Décrire les dépendances et critères de passage des
+  versions, puis consigner l'état du socle et les chantiers de clôture.
+- 📝 docs(architecture): Relier la vision, les extensions proposées,
+  la documentation de l'architecture et les spécifications OpenSpec.
 
 <!-- blueprint:commit 89ca474cc6b872b61b5e0fa9fecf71d88e73533b -->
 ### ✨ feat(documentation): Stabiliser le réseau documentaire V0.1
@@ -160,66 +229,102 @@ les documents et de parcourir leurs relations sans appel à un fournisseur IA.
 - [DEC-005 — Automatisation déterministe](docs/decisions/deterministic-automation.md)
 - [OpenSpec — Réseau documentaire](openspec/specs/documentation-network/spec.md)
 
-<!-- blueprint:commit 6bba5311b5d2bb5986fa9b7bc6cc90435b3a42c6 -->
-### 📝 docs(roadmap): Consolider les jalons et la clôture V0.1
+<!-- blueprint:commit 44b023a42780ad6ffff1d07d4cd11397e4162880 -->
+### ✨ feat(git, release): Stabiliser le changelog et la préparation des releases
 
 Date : 2026-11-30
-Commit : [`6bba5311b5d2`](https://github.com/darkelle24/DevBlueprint/commit/6bba5311b5d2bb5986fa9b7bc6cc90435b3a42c6)
+Commit : [`44b023a42780`](https://github.com/darkelle24/DevBlueprint/commit/44b023a42780ad6ffff1d07d4cd11397e4162880)
 
 #### Résumé
 
-La roadmap relie les jalons aux spécifications, aux preuves existantes et
-aux validations requises avant de clôturer la V0.1.
-
-#### 📝 Documentation
-
-- 📝 docs(roadmap): Décrire les dépendances et critères de passage des
-  versions, puis consigner l'état du socle et les chantiers de clôture.
-- 📝 docs(architecture): Relier la vision, les extensions proposées,
-  la documentation de l'architecture et les spécifications OpenSpec.
-
-<!-- blueprint:commit ee3d74d101dbf300d72fe865f11a2ac17188e253 -->
-### ✨ feat(socle): Intégrer les fondations adaptatives V0.1
-
-Date : 2026-11-30
-Commit : [`ee3d74d101db`](https://github.com/darkelle24/DevBlueprint/commit/ee3d74d101dbf300d72fe865f11a2ac17188e253)
-
-#### Résumé
-
-Le socle réunit les validateurs verrouillés et prépare les workflows, les
-profils et le contexte des agents à partir des données locales du projet.
+Les projets peuvent relier chaque changement au premier parent Git et
+vérifier avant une release que l'audit indépendant couvre le candidat.
+Les prompts aident à rattraper et à revoir le changelog depuis les diffs.
 
 #### ✨ Fonctionnalités
 
-- ✨ feat(modules): Exiger OpenSpec, Markdownlint et Lychee pour le développement
-  et la CI. Vérifier les liens et fragments locaux hors ligne et conserver
-  un contrôle Internet configurable.
-- ✨ feat(agents): Distribuer dix Skills et sept workflows, puis résoudre les
-  modes autonome, guidé et encadré. Réutiliser les Skills officielles OpenSpec
-  pour Codex et Hermes.
-- ✨ feat(distribution): Mettre à jour le socle installé via Copier et préserver
-  les fichiers personnalisés ainsi que les spécifications OpenSpec existantes.
+- ✨ feat(changelog): Vérifier les entrées qualifiées, les SHA abrégés,
+  les références locales et les résumés de version. Calculer les bornes
+  de chaque période depuis les versions déclarées dans Git.
+- ✨ feat(git): Étendre les associations Gitmoji et permettre aux projets
+  d'autoriser plusieurs scopes dans un titre de commit.
+- ✨ feat(audit, release): Exiger un rapport REV suivi dans Git, vérifier
+  les contre-audits et bloquer les P0 et P1 non résolus. Contrôler l'état
+  audité et vérifier que les sources de version déclarées sont synchronisées.
+- ✨ feat(agents): Produire des prompts de rattrapage, de revue, d'audit et de
+  release pour Codex et Hermes à partir des références du projet.
 
 #### 👷 Intégration continue
 
-- 👷 ci(validation): Installer les outils verrouillés avant la validation CI
-  et ajouter des tâches VS Code pour les Skills, les workflows et le contexte.
+- 👷 ci(git, release): Ajouter un déclenchement manuel au contrôle Git et
+  un workflow de préparation de release qui produit un rapport JSON.
 
-#### 📝 Documentation
+#### 🔧 Configuration
 
-- 📝 docs(architecture, roadmap): Consigner les principes fondateurs, les
-  exigences OpenSpec, le parcours de migration et les limites des runtimes.
+- 🔧 chore(distribution, vscode): Distribuer les nouveaux contrats et
+  intégrer les tâches VS Code avec une fusion qui préserve les paramètres
+  personnalisés. Les projets existants peuvent migrer leur journal à leur rythme.
 
 #### ✅ Tests
 
-- ✅ test(socle): Vérifier le rendu et la mise à jour Copier, les contrôles
-  Windows et Linux, l’installation Docker de Markdownlint et la distribution
-  de la roue Python.
+- ✅ test(git, release): Vérifier les historiques Git réels, la préservation
+  par Copier et les conditions d'approbation à l'aide de rapports d'audit
+  synthétiques. Le rapport de validation consigne les exécutions locales.
 
 #### Références et traçabilité
 
-- [Spécification des fondations adaptatives](openspec/specs/adaptive-foundations/spec.md)
-- [REV-006 — Validation des fondations adaptatives V0.1](docs/reviews/rev-006-validation-des-fondations-adaptatives-v0-1.md)
+- [REV-004 — Validation de la stabilisation](docs/reviews/git-standard-stabilization.md)
+- [DEC-003 — Décisions techniques](docs/decisions/git-standard.md)
+- [OpenSpec — Standard Git](openspec/specs/git-standard/spec.md)
+
+<!-- blueprint:commit f024c2e79448ec8fbac615a02743e4bca6db13d7 -->
+### ✨ feat(blueprint): Premier socle DevBlueprint auto-hébergé
+
+Date : 2026-11-29
+Commit : [`f024c2e79448`](https://github.com/darkelle24/DevBlueprint/commit/f024c2e79448ec8fbac615a02743e4bca6db13d7)
+
+#### Résumé
+
+Le premier commit fournit le socle 0.1.2 et l'utilise dans le dépôt qui le
+développe. Les projets enfants peuvent appliquer les mêmes contrôles avec la
+CLI et leurs propres configurations.
+
+#### ✨ Fonctionnalités
+
+- ✨ feat(cli, distribution): La CLI Python crée des dépôts autonomes avec
+  Copier, valide leurs contrats et prépare les mises à jour à partir de Git en
+  protégeant les fichiers du projet et le changelog personnalisé.
+- ✨ feat(modules): Le module Markdownlint verrouille ses dépendances et gère les
+  installations mutualisées, isolées et Docker.
+- ✨ feat(git, changelog): Le standard Git valide les messages Gitmoji, suit la
+  couverture sur le premier parent et vérifie les conditions d'une release.
+
+#### 🏗️ Architecture
+
+- 🏗️ refactor(distribution): Le dépôt développe son template sous `code/template/`
+  et utilise le socle installé sous `.blueprint/`. Les sources permettent de
+  reconstruire le package même si le socle installé est indisponible.
+
+#### 👷 Intégration continue
+
+- 👷 ci(workflows): Les workflows couvrent validation Git, tests et images
+  Docker. La publication GHCR requiert une activation explicite.
+
+#### 🔧 Configuration
+
+- 🔧 chore(vscode): Les tâches partagées exposent la validation et les opérations
+  locales du socle dans l'éditeur.
+
+#### ✅ Tests
+
+- ✅ test(git, distribution): Les suites couvrent les hooks Git réels, les
+  scénarios de changelog et la préservation lors des mises à jour Copier.
+
+#### Références et traçabilité
+
+- [REV-003 — Validation de l'implémentation initiale](docs/reviews/git-standard.md)
+- [ARC-001 — Architecture](docs/architecture/architecture.md)
+- [OpenSpec — Standard Git](openspec/specs/git-standard/spec.md)
 
 ---
 
