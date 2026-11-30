@@ -12,6 +12,77 @@ Version cible · `0.1.2`
 - Stabiliser les fondations auto-hébergées de DevBlueprint et leurs contrôles de distribution.
 - Vérifier les versions, le changelog et les conditions de préparation d’une release avec les preuves du projet.
 
+<!-- blueprint:commit de912163eb8be38626646d309a59b903e7b204f5 -->
+### ⚡️ perf(copier): Éviter les appels Git inutiles sous Windows
+
+Date : 2026-11-30
+Commit : [`de912163eb8be`](https://github.com/darkelle24/DevBlueprint/commit/de912163eb8be38626646d309a59b903e7b204f5)
+
+#### Résumé
+
+Le rendu Copier sous Windows omet la synchronisation du bit exécutable
+dans l’index Git de la zone temporaire de rendu.
+
+#### ⚡️ Performances
+
+- ⚡️ perf(copier): Éviter un appel Git par fichier rendu dans une zone
+  temporaire sans fichiers suivis, y compris à l’intérieur d’un dépôt.
+
+#### ✅ Tests
+
+- ✅ test(copier): Couvrir le rendu temporaire dans un dépôt Git.
+
+#### Références et traçabilité
+
+- [Architecture de la distribution](docs/architecture/architecture.md)
+- [Spécification OpenSpec d’auto-hébergement](openspec/specs/self-hosting/spec.md)
+
+<!-- blueprint:commit 884b59c1f19d1f35aed51e39b1ed540288b6fe19 -->
+### 🐛 fix(remote-workspace): Transmettre ProgramFiles à Docker sous Windows
+
+Date : 2026-11-30
+Commit : [`884b59c1f19d`](https://github.com/darkelle24/DevBlueprint/commit/884b59c1f19d1f35aed51e39b1ed540288b6fe19)
+
+#### Résumé
+
+L’entrée MCP générée pour Codex transmet `ProgramFiles` à Docker Desktop.
+
+#### 🐛 Corrections
+
+- 🐛 fix(remote-workspace): Appliquer le réglage pour Codex sous Windows
+  avec le transport Docker et le documenter dans le guide.
+
+#### ✅ Tests
+
+- ✅ test(remote-workspace): Couvrir la configuration générée et adapter
+  le scénario Docker à l’environnement du processus.
+
+#### Références et traçabilité
+
+- [Guide du workspace distant](docs/guides/guide-011-espace-developpement-distant.md)
+- [Tâches OpenSpec du workspace distant](openspec/changes/add-remote-workspace/tasks.md)
+
+<!-- blueprint:commit 7e39420e5742a95e0b53d43b6d99243908c34b47 -->
+### ✨ feat(audit): Ajouter l’audit global pour DevBlueprint 0.1.2
+
+Date : 2026-11-30
+Commit : [`7e39420e5742`](https://github.com/darkelle24/DevBlueprint/commit/7e39420e5742a95e0b53d43b6d99243908c34b47)
+
+#### Résumé
+
+REV-008 rassemble les preuves disponibles pour le candidat `f5674b8`.
+
+#### 📝 Documentation
+
+- 📝 docs(audit): Consigner la couverture du changelog, les résultats Windows
+  et les preuves de compatibilité, de migration et de revue indépendante
+  requises pour la clôture.
+
+#### Références et traçabilité
+
+- [REV-008 — Audit global DevBlueprint 0.1.2](docs/reviews/rev-008-audit-global-devblueprint-0-1-2.md)
+- [Tâches OpenSpec de qualification](openspec/changes/release-management/tasks.md)
+
 <!-- blueprint:commit 71dfc7849aaddce5fddd715b5e57f31e4417777b -->
 ### 🔀 merge(remote-workspace): Intégrer les espaces de développement distants
 
