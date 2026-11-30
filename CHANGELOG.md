@@ -4,12 +4,40 @@
 
 ## À paraître
 
-- ✨ feat(modules, remote-workspace): Ajouter un module optionnel pour déployer
-  un espace de développement Docker persistant et y accéder via MCP depuis
-  Codex ou Hermes. Le client conserve son authentification locale.
-  [Changement OpenSpec](openspec/changes/add-remote-workspace/proposal.md) ·
-  [Guide](docs/guides/guide-010-espace-developpement-distant.md) ·
-  [Revue](docs/reviews/rev-007-espaces-developpement-distants.md)
+<!-- blueprint:commit 9e46b0313eb023fdfbd1d6a997f48523f95463a0 -->
+### ✨ feat(modules,remote-workspace): Intégrer les espaces de développement distants
+
+Date : 2026-11-30
+Commit : [`9e46b0313eb0`](https://github.com/darkelle24/DevBlueprint/commit/9e46b0313eb023fdfbd1d6a997f48523f95463a0)
+
+#### Résumé
+
+Un module optionnel distribué par Copier donne à Codex et Hermes un accès MCP
+à un projet Docker persistant. La connexion au fournisseur IA reste sur le poste.
+
+#### ✨ Fonctionnalités
+
+- ✨ feat(modules,remote-workspace): Générer un espace Docker isolé, importer un
+  projet depuis un bundle Git et relier les clients locaux via Docker ou SSH.
+- ✨ feat(agents): Exposer les opérations fichier, les commandes, Git et les
+  instructions du projet par MCP. Préserver les réglages clients existants.
+
+#### 📝 Documentation
+
+- 📝 docs(architecture,roadmap): Documenter les choix d'isolation, l'usage
+  sous Windows et Linux, le parcours TrueNAS et les contrôles encore ouverts.
+
+#### ✅ Tests
+
+- ✅ test(remote-workspace): Contrôler la génération et la mise à jour Copier,
+  les réglages clients, le protocole stdio et l'inventaire de la roue. Préparer
+  le scénario Docker qui vérifie la persistance après reconnexion.
+
+#### Références et traçabilité
+
+- [Changement OpenSpec](openspec/changes/add-remote-workspace/proposal.md)
+- [Guide](docs/guides/guide-010-espace-developpement-distant.md)
+- [Revue indépendante](docs/reviews/rev-007-espaces-developpement-distants.md)
 
 <!-- blueprint:commit ee3d74d101dbf300d72fe865f11a2ac17188e253 -->
 ### ✨ feat(socle): Intégrer les fondations adaptatives V0.1
