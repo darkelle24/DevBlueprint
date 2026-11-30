@@ -13,7 +13,7 @@ from filelock import Timeout
 
 from . import (
     __version__, agent_catalog, distribution, doc_network, documentation, environment, external_tools,
-    git_cli, git_standard, modules, release_ledger, release_manager, vscode_git,
+    git_cli, git_standard, modules, release_ledger, release_manager, remote_workspace, vscode_git,
 )
 from .core import Error, Project, check, emit_report, json_text, parse_yaml
 
@@ -80,6 +80,34 @@ def parser() -> argparse.ArgumentParser:
     source(update)
     update.add_argument("--preserve", action="append", default=[], metavar="SHARED_PATH",
                         help="resolve a shared-file conflict by keeping the committed project content")
+
+    remote = action(commands, "remote", "manage a Docker workspace for local agents")
+    remote_actions = remote.add_subparsers(dest="operation", required=True)
+    remote_init = action(remote_actions, "init", "enable and configure the workspace", plan=True)
+    remote_init.add_argument("--mode", choices=("local", "docker-local", "docker-remote"))
+    remote_init.add_argument("--base-image", help="approved Debian/Python base image pinned by digest")
+    remote_init.add_argument("--cpu", type=float)
+    remote_init.add_argument("--memory-mb", type=bounded(128, 262144))
+    remote_init.add_argument("--host")
+    remote_init.add_argument("--port", type=bounded(1, 65535))
+    remote_init.add_argument("--user")
+    remote_init.add_argument("--identity-file")
+    remote_init.add_argument("--known-hosts-file")
+    remote_init.add_argument("--agent", dest="agents", choices=("codex", "hermes"), action="append")
+    for operation in ("generate", "update"):
+        generate = action(remote_actions, operation, "write a reviewed Compose deployment", plan=True)
+        generate.add_argument("--wheel", type=Path, help="portable wheel of the installed DevBlueprint version")
+    for operation in ("connect", "disconnect"):
+        connect = action(remote_actions, operation, "manage the client connection", plan=True)
+        connect.add_argument("--agent", choices=("codex", "hermes"))
+        connect.add_argument("--config-file", type=Path, help="explicit absolute client configuration path")
+    for operation in ("test", "doctor"):
+        test = action(remote_actions, operation, "check the transport and MCP workspace")
+        test.add_argument("--timeout", type=bounded(2, 120), default=30)
+    seed = action(remote_actions, "seed", "import a Git bundle into a new local Docker volume")
+    seed.add_argument("--bundle", type=Path, required=True)
+    seed.add_argument("--branch", required=True)
+    action(remote_actions, "status", "show the selected mode and generation state")
 
     group = action(commands, "module", "manage catalog modules").add_subparsers(dest="operation", required=True)
     action(group, "list", "list the complete available catalog")
@@ -306,7 +334,7 @@ def validate(project: Project, *, diagnose=False, contracts_only=False) -> dict:
 
 def run_tool(context: modules.ModuleContext) -> dict:
     return {"openspec": external_tools.validate_openspec, "lychee": external_tools.check_links,
-            "markdownlint": modules.lint}[context.name](context)
+            "markdownlint": modules.lint, "remote-workspace": modules.diagnostics}[context.name](context)
 
 
 def setup(project: Project, catalog: dict, *, plan: bool) -> dict:
@@ -407,7 +435,8 @@ def execute(arguments) -> dict | str:
                                  ("tag", "sync"), ("tag", "create"), ("lock", "refresh"), ("vscode", "export"),
                                  ("vscode", "git"), ("vscode", "documentation"), ("vscode", "agents"),
                                  ("git", "hooks")} or
-        (command == "module" and operation in ("enable", "disable", "install", "configure", "uninstall", "update"))
+        (command == "module" and operation in ("enable", "disable", "install", "configure", "uninstall", "update")) or
+        (command == "remote" and operation in ("init", "generate", "update", "connect", "disconnect"))
     )
     with project.project_lock() if writes_project and not plan else nullcontext():
         # Reload after taking the lock so concurrent CLI invocations cannot write stale metadata.
@@ -435,6 +464,8 @@ def execute(arguments) -> dict | str:
         catalog = modules.discover(project)
         if command == "module":
             return run_module(arguments, project, catalog)
+        if command == "remote":
+            return remote_workspace.execute(arguments, project, catalog)
         if command == "status":
             return {
                 "project": project.data["project"]["id"], "blueprint_version": project.version(),

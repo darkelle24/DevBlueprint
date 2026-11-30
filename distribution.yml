@@ -34,6 +34,7 @@ required:
   - .blueprint/prompts/audit-correction.md
   - .blueprint/prompts/release.md
   - .blueprint/modules/markdownlint/module.yml
+  - .blueprint/modules/remote-workspace/module.yml
   - .vscode/settings.json
   - .vscode/extensions.json
   - .vscode/tasks.json

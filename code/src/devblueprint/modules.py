@@ -25,7 +25,10 @@ from .core import (
 
 ASSETS = ("package.json", "package-lock.json", "install.py", "smoke.md", "docker/Dockerfile", ".dockerignore")
 MODULE_BASE = ".blueprint/modules"
-APPROVED = {"markdownlint": "markdownlint-npm", "openspec": "openspec-npm", "lychee": "lychee-release"}
+APPROVED = {
+    "markdownlint": "markdownlint-npm", "openspec": "openspec-npm", "lychee": "lychee-release",
+    "remote-workspace": "remote-workspace-python",
+}
 ARCHITECTURES = {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}
 
 
@@ -166,6 +169,9 @@ def artifact_hashes(project: Project, module_id: str, module: dict) -> dict:
         names.update(("package.json", "package-lock.json"))
     if module_id == "lychee":
         names.add("releases.yml")
+    if module_id == "remote-workspace":
+        from .remote_workspace import ASSETS as remote_assets
+        names.update(remote_assets)
     names.update(module["configuration"].values())
     if docker := module.get("docker"):
         names.add(docker["recipe"])
@@ -248,7 +254,7 @@ def set_enabled(project: Project, catalog: dict, name: str, enabled: bool, mode:
         raise Error(f"Unknown module: {name}")
     current = lock_check(project, catalog)
     modules = project.data["modules"]
-    previous = modules.get(name, {"installation": "shared"})
+    previous = modules.get(name, {"installation": installation_mode(project, catalog[name])})
     modules[name] = {"enabled": enabled, "installation": mode or previous["installation"]}
     lock = expected_lock(project, catalog, current["cli_version_range"])
     if enabled:
@@ -447,7 +453,13 @@ def installation(context: ModuleContext, runtime: tuple) -> tuple[str, Path | st
     if context.mode == "docker":
         return key, f"devblueprint/{context.name}:{context.lock['tool_version']}-{key[:12]}"
     root = context.project.path(".local") if context.mode == "project" else user_root()
-    return key, scoped(root, f"tools/{context.name}/{key}")
+    return key, scoped(root, installation_directory(context.name, key))
+
+
+def installation_directory(name: str, key: str) -> str:
+    # Keep room for paths inside a clone on Windows. The registry keeps the full digest.
+    directory = key[:24] if name == "remote-workspace" else key
+    return f"tools/{name}/{directory}"
 
 
 def same_installation_path(recorded: str, target: Path | str) -> bool:
@@ -479,6 +491,8 @@ def docker_process(*args: str) -> subprocess.CompletedProcess:
 
 
 def runtime_for(context: ModuleContext) -> tuple:
+    if context.name == "remote-workspace":
+        return ("", "", "bundled", None)
     if context.name == "lychee":
         from .external_tools import release_asset
         asset = release_asset(context)
@@ -501,6 +515,12 @@ def runtime_for(context: ModuleContext) -> tuple:
 
 
 def installed(context: ModuleContext, target: Path | str, runtime: tuple) -> bool:
+    if context.name == "remote-workspace":
+        try:
+            return all(text_hash(scoped(target, name).read_bytes()) == digest
+                       for name, digest in context.lock["integrity"].items())
+        except (OSError, Error):
+            return False
     implementation = adapter()
     try:
         if context.mode == "docker":
@@ -568,7 +588,10 @@ def install(context: ModuleContext, *, plan: bool = False) -> dict:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     with tempfile.TemporaryDirectory(dir=target.parent) as staging:
                         stage = Path(staging) / "install"
-                        if context.name == "markdownlint":
+                        if context.name == "remote-workspace":
+                            install_assets = runpy.run_path(str(context.source / "install.py"))["install"]
+                            install_assets(context.source, stage, context.lock["integrity"])
+                        elif context.name == "markdownlint":
                             implementation["install"](context.source, stage, context.lock["tool_version"], runtime)
                         else:
                             from .external_tools import install_tool
@@ -611,7 +634,7 @@ def detach_installations(project: Project, name: str, *, plan: bool) -> dict:
     for key, entry in matches:
         remaining = len(entry["projects"]) - 1
         if not remaining and entry["mode"] == "project":
-            target = project.path(f".local/tools/{name}/{key}")
+            target = project.path(".local/" + installation_directory(name, key))
             if entry["path"] != str(target):
                 raise Error("Registry installation path differs from the computed private path")
             if not plan:
@@ -641,7 +664,7 @@ def diagnostics(context: ModuleContext) -> dict:
     }
     if context.mode == "docker":
         result.update(docker_platform=f"linux/{runtime[2]}")
-    elif context.name != "lychee":
+    elif context.name not in ("lychee", "remote-workspace"):
         result.update(node=runtime[2], npm=runtime[3])
     return result
 

@@ -14,7 +14,7 @@ summary: ''
 Intégration des agents IA, choix des outils et gestion de leur contexte.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=7ae0f1ea5fb3209e1a8ee5c9bc1ce9d35843dbce7a698e82ca47aa9b3ba5af98 -->
+<!-- blueprint:generated sha256=e62cf573182cb6d500a795ecd532611136a2f34bb7bc5ca00af4df65c7dc24d3 -->
 
 ## Documents associés
 
@@ -26,6 +26,9 @@ Intégration des agents IA, choix des outils et gestion de leur contexte.
 - [DES-002 — Architecture cible des extensions](../design/des-002-architecture-cible-des-extensions.md)
   Contrats proposés pour les modules, les agents, les workflows et la
   maintenance.
+- [DES-003 — Espaces de développement distants](../design/des-003-espaces-developpement-distants.md)
+  Exécution des opérations de développement par MCP dans un conteneur Docker
+  dédié.
 
 ### Décisions
 
@@ -55,6 +58,9 @@ Intégration des agents IA, choix des outils et gestion de leur contexte.
   Choisir un mode, un profil et des références avec les commandes locales.
 - [GUIDE-009 — Sécurité du contexte et des permissions](../guides/guide-009-securite-du-contexte-et-des-permissions.md)
   Préparer des références bornées et contrôler les permissions effectives.
+- [GUIDE-011 — Utiliser un espace de développement Docker](../guides/guide-011-espace-developpement-distant.md)
+  Déploiement, connexion, diagnostic et récupération d'un espace Docker pour
+  Codex et Hermes.
 
 ### Références
 
@@ -65,5 +71,8 @@ Intégration des agents IA, choix des outils et gestion de leur contexte.
 
 - [REV-006 — Validation des fondations adaptatives V0.1](../reviews/rev-006-validation-des-fondations-adaptatives-v0-1.md)
   Consigner l’implémentation, ses preuves et les vérifications restantes.
+- [REV-007 — Revue indépendante des espaces de développement Docker](../reviews/rev-007-espaces-developpement-distants.md)
+  Constats et preuves de qualification du module remote-workspace avant
+  intégration.
 
 <!-- blueprint:tag-index:end -->

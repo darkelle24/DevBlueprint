@@ -14,7 +14,7 @@ summary: ''
 Opérations fiables confiées aux commandes et scripts DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=ca645aa934a3378368b28bc2ac5a5e66b91e85b380e2e82aaa48f669debd1ab2 -->
+<!-- blueprint:generated sha256=77823139c48695efebb6be324b224cf58c502f3e1d78d2ab8e74f59332a3b899 -->
 
 ## Documents associés
 
@@ -26,6 +26,9 @@ Opérations fiables confiées aux commandes et scripts DevBlueprint.
 - [DES-002 — Architecture cible des extensions](../design/des-002-architecture-cible-des-extensions.md)
   Contrats proposés pour les modules, les agents, les workflows et la
   maintenance.
+- [DES-003 — Espaces de développement distants](../design/des-003-espaces-developpement-distants.md)
+  Exécution des opérations de développement par MCP dans un conteneur Docker
+  dédié.
 
 ### Décisions
 
@@ -48,6 +51,9 @@ Opérations fiables confiées aux commandes et scripts DevBlueprint.
   Vérifier le plan Copier, les outils verrouillés et les personnalisations.
 - [GUIDE-009 — Sécurité du contexte et des permissions](../guides/guide-009-securite-du-contexte-et-des-permissions.md)
   Préparer des références bornées et contrôler les permissions effectives.
+- [GUIDE-011 — Utiliser un espace de développement Docker](../guides/guide-011-espace-developpement-distant.md)
+  Déploiement, connexion, diagnostic et récupération d'un espace Docker pour
+  Codex et Hermes.
 
 ### Références
 
@@ -61,5 +67,8 @@ Opérations fiables confiées aux commandes et scripts DevBlueprint.
   Windows.
 - [REV-006 — Validation des fondations adaptatives V0.1](../reviews/rev-006-validation-des-fondations-adaptatives-v0-1.md)
   Consigner l’implémentation, ses preuves et les vérifications restantes.
+- [REV-007 — Revue indépendante des espaces de développement Docker](../reviews/rev-007-espaces-developpement-distants.md)
+  Constats et preuves de qualification du module remote-workspace avant
+  intégration.
 
 <!-- blueprint:tag-index:end -->

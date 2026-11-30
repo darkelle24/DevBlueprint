@@ -12,6 +12,7 @@ relations:
   - {type: relates_to, target: ARC-001}
   - {type: relates_to, target: REF-002}
   - {type: relates_to, target: DES-002}
+  - {type: relates_to, target: DES-003}
   - {type: relates_to, target: DEC-002}
   - {type: relates_to, target: DEC-003}
   - {type: relates_to, target: DEC-004}
@@ -61,7 +62,10 @@ et socle installé à `0.1.2`. La clôture reste ouverte.
   Gitmoji, changelog, audit et contrôle de release. Distribuer les cinq
   principes, les Skills et workflows fondamentaux, les contrats de profils
   et de capacités, trois modes et une préparation déterministe du contexte.
-  Vérifier les intégrations minimales Codex et Hermes.
+  Vérifier les intégrations minimales Codex et Hermes. Le module optionnel
+  d'espace distant est suivi dans le changement OpenSpec
+  [add-remote-workspace](../../openspec/changes/add-remote-workspace/proposal.md).
+  Des essais Docker, SSH et clients sont requis pour qualifier le déploiement.
 - **Dépendances et risques.** Revalider la roue et la mise à jour du socle
   installé depuis le candidat. Vérifier la préservation des personnalisations,
   les chemins Windows et Linux, la protection des données et les intégrations
@@ -219,7 +223,7 @@ les usages et les limites de ces études.
   avant engagement. Références DISC-001, DEC-005 et DES-002.
 
 <!-- blueprint:relations:start -->
-<!-- blueprint:generated sha256=e589bd35e301adabe076ef3dda7e4448045d9e6e32339980f7ebc2aba604c4dc -->
+<!-- blueprint:generated sha256=ba06bc257638a2007800a5a60f1800174469c063644ce3ee9f576840cd106e81 -->
 
 ## Relations documentaires
 
@@ -230,6 +234,7 @@ les usages et les limites de ces études.
 | Associé à | [ARC-001 — Architecture de DevBlueprint V0.1](../architecture/architecture.md) |
 | Associé à | [REF-002 — État et clôture de la V0.1](../reference/ref-002-cloture-de-la-v0-1.md) |
 | Associé à | [DES-002 — Architecture cible des extensions](des-002-architecture-cible-des-extensions.md) |
+| Associé à | [DES-003 — Espaces de développement distants](des-003-espaces-developpement-distants.md) |
 | Associé à | [DEC-002 — Développer DevBlueprint sur un socle installé et versionné](../decisions/self-hosting.md) |
 | Associé à | [DEC-003 — Standard Git Gitmoji et changelog de premier parent](../decisions/git-standard.md) |
 | Associé à | [DEC-004 — Réseau documentaire Markdown de DevBlueprint V0.1](../decisions/documentation.md) |

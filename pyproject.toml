@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=8,<10", "build>=1.2,<2", "hatchling>=1.27,<2"]
+test = ["pytest>=8,<10", "build>=1.2,<2", "hatchling>=1.27,<2", "mcp==1.30.0"]
 
 [project.scripts]
 blueprint = "devblueprint.cli:main"
