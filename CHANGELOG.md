@@ -4,6 +4,67 @@
 
 ## À paraître
 
+<!-- blueprint:commit ee3d74d101dbf300d72fe865f11a2ac17188e253 -->
+### ✨ feat(socle): Intégrer les fondations adaptatives V0.1
+
+Date : 2026-11-30
+Commit : [`ee3d74d101db`](https://github.com/darkelle24/DevBlueprint/commit/ee3d74d101dbf300d72fe865f11a2ac17188e253)
+
+#### Résumé
+
+Le socle réunit les validateurs verrouillés et prépare les workflows, les
+profils et le contexte des agents à partir des données locales du projet.
+
+#### ✨ Fonctionnalités
+
+- ✨ feat(modules): Exiger OpenSpec, Markdownlint et Lychee pour le développement
+  et la CI. Vérifier les liens et fragments locaux hors ligne et conserver
+  un contrôle Internet configurable.
+- ✨ feat(agents): Distribuer dix Skills et sept workflows, puis résoudre les
+  modes autonome, guidé et encadré. Réutiliser les Skills officielles OpenSpec
+  pour Codex et Hermes.
+- ✨ feat(distribution): Mettre à jour le socle installé via Copier et préserver
+  les fichiers personnalisés ainsi que les spécifications OpenSpec existantes.
+
+#### 👷 Intégration continue
+
+- 👷 ci(validation): Installer les outils verrouillés avant la validation CI
+  et ajouter des tâches VS Code pour les Skills, les workflows et le contexte.
+
+#### 📝 Documentation
+
+- 📝 docs(architecture, roadmap): Consigner les principes fondateurs, les
+  exigences OpenSpec, le parcours de migration et les limites des runtimes.
+
+#### ✅ Tests
+
+- ✅ test(socle): Vérifier le rendu et la mise à jour Copier, les contrôles
+  Windows et Linux, l’installation Docker de Markdownlint et la distribution
+  de la roue Python.
+
+#### Références et traçabilité
+
+- [Spécification des fondations adaptatives](openspec/specs/adaptive-foundations/spec.md)
+- [REV-006 — Validation des fondations adaptatives V0.1](docs/reviews/rev-006-validation-des-fondations-adaptatives-v0-1.md)
+
+<!-- blueprint:commit 6bba5311b5d2bb5986fa9b7bc6cc90435b3a42c6 -->
+### 📝 docs(roadmap): Consolider les jalons et la clôture V0.1
+
+Date : 2026-11-30
+Commit : [`6bba5311b5d2`](https://github.com/darkelle24/DevBlueprint/commit/6bba5311b5d2bb5986fa9b7bc6cc90435b3a42c6)
+
+#### Résumé
+
+La roadmap relie les jalons aux spécifications, aux preuves existantes et
+aux validations requises avant de clôturer la V0.1.
+
+#### 📝 Documentation
+
+- 📝 docs(roadmap): Décrire les dépendances et critères de passage des
+  versions, puis consigner l'état du socle et les chantiers de clôture.
+- 📝 docs(architecture): Relier la vision, les extensions proposées,
+  la documentation de l'architecture et les spécifications OpenSpec.
+
 <!-- blueprint:commit 89ca474cc6b872b61b5e0fa9fecf71d88e73533b -->
 ### ✨ feat(documentation): Stabiliser le réseau documentaire V0.1
 
