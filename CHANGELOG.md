@@ -4,6 +4,13 @@
 
 ## À paraître
 
+- ✨ feat(modules, remote-workspace): Ajouter un module optionnel pour déployer
+  un espace de développement Docker persistant et y accéder via MCP depuis
+  Codex ou Hermes. Le client conserve son authentification locale.
+  [Changement OpenSpec](openspec/changes/add-remote-workspace/proposal.md) ·
+  [Guide](docs/guides/guide-010-espace-developpement-distant.md) ·
+  [Revue](docs/reviews/rev-007-espaces-developpement-distants.md)
+
 <!-- blueprint:commit ee3d74d101dbf300d72fe865f11a2ac17188e253 -->
 ### ✨ feat(socle): Intégrer les fondations adaptatives V0.1
 

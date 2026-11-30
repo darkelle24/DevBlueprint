@@ -120,6 +120,15 @@ Les automatisations réutilisables sont des fonctions Python exposées par
 la CLI ou le SDK. Les agents choisissent les preuves, interprètent les
 résultats et rédigent les décisions selon [DEC-005](../decisions/deterministic-automation.md).
 
+## Espaces de développement à distance
+
+Le module optionnel remote-workspace distribue les actifs de son conteneur et
+génère les réglages MCP sur le poste. Il utilise le plan Docker de développement,
+un volume de projet dédié et un lanceur SSH borné sur l'hôte. Le client conserve
+sa connexion au fournisseur IA. La recette isole le processus distant, et
+l'opérateur contrôle les transferts réseau externes et l'administration Docker.
+[Design et critères de qualification](../design/des-003-espaces-developpement-distants.md)
+
 ## Réseau documentaire
 
 `documentation.py` partage le lecteur YAML, les types et la résolution

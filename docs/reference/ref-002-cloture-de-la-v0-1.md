@@ -22,6 +22,7 @@ relations:
   - {type: relates_to, target: REV-004}
   - {type: relates_to, target: REV-005}
   - {type: relates_to, target: REV-006}
+  - {type: relates_to, target: REV-007}
 evidence:
   - project.yml
   - pyproject.toml
@@ -146,7 +147,7 @@ périmètre d’origine.
 <!-- blueprint:tags:end -->
 
 <!-- blueprint:relations:start -->
-<!-- blueprint:generated sha256=639980c7406d48db4badc67bd4d999f66b91ad63238c011f85007c00dcce4dad -->
+<!-- blueprint:generated sha256=6d994aee5d4a597c4d0e94abb6861ef76ad0f3291d8ad7b9538c5ab920e5ae37 -->
 
 ## Relations documentaires
 
@@ -167,5 +168,6 @@ périmètre d’origine.
 | Associé à | [REV-004 — Validation du standard Git et des contrôles de release V0.1](../reviews/git-standard-stabilization.md) |
 | Associé à | [REV-005 — Validation du réseau documentaire V0.1](../reviews/documentation-network.md) |
 | Associé à | [REV-006 — Validation des fondations adaptatives V0.1](../reviews/rev-006-validation-des-fondations-adaptatives-v0-1.md) |
+| Associé à | [REV-007 — Revue indépendante des espaces de développement Docker](../reviews/rev-007-espaces-developpement-distants.md) |
 
 <!-- blueprint:relations:end -->

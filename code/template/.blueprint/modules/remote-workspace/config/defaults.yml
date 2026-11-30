@@ -1,0 +1,13 @@
+schema_version: 1
+values:
+  mode: docker-local
+  base_image: python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+  cpu: 2
+  memory_mb: 4096
+  agents: [codex]
+  host: null
+  port: 22
+  user: null
+  identity_file: null
+  known_hosts_file: null
+  workspace_name: null
