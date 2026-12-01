@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "devblueprint"
-version = "0.1.2"
+version = "1.0.0"
 description = "Versioned foundations and tooling for autonomous software projects"
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
