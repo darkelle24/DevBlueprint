@@ -587,6 +587,100 @@ entries:
 
       - [Roadmap](docs/design/roadmap.md)
 
+  b4588297ba7da1cc0d223ec095ee8ef14f739ae5:
+    compatibility: breaking
+    openspec:
+    - roadmap-generations
+    markdown: |
+      ### 💥 feat(roadmap, release)!: Intégrer le versionnement par générations
+
+      Date : 2026-12-01
+      Commit : [`b4588297ba7d`](https://github.com/darkelle24/DevBlueprint/commit/b4588297ba7da1cc0d223ec095ee8ef14f739ae5)
+
+      #### Résumé
+
+      Les jalons, OpenSpec et les preuves de livraison structurent la planification
+      et la préparation des releases. Le template distribue les nouveaux contrôles.
+
+      #### 💥 Roadmap, release et distribution
+
+      - 💥 feat(roadmap)!: Définir M01 à M08 et calculer les vues documentaires,
+        les dépendances et la prochaine livraison sans préattribuer de mineure.
+      - 💥 feat(release)!: Vérifier les préversions, les preuves Git de publication,
+        la compatibilité, les migrations et les références OpenSpec.
+      - 💥 feat(template)!: Distribuer les schémas, consignes et Skills et préparer
+        la migration Copier du socle 0.1.2 sur les projets existants.
+      - 💥 feat(tests)!: Couvrir les préversions, les archives OpenSpec,
+        la réservation de versions et la migration Copier sous Windows.
+
+      #### Compatibilité et migration
+
+      Le **BREAKING CHANGE** concerne la plage de CLI du verrou distribué.
+      Après migration du socle, utiliser une CLI 1.x.
+
+      #### Références et traçabilité
+
+      - [Manifeste de la roadmap](config/roadmap.yml)
+      - [Transition Copier](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
+  2d6387e9875b742f630fb89bfccc395da5c376c1:
+    compatibility: breaking
+    openspec:
+    - release-management
+    markdown: |
+      ---
+
+      ## 🔖 VERSION 1.0.0
+
+      Date : 2026-12-01
+      Commit : [`2d6387e9875b`](https://github.com/darkelle24/DevBlueprint/commit/2d6387e9875b742f630fb89bfccc395da5c376c1)
+
+      <!-- markdownlint-disable-next-line MD036 -->
+      **Changement de version : 0.1.2 → 1.0.0**
+
+      ### Résumé de la version
+
+      - 💥 feat(socle)!: Consolider la distribution Copier, les modules verrouillés
+        et la documentation de la première génération.
+      - 💥 feat(release)!: Rattacher la roadmap, OpenSpec et les preuves
+        de compatibilité à la préparation des versions.
+      - 💥 feat(version)!: Déclarer 1.0.0 comme candidat de M01 et préparer
+        la migration obligatoire du socle 0.1.2.
+
+      #### Résumé
+
+      La métadonnée du paquet Python déclare le candidat 1.0.0.
+
+      #### 💥 Version du produit
+
+      - 💥 feat(version)!: Passer le numéro du paquet Python à 1.0.0.
+
+      #### Compatibilité et migration
+
+      Le **BREAKING CHANGE** concerne les opérations de la CLI sur un verrou
+      de socle 0.1.2. Utiliser le parcours Copier de transition.
+
+      #### Références et traçabilité
+
+      - [Guide de migration](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
+  3102175e092a2ecda37bdead43962639fd3670bf:
+    markdown: |
+      ### 📝 docs(audit): Consigner le contre-audit Elephant Goldfish de la 1.0.0
+
+      Date : 2026-12-01
+      Commit : [`3102175e092a`](https://github.com/darkelle24/DevBlueprint/commit/3102175e092a2ecda37bdead43962639fd3670bf)
+
+      #### Résumé
+
+      REV-010 conserve le verdict bloqué de la revue du candidat et ses preuves.
+
+      #### 📝 Documentation
+
+      - 📝 docs(audit): Ajouter les blocages de CI, de migration et de qualification
+        de M01, puis relier le rapport à la documentation de release.
+
+      #### Références et traçabilité
+
+      - [Contre-audit REV-010](docs/reviews/rev-010-contre-audit-devblueprint-1-0-0.md)
 versions:
   0.1.1:
     status: historical
