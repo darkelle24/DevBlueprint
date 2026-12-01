@@ -14,7 +14,7 @@ summary: ''
 Préparation, contrôle et validation des versions de DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=1e1bb218e5fef6000fd3d52332b9a048bfcdc7e1789319fcda3574efa888ae05 -->
+<!-- blueprint:generated sha256=af6cd859ab66abea04803db97d7b7bc6920d184b6b394b82555072a613979349 -->
 
 ## Documents associés
 
@@ -56,5 +56,7 @@ Préparation, contrôle et validation des versions de DevBlueprint.
 - [REV-004 — Validation du standard Git et des contrôles de release V0.1](../reviews/git-standard-stabilization.md)
   Validation locale de la distribution, de la traçabilité et des contrôles
   d'audit et de release.
+- [REV-010 — Contre-audit Elephant Goldfish de DevBlueprint 1.0.0](../reviews/rev-010-contre-audit-devblueprint-1-0-0.md)
+  Quatre P1 et preuves encore requises pour clôturer M01.
 
 <!-- blueprint:tag-index:end -->
