@@ -3,17 +3,17 @@ targets:
   development:
     dockerfile: docker/Dockerfile
     context: .
-    image: devblueprint:0.1.2
+    image: devblueprint:1.0.0
     test: ["--version"]
     devcontainer: true
     ci: true
   ci:
     dockerfile: docker/Dockerfile
     context: .
-    image: devblueprint:0.1.2
+    image: devblueprint:1.0.0
     test: ["--version"]
   production:
     dockerfile: docker/Dockerfile
     context: .
-    image: devblueprint:0.1.2
+    image: devblueprint:1.0.0
     test: ["--version"]

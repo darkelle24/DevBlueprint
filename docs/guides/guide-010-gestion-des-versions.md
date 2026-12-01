@@ -4,10 +4,11 @@ id: GUIDE-010
 type: guide
 title: Gestion des versions, du changelog et des releases
 status: implemented
-summary: Politique SemVer, preuves de publication et adoption du changelog structuré.
+summary: Politiques de versionnement, preuves de publication et adoption du changelog structuré.
 tags: [git, changelog, release]
 relations:
   - {type: relates_to, target: DEC-003}
+  - {type: relates_to, target: DEC-010}
   - {type: relates_to, target: ARC-001}
   - {type: relates_to, target: DES-001}
   - {type: relates_to, target: GUIDE-002}
@@ -29,11 +30,14 @@ verrou appartiennent au parcours de mise à jour du socle.
 | --- | --- |
 | 🛠️ PATCH | Correction et stabilisation compatibles |
 | 🧩 MINOR | Contrat compatible ou nouvelle fonctionnalité |
-| 🧱 MAJOR | Première version stable puis changements incompatibles |
+| 🧱 MAJOR | Génération fonctionnelle avec product_evolution ou rupture après stabilisation avec semver_strict |
 | 🧪 ALPHA, 🔬 BETA, 🎯 RC | Préversions numérotées, liées à leur version finale |
 | 🚧 UNRELEASED, 📦 SERIES, 🔖 RELEASE | Travail en cours, famille et commit de release |
 
-Le classement suit SemVer 2.0.0. `0.1.10` suit `0.1.9`.
+La précédence suit SemVer 2.0.0. `0.1.10` suit `0.1.9`.
+DevBlueprint sélectionne `policy.versioning: product_evolution`.
+Les enfants peuvent choisir `semver_strict`.
+[Décision de versionnement](../decisions/dec-010-versionnement-produit.md)
 Une rupture durant `0.x` peut relever d'un MINOR, avec des preuves de
 compatibilité et un parcours de migration explicite. Une RC requiert les
 contrôles du type final. Le catalogue de versions privilégie les versions
@@ -53,7 +57,7 @@ Voir aussi [les contrats](../reference/contracts.md).
 projet. Cette source YAML génère `CHANGELOG.md` et les requêtes JSON.
 La politique par défaut est dans
 [`release-defaults.yml`](../../code/template/.blueprint/git/release-defaults.yml).
-Ses clés `emoji`, `channels`, `breaking_pre_1`, `categories` et `audit`
+Ses clés `versioning`, `emoji`, `channels`, `breaking_pre_1`, `categories` et `audit`
 sont surchargeables sous `policy` dans le fichier projet.
 
 | Clé | Usage |
@@ -158,6 +162,42 @@ souhaité avec `changelog migrate`. Exécuter ensuite
 existant, simuler d'abord la mise à jour Copier et la conversion du journal.
 Les grandes archives sont consultables par les requêtes ciblées.
 
+### Attribuer une mineure ou un patch
+
+Laisser `targets: []` pour une fonctionnalité sans release réservée. Passer
+son état à `validated` une fois l’implémentation, les critères d’acceptation,
+les tests et la documentation vérifiés. Consigner les fichiers dans
+`documents` et `evidence`. Clore les tâches OpenSpec associées et faire
+approuver le candidat commité dans un rapport indépendant avec
+`target_version: null`. Un lot demandant un audit global doit disposer
+d’un rapport global approuvé.
+
+~~~shell
+blueprint release suggest --feature M01-F01 --feature M01-F02 --json
+blueprint release prepare --version <version-proposée> --feature M01-F01 --feature M01-F02 --apply --ack approval
+~~~
+
+Ajouter `--kind patch` à la suggestion d’un lot de maintenance compatible.
+Regrouper des fonctionnalités cohérentes d’un même jalon. La préparation
+recalcule le numéro sous verrou et réserve un seul lot actif dans le registre.
+Le contrôle du candidat numéroté suit ensuite la procédure de release. Les
+identifiants OpenSpec restent liés à la fonctionnalité, et la publication
+est attribuée après vérification des preuves Git.
+
+### Décrire la compatibilité
+
+Ajouter `compatibility_notes` aux entrées ou à la fiche de release pour
+signaler les changements de contrat (`contract`), interventions
+(`manual_action`), dépréciations (`deprecation`) et ajouts de rétrocompatibilité
+(`backward_compatibility`). Fournir une description et les références utiles.
+Une rupture effective utilise 💥 et `!` ainsi que **BREAKING CHANGE**.
+Pour chaque migration obligatoire, inscrire le chemin versionné des tests
+exécutés dans `validation` et renseigner `verification.tools`,
+`verification.tests_passed`, `verification.customizations_preserved` et
+`verification.recovery_verified`. Documenter les risques résiduels et tester
+les commandes sur un projet représentatif.
+[Standard de changelog](../../code/template/.blueprint/instructions/git/changelog.md)
+
 <!-- blueprint:tags:start -->
 <!-- blueprint:generated sha256=c7cc08b12ff6b2adb32ec784e2d76b9a79846f80157921db96ee57357fb10e40 -->
 
@@ -170,13 +210,14 @@ Les grandes archives sont consultables par les requêtes ciblées.
 <!-- blueprint:tags:end -->
 
 <!-- blueprint:relations:start -->
-<!-- blueprint:generated sha256=07425e4f85c0fe147f21c2e0121d2c83e51cee6fb1d0200641c7075158538eb7 -->
+<!-- blueprint:generated sha256=040040b14d624823462fde9514c4b88f1869a0a928ae125103a182d524892a75 -->
 
 ## Relations documentaires
 
 | Relation | Document |
 | --- | --- |
 | Associé à | [DEC-003 — Standard Git Gitmoji et changelog de premier parent](../decisions/git-standard.md) |
+| Associé à | [DEC-010 — Versionner DevBlueprint par générations fonctionnelles](../decisions/dec-010-versionnement-produit.md) |
 | Associé à | [ARC-001 — Architecture de DevBlueprint V0.1](../architecture/architecture.md) |
 | Associé à | [DES-001 — Roadmap globale de DevBlueprint](../design/roadmap.md) |
 | Associé à | [GUIDE-002 — Bootstrap et auto-mise à jour de DevBlueprint](bootstrap.md) |

@@ -163,7 +163,9 @@ def qualification(rules: Policy, emoji: str, kind: str, scope: str | None, break
         issues.append("commit-type-not-allowed")
     if emoji_name is None:
         issues.append("unknown-unicode-gitmoji")
-    elif emoji_name not in settings["types"].get(kind, ()):
+    elif emoji_name not in settings["types"].get(kind, ()) and not (
+        emoji_name == "boom" and (breaking or editorial) and kind in settings["types"]
+    ):
         issues.append("gitmoji-type-mismatch")
     if emoji_name == "boom" and not (breaking or editorial):
         issues.append("breaking-gitmoji-requires-breaking-marker")
@@ -214,6 +216,10 @@ def message_result(rules: Policy, message: str, *, merge: bool = False, email: s
     emoji, kind, scope, bang, _ = match.groups()
     emoji_name, invalid = qualification(rules, emoji, kind, scope, bool(bang or breaking_footer))
     issues.extend(invalid)
+    if settings.get("breaking_gitmoji") and (bang or breaking_footer) and emoji_name != "boom":
+        issues.append("breaking-marker-requires-boom")
+    if settings.get("breaking_gitmoji") and breaking_footer and not bang:
+        issues.append("breaking-marker-requires-bang")
     openspec = [line for line in trailers if line.startswith("OpenSpec:")]
     valid_references = all(re.fullmatch(r"OpenSpec: [a-z0-9]+(?:-[a-z0-9]+)*", line) for line in openspec)
     if ((settings["openspec"] == "required" and not openspec and not subject_only)
@@ -243,11 +249,26 @@ def boundary(sequence: list[str], after: str | None) -> int:
     return sequence.index(after) + 1
 
 
+def committed_message(root: Path, rules: Policy, item: Commit) -> dict:
+    result = message_result(rules, item.message, merge=len(item.parents) > 1, email=item.email)
+    cutoff = rules.data.get("breaking_gitmoji_after")
+    strict = rules.data.get("breaking_gitmoji", False)
+    if strict and cutoff and query(root, "merge-base", "--is-ancestor", item.sha, cutoff).returncode == 0:
+        strict = False
+        result["issues"] = [issue for issue in result["issues"]
+                            if issue not in {"breaking-marker-requires-boom", "breaking-marker-requires-bang"}]
+        result["ok"] = not result["issues"]
+    if item.sha in rules.data.get("historical_gitmoji_mismatches", []):
+        result["issues"] = [issue for issue in result["issues"] if issue != "gitmoji-type-mismatch"]
+        result["ok"] = not result["issues"]
+    return result | {"breaking_gitmoji": strict}
+
+
 def validate_items(root: Path, rules: Policy, shas: list[str]) -> dict:
     invalid = []
     for sha in shas:
         item = commit(root, sha)
-        result = message_result(rules, item.message, merge=len(item.parents) > 1, email=item.email)
+        result = committed_message(root, rules, item)
         if not result["ok"]:
             invalid.append({"sha": sha, "issues": result["issues"]})
     return {"ok": not invalid, "checked": len(shas), "invalid": invalid}

@@ -9,8 +9,8 @@ from urllib.parse import quote
 from .core import Error
 
 
-MARKER = re.compile(r"<!-- blueprint:(tags|relations|backlinks|tag-index):(start|end) -->")
-MARKER_LIKE = re.compile(r"^ {0,3}<!--\s*blueprint:(?:tags|relations|backlinks|tag-index)\b")
+MARKER = re.compile(r"<!-- blueprint:(tags|relations|backlinks|tag-index|roadmap):(start|end) -->")
+MARKER_LIKE = re.compile(r"^ {0,3}<!--\s*blueprint:(?:tags|relations|backlinks|tag-index|roadmap)\b")
 FENCE = re.compile(r"^ {0,3}(\x60{3,}|~{3,})(.*)$")
 RAW_CODE = re.compile(r"^ {0,3}<(pre|script|style|textarea)(?=[\s>])", re.IGNORECASE)
 SEAL = re.compile(r"<!-- blueprint:generated sha256=([0-9a-f]{64}) -->\n")

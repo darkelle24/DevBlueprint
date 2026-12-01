@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import re
-from contextlib import nullcontext
+from contextlib import nullcontext, redirect_stderr
+from io import StringIO
+from shlex import split
 
-from . import changelog, git_standard as git, modules, release_ledger as ledger, versions
+from . import audit, changelog, git_standard as git, modules, release_ledger as ledger, versions
 from .core import Error, Project, atomic_write, portable
 
 
 TASK = re.compile(r"(?m)^\s*(?:[-*+]|\d+\.)\s+\[([ xX])\]\s+\S")
-CHANGE_ID = re.compile(r"(?:\d{4}-\d{2}-\d{2}-)?([a-z0-9]+(?:-[a-z0-9]+)*)\Z")
+DATED_CHANGE = re.compile(r"\d{4}-\d{2}-\d{2}-([a-z0-9]+(?:-[a-z0-9]+)*)\Z")
 
 
 def sequence(project: Project, rules: git.Policy, *, at: str | None = None) -> list[str]:
@@ -32,15 +34,39 @@ def tags(project: Project, rules: git.Policy, shas: list[str]) -> list[dict]:
     return sorted(result, key=lambda item: (versions.require(item["version"]), item["tag"]), reverse=True)
 
 
+def publication_evidence(data: dict, shas: list[str], tags: list[dict]) -> tuple[dict, list[str]]:
+    index = ledger.positions(shas)
+    ordered, invalid = ledger.publication_boundaries(data, index)
+    by_tag = {row["tag"]: row for row in tags if row["on_main"] and row["version_matches"]}
+    verified = {}
+    for value, item in ordered.items():
+        tag = by_tag.get(item["tag"])
+        if (tag and tag["version"] == value and tag["commit"] == item["commit"]
+                and index[item["commit"]] >= index[item["through"]]):
+            verified[value] = item
+        else:
+            invalid.append(value)
+    return verified, invalid
+
+
+def published_records(project: Project, rules: git.Policy, shas: list[str], *, records=None) -> dict:
+    if not shas:
+        return {}
+    committed = ledger.load(project, shas[-1])
+    if not committed:
+        return {}
+    available = tags(project, rules, shas) if records is None else records
+    return publication_evidence(committed, shas, available)[0]
+
+
 def inventory(project: Project, rules: git.Policy, *, prereleases: bool = False) -> dict:
     shas = sequence(project, rules)
     records = tags(project, rules, shas)
     data = ledger.load(project) or {"versions": {}}
     stable = next((row["version"] for row in records
                    if row["on_main"] and row["version_matches"] and not row["prerelease"]), None)
-    verified = {(item["version"], item["tag"], item["commit"]) for item in records if item["version_matches"]}
-    recorded = {value: item for value, item in data["versions"].items() if item["status"] == "published"}
-    published = [value for value, item in recorded.items() if (value, item["tag"], item["commit"]) in verified]
+    published = published_records(project, rules, shas, records=records)
+    recorded = {value for value, item in data["versions"].items() if item["status"] == "published"}
     return {
         "ok": True,
         "declared": changelog.version(project.root, rules, shas[-1] if shas else None)[0],
@@ -49,7 +75,7 @@ def inventory(project: Project, rules: git.Policy, *, prereleases: bool = False)
         "tagged": [row for row in records if prereleases or not row["prerelease"]],
         "published": sorted((v for v in published if prereleases or not versions.require(v).prerelease),
                             key=versions.require, reverse=True),
-        "unverified_publication_records": sorted(recorded.keys() - set(published), key=versions.require, reverse=True),
+        "unverified_publication_records": sorted(recorded - published.keys(), key=versions.require, reverse=True),
         "historical": sorted((v for v, item in data["versions"].items() if item["status"] == "historical"),
                              key=versions.require, reverse=True),
     }
@@ -81,7 +107,8 @@ def changelog_view(project: Project, rules: git.Policy, *, apply: bool = False, 
 
 
 def prepare_draft(project: Project, rules: git.Policy, value: str, *, summary: list[str],
-                  milestone: str | None, compatibility: str | None, apply: bool) -> dict:
+                  milestone: str | None, compatibility: str | None, apply: bool,
+                  features=(), approved: bool = False) -> dict:
     root = project.root
     with project.project_lock() if apply else nullcontext():
         data = require_ledger(project)
@@ -95,9 +122,31 @@ def prepare_draft(project: Project, rules: git.Policy, value: str, *, summary: l
             raise Error("A tag already exists at this SemVer precedence")
         if current is None or versions.compare(target, current) < 0:
             raise Error("A draft requires a known product version and a target at least as recent")
+        allocation = None
+        if features:
+            if apply and not approved:
+                raise Error("Numbering roadmap features requires explicit human approval (--ack approval)")
+            kind = versions.kind(target).lower()
+            allocation = feature_allocation(project, rules, data, shas, features, kind=kind)
+            if value != allocation["suggested"] or milestone not in {None, allocation["milestone"]}:
+                raise Error(f"Current allocation is {allocation['suggested']} for {allocation['milestone']}")
+        active = data["versions"].get(data.get("target"), {})
+        final = data["versions"].get(str(target.truncate()), {})
+        active_version = versions.parse(data.get("target"))
+        active_family = data["versions"].get(str(active_version.truncate()), {}) if active_version else {}
+        if (active_family.get("allocation") and active["status"] in {"planned", "in-development"}
+                and active_version.truncate() != target.truncate()):
+            raise Error(f"Complete the active roadmap release {data['target']} before preparing a different target")
         item = data["versions"].setdefault(value, {"status": "planned"})
         if item["status"] not in {"planned", "in-development"}:
             raise Error("Only planned or in-development release records can be prepared")
+        if target.prerelease and final.get("allocation"):
+            item.update(features=final["features"], milestone=final["milestone"], through=final["through"])
+        if (item.get("allocation") or final.get("allocation")) and milestone not in {None, item.get("milestone")}:
+            raise Error("The milestone of an allocated release cannot be changed")
+        if allocation and "allocation" not in item:
+            item.update(features=allocation["roadmap_features"], milestone=allocation["milestone"],
+                        allocation=allocation["allocation"], through=head)
         if summary:
             item["summary"] = summary
         if milestone:
@@ -150,7 +199,9 @@ def entry_rows(data: dict, index: dict[str, int]) -> list[dict]:
                     "scopes": [s.strip() for s in (scopes or "").split(",") if s.strip()],
                     "description": description, "modules": entry.get("modules", []),
                     "compatibility": "breaking" if breaking else entry.get("compatibility", "unknown"),
-                    **{k: entry.get(k, []) for k in ("references", "openspec", "migrations", "commits", "tasks")},
+                    "breaking_qualified": bool(breaking and git.normalize_emoji(emoji) == git.normalize_emoji("💥")),
+                    **{k: entry.get(k, []) for k in ("references", "openspec", "migrations", "commits", "tasks",
+                                                      "features", "compatibility_notes")},
                 })
             result.extend(current)
     return result
@@ -199,7 +250,7 @@ def query_entries(project: Project, rules: git.Policy, *, version=None, series=N
     selected = {value: item for value, item in data["versions"].items()
                 if (value == version or series and value.startswith(series[:-1])
                     or not version and not series and (migration or openspec or lower or upper))
-                and within(value) and (not migration or item.get("migrations"))
+                and within(value) and (not migration or item.get("migrations") or item.get("migration_details"))
                 and (not openspec or openspec in item.get("openspec", []))}
     _, archive = ledger.archive_sections(data)
     return {"ok": True, "total": len(rows), "entries": rows[:limit], "versions": selected,
@@ -212,7 +263,6 @@ def metadata_issues(project: Project, rules: git.Policy, data: dict, shas: list[
     index = ledger.positions(shas)
     history_commits = {}
     valid = changelog.reference_checker(project, path, ledger.render(data, index), at)
-    actual_tags = None
 
     def linked_source(reference: str) -> bool:
         if "://" in reference or reference.startswith("#"):
@@ -228,6 +278,11 @@ def metadata_issues(project: Project, rules: git.Policy, data: dict, shas: list[
             for reference in item.get(key, []):
                 if not linked_source(reference):
                     issues.append({"code": "invalid-ledger-reference", "subject": subject, "reference": reference})
+        for note in item.get("compatibility_notes", []):
+            for reference in note.get("references", []):
+                if not valid(reference):
+                    issues.append({"code": "invalid-compatibility-reference", "subject": subject,
+                                   "reference": reference})
 
     for sha, item in data["entries"].items():
         references(sha, item)
@@ -245,17 +300,21 @@ def metadata_issues(project: Project, rules: git.Policy, data: dict, shas: list[
             history_commits[other] = sha
     for value, item in data["versions"].items():
         references(value, item)
+        for migration in item.get("migration_details", []):
+            details = [("validation", linked_source), ("guide", valid)]
+            for field, verifies in details:
+                if (reference := migration.get(field)) and not verifies(reference):
+                    issues.append({"code": "invalid-migration-evidence", "subject": value, "reference": reference})
+            if "command" in migration and not migration_command(migration["command"]):
+                issues.append({"code": "unknown-migration-command", "subject": value, "command": migration["command"]})
         if item["status"] != "published":
             continue
-        if actual_tags is None:
-            actual_tags = {row["tag"]: row for row in tags(project, rules, shas)}
-        tag = actual_tags.get(item["tag"])
-        if (not tag or tag["version"] != value or tag["commit"] != item["commit"]
-                or not tag["version_matches"] or index.get(item["commit"], -1) < index.get(item["through"], 0)):
-            issues.append({"code": "publication-evidence-mismatch", "version": value})
         for change in item.get("openspec", []):
             if data.get("changes", {}).get(change, {}).get("released_in") != value:
                 issues.append({"code": "publication-change-mismatch", "version": value, "change": change})
+    if any(item["status"] == "published" for item in data["versions"].values()):
+        _, invalid = publication_evidence(data, shas, tags(project, rules, shas))
+        issues.extend({"code": "publication-evidence-mismatch", "version": value} for value in invalid)
     for name, item in data.get("changes", {}).items():
         references(name, item)
         for dependency in item.get("dependencies", []):
@@ -264,15 +323,29 @@ def metadata_issues(project: Project, rules: git.Policy, data: dict, shas: list[
     return issues
 
 
-def openspec_states(project: Project, rules: git.Policy, data: dict, target: str, *, at: str | None = None,
-                    active: bool) -> dict:
-    folder = rules.data["release"]["openspec_changes"]
-    associations = data.get("changes", {})
-    required = {name for name, item in associations.items() if item["targets"][-1] == target
-                and item.get("required", True) and item.get("status") not in {"abandoned", "deferred"}}
-    required.update(data["versions"].get(target, {}).get("openspec", []))
-    if not active or not folder:
-        return {"check": "openspec-tasks", "ok": not required, "state": "not-applicable", "pending": sorted(required)}
+def migration_command(command: str) -> bool:
+    try:
+        args = split(command)
+    except ValueError:
+        return False
+    if not args:
+        return False
+    if args[0] != "blueprint":
+        # External commands require human verification with the cited migration test.
+        return True
+    if len(args) == 1 or any(option in {"-h", "--help", "--version"} for option in args[1:]):
+        return False
+    from .cli import parser
+
+    with redirect_stderr(StringIO()):
+        try:
+            parser().parse_args(args[1:])
+        except SystemExit:
+            return False
+    return True
+
+
+def openspec_locations(project: Project, folder: str, references, *, at: str | None = None) -> dict:
     base = project.path(folder)
     candidates: dict[str, list[tuple[str, str]]] = {}
     if at:
@@ -280,7 +353,8 @@ def openspec_states(project: Project, rules: git.Policy, data: dict, target: str
     else:
         paths = [p.relative_to(project.root).as_posix() for p in base.glob("*/proposal.md")]
         paths += [p.relative_to(project.root).as_posix() for p in base.glob("archive/*/proposal.md")]
-    for path in paths:
+    references = set(references)
+    for path in sorted(paths):
         parts = path.removeprefix(folder + "/").split("/")
         if parts[-1] != "proposal.md" or len(parts) not in (2, 3):
             continue
@@ -288,16 +362,44 @@ def openspec_states(project: Project, rules: git.Policy, data: dict, target: str
         if len(parts) == 3 and not archived:
             continue
         name = parts[-2]
-        match = CHANGE_ID.fullmatch(name) if archived else None
-        canonical = match[1] if match else name
-        candidates.setdefault(canonical, []).append((path.rsplit("/", 1)[0] + "/tasks.md", "archived" if archived else "active"))
+        location = path.rsplit("/", 1)[0]
+        state = "archived" if archived else "active"
+        alias = DATED_CHANGE.fullmatch(name) if archived else None
+        identities = [name, alias[1]] if alias else [name]
+        owners = references.intersection(identities)
+        for identity in owners:
+            candidates.setdefault(identity, []).append((location, "ambiguous" if len(owners) > 1 else state))
+    return candidates
+
+
+def openspec_states(project: Project, rules: git.Policy, data: dict, target: str, *, at: str | None = None,
+                    active: bool, roadmap_changes=(), known_changes=()) -> dict:
+    folder = rules.data["release"]["openspec_changes"]
+    associations = data.get("changes", {})
+    targets = release_targets(target)
+    required = {name for name, item in associations.items() if item["targets"][-1] in targets
+                and item.get("required", True) and item.get("status") not in {"abandoned", "deferred"}}
+    required.update(roadmap_changes)
+    for value in targets:
+        required.update(data["versions"].get(value, {}).get("openspec", []))
+    if not active or not folder:
+        return {"check": "openspec-tasks", "ok": not required, "state": "not-applicable", "pending": sorted(required)}
+    reported = required | {key for key, row in associations.items() if targets.intersection(row["targets"])}
+    references = reported | set(known_changes) | associations.keys()
+    for item in data["versions"].values():
+        references.update(item.get("openspec", []))
+    candidates = openspec_locations(project, folder, references, at=at)
     states = {}
-    for name in sorted(required | {key for key, row in associations.items() if target in row["targets"]}):
+    for name in sorted(reported):
         options = candidates.get(name, [])
         if len(options) != 1:
             states[name] = "ambiguous" if options else "missing"
             continue
-        path, state = options[0]
+        directory, state = options[0]
+        if state == "ambiguous":
+            states[name] = state
+            continue
+        path = directory + '/tasks.md'
         local = project.path(path)
         text = changelog.snapshot(project.root, at, path) if at else local.read_text(encoding="utf-8") if local.is_file() else None
         tasks = TASK.findall(text or "")
@@ -306,8 +408,17 @@ def openspec_states(project: Project, rules: git.Policy, data: dict, target: str
     return {"check": "openspec-tasks", "ok": not pending, "state": "checked", "pending": pending, "changes": states}
 
 
+def release_targets(target: str) -> set[str]:
+    return {target, str(versions.require(target).truncate())}
+
+
+def release_records(data: dict, target: str) -> list[dict]:
+    return [data["versions"][value] for value in sorted(release_targets(target)) if value in data["versions"]]
+
+
 def targeted_changes(data: dict, target: str | None) -> list[dict]:
-    return [item for item in data.get("changes", {}).values() if target and item["targets"][-1] == target
+    targets = release_targets(target) if target else set()
+    return [item for item in data.get("changes", {}).values() if item["targets"][-1] in targets
             and item.get("status") not in {"abandoned", "deferred"}]
 
 
@@ -317,7 +428,139 @@ def minimum_kind(current, policy: dict, *, breaking: bool, feature: bool) -> str
     return "MINOR" if feature else "PATCH"
 
 
-def proposal(project: Project, rules: git.Policy, *, channel: str | None = None) -> dict:
+RELEASE_TYPES = ("PATCH", "MINOR", "MAJOR")
+
+
+def version_type(target, previous, policy: dict, *, breaking: bool, feature: bool, explicit: bool) -> dict:
+    final = target.truncate()
+    actual = versions.kind(final, previous)
+    minimum = minimum_kind(previous or final, policy, breaking=breaking, feature=feature)
+    strict = policy["versioning"] == "semver_strict"
+    reset = (not strict or actual == "PATCH" or
+             final.patch == 0 and (actual != "MAJOR" or final.minor == 0))
+    compatible_major = bool(strict and explicit and previous and previous.major and actual == "MAJOR" and not breaking)
+    return {"check": "release-type-compatibility",
+            "ok": reset and not compatible_major and RELEASE_TYPES.index(actual) >= RELEASE_TYPES.index(minimum),
+            "actual": actual, "minimum": minimum, "components_reset": reset}
+
+
+def prerelease_base(data: dict, current):
+    if not current.prerelease:
+        return None
+    final = current.truncate()
+    for value in (str(final), str(current)):
+        previous = versions.parse(data["versions"].get(value, {}).get("previous"))
+        if previous and previous.truncate() < final:
+            return previous
+    return None
+
+
+def breaking_evidence(project, rules, data, commits, messages, rows) -> bool:
+    def qualified(item, result):
+        subject = item.message.splitlines()
+        match = git.SUBJECT.fullmatch(subject[0]) if subject else None
+        return bool(result["ok"] and result["breaking"] and match and match[4]
+                    and git.normalize_emoji(match[1]) == "💥")
+
+    root = project.root
+    integrations = {item.sha: item for item in commits}
+    qualified_commits = {item.sha for item, result in zip(commits, messages) if qualified(item, result)}
+    for row in rows:
+        sha = row["sha"]
+        entry = data["entries"][sha]
+        if not row["breaking_qualified"] or "**BREAKING CHANGE**" not in entry["markdown"]:
+            continue
+        if sha in qualified_commits:
+            return True
+        item = integrations[sha]
+        merged = row.get("commits", [])
+        if merged and len(item.parents) > 1:
+            actual = set(git.output(root, "rev-list", sha, "^" + item.parents[0]).splitlines())
+            for child_sha in actual.intersection(merged) - {sha}:
+                child = git.commit(root, child_sha)
+                if qualified(child, git.committed_message(root, rules, child)):
+                    return True
+    return False
+
+
+def feature_allocation(project: Project, rules: git.Policy, data: dict, shas: list[str], features, *,
+                       kind: str | None = None) -> dict:
+    from .roadmap import Roadmap
+
+    selected = sorted(set(features))
+    head = shas[-1] if shas else None
+    branch = git.query(project.root, "symbolic-ref", "-q", "HEAD").stdout.strip()
+    if not head or branch != f"refs/heads/{rules.data['main_branch']}" or git.revision(project.root, "HEAD") != head:
+        raise Error("Roadmap allocation requires the committed main candidate")
+    planning = Roadmap(project, at=head)
+    if not planning.configured or planning.data != Roadmap(project).data or planning.issues():
+        raise Error("Validate and commit the roadmap before allocating a release")
+    if any(key not in planning.features or planning.features[key]["targets"] for key in selected):
+        raise Error("Select roadmap features without a numbered delivery target")
+    milestones = {key.rsplit("-", 1)[0] for key in selected}
+    if len(milestones) != 1:
+        raise Error("Group features from the same milestone")
+    milestone = milestones.pop()
+    result = {"ok": True, "roadmap_features": selected, "milestone": milestone}
+    active = data.get("target")
+    for value, item in data["versions"].items():
+        if versions.require(value).prerelease and data["versions"].get(item["final"], {}).get("allocation"):
+            continue
+        if not (set(selected) & set(item.get("features", []))):
+            continue
+        if (active and versions.require(active).truncate() == versions.require(value) and item.get("allocation")
+                and item["status"] in {"planned", "in-development"}
+                and selected == sorted(item["features"]) and kind in {None, versions.kind(versions.require(value)).lower()}):
+            return result | {"suggested": value, "allocation": item["allocation"]}
+        raise Error(f"These features already belong to release {value}")
+    if data["versions"].get(active, {}).get("status") in {"planned", "in-development"}:
+        raise Error(f"Complete the active release {active} before numbering roadmap features")
+    for key in selected:
+        pending = {name: values for name, values in planning.delivery_blockers(key).items() if values}
+        if pending:
+            raise Error(f"Feature {key} has outstanding acceptance, evidence or dependencies: {pending}")
+    kind = kind or "minor"
+    if kind not in {"minor", "patch"}:
+        raise Error("Choose a minor or patch allocation for unnumbered features")
+    review = audit.status(project, rules, shas, committed_only=True)
+    requires_global = any(planning.features[key]["audit"] == "global" for key in selected)
+    if not review["approved"] or (requires_global and not any(
+        report["eligible"] and report["scope"] == "global" and report["verdict"] == "approved"
+        for report in review["reports"]
+    )):
+        raise Error("An approved independent audit of the unnumbered candidate is required, with blockers resolved")
+    current = versions.require(changelog.version(project.root, rules, head)[0])
+    if current.prerelease:
+        raise Error("Complete the current pre-release family before numbering new roadmap features")
+    proposal(project, rules, requested=kind)
+    records = tags(project, rules, shas)
+    tagged = [versions.require(row["version"]).truncate() for row in records
+              if row["version_matches"] and not row["prerelease"]]
+    base = max([current.truncate(), *tagged])
+    occupied = {str(versions.require(value).truncate()) for value in [
+        *planning.releases, *data["versions"], *(row["version"] for row in records)
+    ]}
+    increment = f"next_{kind}"
+    target = getattr(base, increment)()
+    while str(target) in occupied:
+        target = getattr(target, increment)()
+    changes = {name for key in selected for name in planning.features[key].get("changes", [])}
+    tasks = openspec_states(project, rules, data, str(target), at=head, active=True,
+                            roadmap_changes=changes, known_changes=planning.associations)
+    if not tasks["ok"]:
+        raise Error("Complete the associated OpenSpec tasks: " + ", ".join(tasks["pending"]))
+    return result | {"suggested": str(target), "base": str(base), "type": kind.upper(),
+                     "allocation": {"candidate": head, "audit": review["latest"]},
+                     "review_required": True}
+
+
+def proposal(project: Project, rules: git.Policy, *, channel: str | None = None,
+             requested: str | None = None, features=()) -> dict:
+    if features:
+        if channel:
+            raise Error("Allocate a stable release number before preparing pre-release channels")
+        return feature_allocation(project, rules, require_ledger(project),
+                                  sequence(project, rules), features, kind=requested)
     data = ledger.load(project) or {"entries": {}, "versions": {}}
     policy = ledger.settings(data)
     shas = sequence(project, rules)
@@ -326,41 +569,81 @@ def proposal(project: Project, rules: git.Policy, *, channel: str | None = None)
     records = tags(project, rules, shas)
     stable = next((row for row in records if row["version_matches"] and not row["prerelease"]), None)
     index = ledger.positions(shas)
-    start = index[stable["commit"]] + 1 if stable else 0
+    start = max(index[stable["commit"]] + 1 if stable else 0, ledger.editorial_cutoff(data, index) + 1)
     current = versions.parse(stable["version"] if stable else declared)
+    previous = prerelease_base(data, current) if current else None
+    base = previous or current
+    explicit = "versioning" in data.get("policy", {})
     report = changelog.scan(project, rules)
     relevant = [item for item in report["documented"] + report["missing"] if index[item["sha"]] >= start]
     paths = sorted(set().union(*(git.changed(root, git.commit(root, item["sha"])) for item in relevant)))
     rows = [row for row in entry_rows(data, index) if index.get(row["sha"], -1) >= start]
     target = data.get("target")
-    changes = targeted_changes(data, target)
+    declared_version = versions.parse(declared)
+    evidence_target = target or (declared if declared_version and declared_version.prerelease else None)
+    changes = targeted_changes(data, evidence_target)
     record = data["versions"].get(target, {})
+    family = release_records(data, evidence_target) if evidence_target else []
     breaking = (any(item["breaking"] or data["entries"].get(item["sha"], {}).get("compatibility") == "breaking"
                     for item in relevant)
-                or any(item.get("compatibility") == "breaking" for item in [*rows, *changes, record]))
+                or any(item.get("compatibility") == "breaking" for item in [*rows, *changes, *family]))
     feature = (any(item["type"] == "feat" for item in relevant + rows)
                or any(item.get("change_type") == "feat" for item in changes))
-    kind = minimum_kind(current, policy, breaking=breaking, feature=feature).lower()
+    kind = minimum_kind(base, policy, breaking=breaking, feature=feature).lower()
+    if requested:
+        levels = ("patch", "minor", "major")
+        if levels.index(requested) < levels.index(kind):
+            raise Error(f"Release evidence requires at least {kind}")
+        if requested == "major" and base and base.major and not breaking and policy["versioning"] == "semver_strict":
+            raise Error("Strict SemVer requires a stable public compatibility break for a major release")
+        kind = requested
     if channel and channel not in policy["channels"]:
         raise Error("Pre-release channel is not enabled")
     recommended = None
-    initial_target = bool(not stable and target and target == declared and not channel
-                          and record.get("status") in {"planned", "in-development"})
+    initial_target = False
     if current:
-        if initial_target:
+        final = current.truncate()
+        eligible_initial = not (requested or stable or channel or breaking) and target == declared and (
+            record.get("status") in {"planned", "in-development"} and not current.prerelease)
+        if eligible_initial and version_type(final, None, policy, breaking=False, feature=feature, explicit=explicit)["ok"]:
             recommended = current
-            kind = versions.kind(current.truncate()).lower()
-        elif current.prerelease:
-            recommended = current.truncate()
-        elif relevant or changes:
-            recommended = getattr(current, f"next_{kind}")()
+            kind = versions.kind(final).lower()
+            initial_target = True
+        elif (current.prerelease and not requested and
+              version_type(final, previous, policy, breaking=breaking,
+                           feature=feature, explicit=explicit)["ok"]):
+            recommended = final
+            kind = versions.kind(final, previous).lower()
+        elif requested or relevant or changes or breaking or current.prerelease:
+            recommended = getattr(base.truncate(), f"next_{kind}")()
+            if recommended < current:
+                recommended = getattr(current.truncate(), f"next_{kind}")()
         if channel and recommended:
             used = [versions.require(row["version"]) for row in records]
             used.extend(versions.require(v) for v in {*data["versions"], *([declared] if declared else [])})
             series = [int(v.prerelease[1]) for v in used if v.truncate() == recommended and len(v.prerelease) == 2
                       and v.prerelease[0] == channel and v.prerelease[1].isdigit()]
             recommended = versions.require(f"{recommended}-{channel}.{max(series, default=0) + 1}")
+    roadmap_target = None
+    roadmap_features = []
+    if policy["versioning"] == "product_evolution":
+        from .roadmap import Roadmap
+
+        plan = Roadmap(project)
+        if plan.configured and not plan.issues():
+            roadmap_target = plan.next()["target"]
+            if roadmap_target:
+                roadmap_features = sorted(key for key, feature in plan.features.items()
+                                          if roadmap_target in feature["targets"]
+                                          and feature["state"] not in {"abandoned", "deferred"})
+            if roadmap_target and current and not requested and not channel:
+                planned = versions.require(roadmap_target)
+                decision = version_type(planned, base, policy, breaking=breaking, feature=feature, explicit=explicit)
+                if planned > current and decision["ok"]:
+                    recommended, kind, initial_target = planned, decision["actual"].lower(), False
     return {"ok": True, "base": str(current) if current else None,
+            "policy": policy["versioning"], "roadmap_target": roadmap_target, "roadmap_features": roadmap_features,
+            "major_justification_required": kind == "major",
             "base_evidence": "stable-tag" if stable else "declared-version" if declared else "missing",
             "target": target, "suggested": str(recommended) if recommended else None,
             "initial_release_candidate": initial_target,
@@ -379,8 +662,10 @@ def audit_plan(policy: dict, kind: str, paths: list[str], *, breaking: bool = Fa
     if breaking or any(path == rule or rule.endswith("/") and path.startswith(rule)
                        for path in paths for rule in audit["risk_paths"]):
         checks.extend(check for check in ("global", "copier", "migrations") if check not in checks)
-    if "global" in checks:
-        checks.append("elephant-goldfish-if-available")
+    if kind == "MAJOR":
+        checks.append("elephant-goldfish-required")
+    elif "global" in checks:
+        checks.append("independent-global-audit")
     return checks
 
 
@@ -403,14 +688,16 @@ def notes(project: Project, rules: git.Policy, value: str, *, consolidated: bool
         groups.add(None)
     lines = ledger.version_section(value, record, policy)
     grouped = {}
+    cutoff = ledger.editorial_cutoff(data, index)
     for row in entry_rows(data, index):
-        if row["version"] in groups:
+        if index.get(row["sha"], -1) > cutoff and row["version"] in groups:
             grouped.setdefault(row["type"], []).append(row)
     for kind, rows in grouped.items():
         lines += ["", f"#### {policy['categories'].get(kind, kind)}", ""]
         for row in rows:
             scopes = f"({', '.join(row['scopes'])})" if row["scopes"] else ""
-            lines.append(f"- {row['emoji']} {kind}{scopes}: {row['description']} (`{row['sha']}`)")
+            marker = "!" if row["breaking_qualified"] else ""
+            lines.append(f"- {row['emoji']} {kind}{scopes}{marker}: {row['description']} (`{row['sha']}`)")
     return "\n".join(lines).rstrip() + "\n"
 
 

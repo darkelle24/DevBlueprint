@@ -16,3 +16,15 @@ Par exemple, `✨ feat(cli): add a coverage report` décrit une fonctionnalité,
 et `🐛 fix(windows): preserve paths containing spaces` décrit une correction.
 Valide avec `blueprint git validate --message-file <fichier>`. Vérifie les règles
 de release et obtiens les autorisations nécessaires pour publier.
+
+## Ruptures de compatibilité
+
+Pour une rupture effective, utiliser 💥 avec le type et les scopes habituels
+et le marqueur `!`, par exemple `💥 feat(config, modules)!: modifier le contrat`.
+Le validateur reconnaît aussi le trailer `BREAKING CHANGE:`. Le projet
+peut activer le contrôle via `breaking_gitmoji: true` dans `config/git.yml`.
+Dans un dépôt existant, `breaking_gitmoji_after` fixe le SHA de la dernière
+révision historique avant adoption. Les nouveaux projets activent la règle.
+Une anomalie Gitmoji historique déjà intégrée peut être consignée sous
+`historical_gitmoji_mismatches` par SHA explicite. Ce champ couvre uniquement
+l’association du type et du Gitmoji du commit concerné.

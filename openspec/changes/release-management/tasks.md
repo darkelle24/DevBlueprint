@@ -15,7 +15,7 @@
 
 - [ ] 3.1 Exécuter les suites disponibles et documenter les résultats par plateforme.
 - [ ] 3.2 Obtenir et consigner l'audit indépendant sur le candidat exact.
-- [ ] 3.3 Vérifier le parcours 0.1.2 vers 0.2.0 sur un enfant existant et
+- [x] 3.3 Vérifier le parcours 0.1.2 vers 1.0.0 sur un enfant existant et
   valider la plage de CLI du verrou, la préservation des personnalisations
   et le refus d'une CLI incompatible.
 - [ ] 3.4 Valider l'ordre du commit de version et de l'adoption Copier du

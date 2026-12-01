@@ -6,10 +6,10 @@ import re
 from contextlib import nullcontext
 from pathlib import Path
 
-from . import audit, changelog, modules, release_ledger, release_manager, versions
+from . import audit, changelog, modules, release_ledger, release_manager, roadmap, versions
 from .core import Error, Project, atomic_write, bundled, json_text, linked, read_json, scoped
 from .git_standard import (
-    SHA, Policy, boundary, changed, commit, empty_main, history, message_result, output, repo, require_full_history,
+    SHA, Policy, boundary, changed, commit, committed_message, empty_main, history, message_result, output, repo, require_full_history,
     query, revision, validate_items, version_sources,
 )
 
@@ -84,14 +84,23 @@ def release(project: Project, rules: Policy, acknowledgements: set[str], *, chec
         valid_target = not preparing or bool(version and changelog.semver(target) > changelog.semver(version))
         statuses.append({"check": "version-precedence", "ok": not changes and valid_target, "commits": changes})
     release_policy = rules.data["release"]
-    if release_policy["roadmap"]:
-        statuses.append({"check": "roadmap", "ok": project.path(release_policy["roadmap"]).is_file()
-                         and "roadmap" in acknowledgements, "evidence": "human"})
+    legacy_roadmap = release_policy["roadmap"]
+    planning = roadmap.Roadmap(project, at=read_at)
     plan = []
     if ledger is not None and target:
-        plan, extra = structured_checks(project, rules, ledger, target, sequence, version, audits, preparing)
+        plan, extra = structured_checks(project, rules, ledger, target, sequence, version, audits, preparing,
+                                        planning=planning, read_at=read_at)
         statuses.extend(extra)
-    elif release_policy["openspec_changes"]:
+    elif planning.releases or planning.features:
+        statuses.append({"check": "roadmap-traceability", "ok": False, "reason": "release-ledger-required"})
+    if planning.configured or legacy_roadmap:
+        roadmap_exists = planning.configured or (
+            changelog.snapshot_bytes(root, read_at, legacy_roadmap) is not None if read_at
+            else project.path(legacy_roadmap).is_file()
+        )
+        statuses.append({"check": "roadmap", "ok": roadmap_exists and "roadmap" in acknowledgements,
+                         "evidence": "human"})
+    if ledger is None and release_policy["openspec_changes"]:
         directory = project.path(release_policy["openspec_changes"])
         pending = []
         if directory.is_dir():
@@ -112,59 +121,91 @@ def release(project: Project, rules: Policy, acknowledgements: set[str], *, chec
             "changelog": report["path"], "audit_plan": plan}
 
 
-def structured_checks(project, rules, ledger, target, sequence, declared, audits, preparing):
+def structured_checks(project, rules, ledger, target, sequence, declared, audits, preparing, *, planning, read_at):
     policy = release_ledger.settings(ledger)
     candidate = ledger["versions"].get(target, {})
     version = versions.require(target)
     current = versions.parse(declared)
     final = version.truncate()
     previous = current if current and current.truncate() != final else versions.parse(candidate.get("previous"))
-    kind = versions.kind(final, previous)
+    if previous and previous.truncate() == final:
+        previous = release_manager.prerelease_base(ledger, previous)
     head = sequence[-1] if sequence else None
     tagged = release_manager.tags(project, rules, sequence)
     prior = next((tag for tag in tagged if tag["version_matches"] and not tag["prerelease"]), None)
     if prior and versions.require(prior["version"]) < final:
         previous = versions.require(prior["version"])
-        kind = versions.kind(final, previous)
-    start = boundary(sequence, prior["commit"]) if prior else 0
+    start = max(boundary(sequence, prior["commit"]) if prior else 0,
+                release_ledger.editorial_cutoff(ledger, release_ledger.positions(sequence)) + 1)
     commits = [commit(project.root, sha) for sha in sequence[start:]]
     touched = sorted(set().union(*(changed(project.root, item) for item in commits)))
-    messages = [message_result(rules, item.message, merge=len(item.parents) > 1, email=item.email)
-                for item in commits]
+    messages = [committed_message(project.root, rules, item) for item in commits]
     rows = [row for row in release_manager.entry_rows(ledger, release_ledger.positions(sequence))
             if row["sha"] in sequence[start:]]
     changes = release_manager.targeted_changes(ledger, target)
-    breaking = (any(row.get("compatibility") == "breaking" for row in [candidate, *rows, *changes])
+    family = release_manager.release_records(ledger, target)
+    breaking = (any(row.get("compatibility") == "breaking" for row in [*family, *rows, *changes])
                 or any(item["breaking"] for item in messages))
+    advanced = "versioning" in ledger.get("policy", {})
     feature = (any(item.get("change_type") == "feat" for item in changes)
-               or bool(prior and any(item["type"] == "feat" for item in [*messages, *rows])))
-    minimum = release_manager.minimum_kind(previous or current, policy, breaking=breaking, feature=feature)
-    levels = ("PATCH", "MINOR", "MAJOR")
+               or bool((prior or advanced) and any(item["type"] == "feat" for item in [*messages, *rows])))
+    type_check = release_manager.version_type(final, previous, policy, breaking=breaking, feature=feature,
+                                             explicit=advanced)
+    kind = type_check["actual"]
     plan = release_manager.audit_plan(policy, kind, touched, breaking=breaking)
+    functional_major = kind == "MAJOR" and policy["versioning"] == "product_evolution"
+    migration_details = candidate.get("migration_details", [])
+    mandatory_migrations = any(item["required"] for item in migration_details)
     statuses = [
         {"check": "release-summary", "ok": bool(candidate.get("summary"))},
         {"check": "release-record", "ok": candidate.get("status") in {"planned", "in-development"}},
         {"check": "release-target", "ok": ledger.get("target") in {None, target}},
-        {"check": "release-type-compatibility", "ok": levels.index(kind) >= levels.index(minimum),
-         "actual": kind, "minimum": minimum},
+        type_check,
         {"check": "compatibility", "ok": candidate.get("compatibility") in {"compatible", "breaking"}
-         and (not breaking or kind != "PATCH" and bool(candidate.get("migrations")))},
+         and (not breaking or candidate["compatibility"] == "breaking" and kind != "PATCH"
+              and bool(mandatory_migrations or candidate.get("migration_exemption")
+                       or not advanced and candidate.get("migrations")))},
     ]
+    if advanced and breaking:
+        statuses.append({"check": "breaking-evidence",
+                         "ok": release_manager.breaking_evidence(project, rules, ledger, commits, messages, rows)})
+    if advanced and audits["pending_p2"]:
+        pending = sorted(set(audits["pending_p2"]) - candidate.get("p2_decisions", {}).keys())
+        statuses.append({"check": "p2-decisions", "ok": not pending, "pending": pending})
+    if functional_major:
+        fields = ("major_justification", "generation_changes", "release_changes")
+        statuses.append({"check": "generation-value", "ok": all(candidate.get(key) for key in fields),
+                         "required": list(fields)})
+    if migration_details or advanced and breaking:
+        metadata = release_manager.metadata_issues(project, rules, ledger, sequence, at=head)
+        issues = [item for item in metadata if item.get("subject") == target
+                  and item["code"] in {"invalid-migration-evidence", "unknown-migration-command", "invalid-ledger-reference"}]
+        for migration in migration_details:
+            verification = migration.get("verification", {})
+            missing = [key for key in ("tools", "tests_passed", "customizations_preserved", "recovery_verified")
+                       if not verification.get(key)]
+            evidence = migration["validation"]
+            try:
+                path = project.path(evidence).relative_to(project.root).as_posix()
+                committed = bool(head and output(project.root, "ls-tree", "-z", head, "--",
+                                                 ":(literal)" + path).partition(" ")[0] in {"100644", "100755"})
+            except Error:
+                committed = False
+            if (migration["required"] or migration.get("command") or breaking) and (missing or not committed):
+                issues.append({"code": "unverified-migration", "subject": target, "reference": evidence,
+                               "missing_checks": missing, "committed_evidence": committed})
+        statuses.append({"check": "migration-evidence", "ok": not issues, "issues": issues})
     if "global" in plan:
         statuses.append({"check": "global-audit", "ok": any(
-            report["independent"] and report["verdict"] == "approved" and report["scope"] == "global"
-            and report["target_version"] == target and report["state"] in {"exact", "evidence-only", "version-only"}
+            report["eligible"] and report["verdict"] == "approved" and report["scope"] == "global"
             for report in audits["reports"]
         )})
     if "architecture" in plan:
         statuses.append({"check": "architecture-audit", "ok": any(
-            report["independent"] and report["verdict"] == "approved" and report["scope"] == "architecture"
-            and report["target_version"] == target and report["state"] in {"exact", "evidence-only", "version-only"}
+            report["eligible"] and report["verdict"] == "approved" and report["scope"] == "architecture"
             for report in audits["reports"]
         )})
-    if "roadmap" in plan and not rules.data["release"]["roadmap"]:
-        statuses.append({"check": "roadmap", "ok": False})
-    if "roadmap" in plan:
+    if "roadmap" in plan and rules.data["release"]["roadmap"] and not planning.configured:
         statuses.append({"check": "release-milestone", "ok": bool(candidate.get("milestone"))})
     try:
         catalog = modules.discover(project)
@@ -177,11 +218,35 @@ def structured_checks(project, rules, ledger, target, sequence, declared, audits
     except Error as exc:
         statuses.append({"check": "module-compatibility", "ok": False, "error": str(exc)})
         active = independent_review_available = False
-    if "global" in plan:
-        statuses.append({"check": "elephant-goldfish", "ok": True,
-                         "state": "operator-evidence-required" if independent_review_available else "unavailable"})
-    # Task completion is derived from the candidate, not edited by release commands.
-    statuses.append(release_manager.openspec_states(project, rules, ledger, target, at=head, active=active))
+    if kind == "MAJOR":
+        evidence = any(report["eligible"] and report["verdict"] == "approved" and report["scope"] == "global"
+                       and report["framework"] == "elephant-goldfish" for report in audits["reports"])
+        statuses.append({"check": "elephant-goldfish", "ok": evidence,
+                         "state": "verified-evidence" if evidence else
+                                  "operator-evidence-required" if independent_review_available else
+                                  "external-evidence-required"})
+    required_changes = set()
+    if planning.releases or planning.features:
+        stable_record = ledger["versions"].get(str(final), {})
+        allocation = stable_record.get("allocation")
+        roadmap_check, required_changes = roadmap_release_check(project, rules, planning, sequence, str(final),
+                                                               candidate, allocation=allocation)
+        statuses.append(roadmap_check)
+        if allocation:
+            allocated = allocation["candidate"]
+            earlier = sequence[:sequence.index(allocated) + 1] if allocated in sequence else []
+            review = audit.status(project, rules, earlier, committed_only=True) if earlier else {}
+            duplicates = [value for value, item in ledger["versions"].items()
+                          if versions.require(value).truncate() != final
+                          and set(stable_record["features"]).intersection(item.get("features", []))]
+            statuses.append({"check": "roadmap-allocation", "ok": bool(
+                review.get("approved") and review.get("latest") == allocation["audit"]
+                and candidate.get("features") == stable_record["features"] and not duplicates
+                and not (prior and versions.require(prior["version"]).truncate() >= final)),
+                "candidate": allocated, "audit": allocation["audit"], "duplicates": duplicates})
+    statuses.append(release_manager.openspec_states(project, rules, ledger, target, at=read_at, active=active,
+                                                   roadmap_changes=required_changes,
+                                                   known_changes=planning.associations))
     if not preparing:
         index = release_ledger.positions(sequence)
         previous_releases = [index[item["through"]] for _, item in release_ledger.released(ledger, index)]
@@ -192,15 +257,66 @@ def structured_checks(project, rules, ledger, target, sequence, declared, audits
     return plan, statuses
 
 
+def roadmap_release_check(project, rules, planning, sequence, target, candidate, *, allocation=None):
+    issues = planning.issues()
+    planned = planning.releases.get(target)
+    result = {"check": "roadmap-traceability", "ok": False, "issues": issues, "target": target}
+    delivered = set(candidate.get("features", []))
+    if allocation and not planned and not issues:
+        milestone = candidate.get("milestone")
+        features = delivered.intersection(planning.features_for(milestone))
+        unplanned = delivered - {key for key in features if not planning.features[key]["targets"]}
+        blocked = {key: evidence for key in sorted(features)
+                   if any((evidence := planning.delivery_blockers(key)).values())}
+        changes = {name for key in features for name in planning.features[key].get("changes", [])}
+        return result | {"ok": bool(delivered and not unplanned and not blocked),
+                         "features": sorted(features), "unplanned": sorted(unplanned),
+                         "blocked_features": blocked, "expected_milestone": milestone}, changes
+    if issues or planned is None or allocation:
+        return result | {"target_declared": planned is not None}, set()
+
+    features = {key: item for key, item in planning.features.items()
+                if target in item["targets"] and item["state"] not in {"abandoned", "deferred"}}
+    required = {key for key, item in features.items() if item["priority"] == "essential"}
+    unplanned = delivered - features.keys()
+    missing = required - delivered
+    blocked = {}
+    changes = set()
+    for key in sorted((delivered | required) & features.keys()):
+        item = features[key]
+        final_delivery = target == item["targets"][-1]
+        allowed = roadmap.DONE if final_delivery else roadmap.DONE | {"in-progress"}
+        blockers = planning.blockers(key)
+        if item["state"] not in allowed or any(blockers.values()):
+            blocked[key] = {"state": item["state"], **blockers}
+        if final_delivery:
+            changes.update(item.get("changes", []))
+
+    dependencies = set(planned.get("depends_on", []))
+    publications = release_manager.published_records(project, rules, sequence) if dependencies else {}
+    pending = dependencies - publications.keys()
+    milestone_matches = candidate.get("milestone") == planned["milestone"]
+    return result | {"ok": milestone_matches and not (unplanned or missing or blocked or pending),
+                     "features": sorted(features), "unplanned": sorted(unplanned), "missing_features": sorted(missing),
+                     "blocked_features": blocked, "pending_versions": sorted(pending, key=versions.require),
+                     "expected_milestone": planned["milestone"]}, changes
+
+
 def verify(project: Project, rules: Policy, value: str) -> dict:
     versions.require(value)
     sequence = release_manager.sequence(project, rules)
-    report = next((item for item in release_manager.tags(project, rules, sequence)
-                   if item["version"] == value), None)
+    tagged = release_manager.tags(project, rules, sequence)
+    report = next((item for item in tagged if item["version"] == value), None)
     data = release_ledger.load(project)
-    issues = release_manager.metadata_issues(project, rules, data, sequence) if data else []
+    try:
+        issues = release_manager.metadata_issues(project, rules, data, sequence) if data else []
+    except Error as exc:
+        issues = [{"code": "invalid-release-ledger", "message": str(exc)}]
+    verified = value in release_manager.published_records(project, rules, sequence, records=tagged)
+    if data and data["versions"].get(value, {}).get("status") == "published" and not verified:
+        issues.append({"code": "publication-not-verified", "version": value})
     return {"ok": bool(report and report["version_matches"] and not issues), "version": value,
-            "tag": report, "issues": issues}
+            "tag": report, "published": verified, "issues": issues}
 
 
 def candidate_input_issues(project: Project, rules: Policy, head: str) -> list[str]:
@@ -210,11 +326,11 @@ def candidate_input_issues(project: Project, rules: Policy, head: str) -> list[s
     paths = {
         "project.yml", "blueprint.lock.yml", ".blueprint/VERSION", ".blueprint/base.json",
         ".blueprint/git/defaults.yml", ".blueprint/git/gitmojis.json",
-        f"{project.logical('configuration')}/git.yml", release_ledger.source_path(project),
+        f"{project.logical('configuration')}/git.yml", release_ledger.source_path(project), roadmap.source(project),
         rules.data["changelog"]["path"], *(spec["path"] for spec in version_sources(rules.data)),
     }
-    if roadmap := rules.data["release"]["roadmap"]:
-        paths.add(roadmap)
+    if legacy_path := rules.data["release"]["roadmap"]:
+        paths.add(legacy_path)
     catalog_path = project.path(modules.MODULE_BASE)
     if catalog_path.is_dir():
         for folder in catalog_path.iterdir():
@@ -250,6 +366,10 @@ def finalize(project: Project, rules: Policy, acknowledgements: set[str], versio
                 or output(root, "status", "--porcelain", "--untracked-files=all")
                 or candidate_input_issues(project, rules, result["head"])):
             raise Error("The candidate changed during finalization. Check the current candidate again.")
+        target = versions.require(version)
+        if any(versions.compare(versions.require(row["version"]), target) == 0
+               for row in release_manager.tags(project, rules, [])):
+            raise Error("The SemVer precedence was taken during finalization. Check the tags again.")
         command = query(root, "tag", "--", result["suggested_local_tag"], result["head"])
         if command.returncode:
             raise Error("Git could not create the new local tag. Verify that it does not already exist.")

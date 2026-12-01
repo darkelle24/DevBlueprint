@@ -1,4 +1,31 @@
 schema_version: 1
+policy:
+  versioning: product_evolution
+editorial_cycles:
+  current: |
+    ## 🚧 V1.0 — Non publié — UNRELEASED
+
+    Le cycle V0.2 a été ouvert le 2026-12-01. La préparation se poursuit
+    pour la 1.0.0, première majeure du jalon M01.
+
+    ### Résumé de la cible 1.0.0
+
+    - Consolider la CLI Python, les modules verrouillés et la distribution Copier.
+    - Livrer la roadmap par générations et les contrôles de release et de compatibilité.
+    - Qualifier la mise à jour des projets 0.1.2 et la récupération après échec.
+  closed:
+    heading: '## 📦 V0.1 — Cycle de développement clos le 2026-12-01'
+    through: c05d53c6f58f594c007828a0397c6bd82da3804f
+    overview: |
+      ### Bilan de la V0.1
+
+      - La CLI Python et le template Copier créent et mettent à jour des dépôts autonomes.
+      - Le socle réunit les validateurs, le réseau documentaire et les workflows des agents.
+      - Le module optionnel de workspace distant relie Codex et Hermes à un projet Docker persistant.
+      - Le registre de releases relie le changelog à Git ; [REV-009](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md) distingue les vérifications réalisées de celles encore ouvertes.
+
+      La clôture du cycle ne vaut pas publication de `0.1.2` et ne change pas le statut
+      des [tâches de qualification](openspec/changes/release-management/tasks.md).
 title: Journal des changements
 prefix: |+
   # Journal des changements
@@ -365,7 +392,6 @@ entries:
   7e39420e5742a95e0b53d43b6d99243908c34b47:
     references:
     - docs/reviews/rev-008-audit-global-devblueprint-0-1-2.md
-    - openspec/changes/release-management/tasks.md
     markdown: |+
       ### ✨ feat(audit): Ajouter l’audit global pour DevBlueprint 0.1.2
 
@@ -456,7 +482,6 @@ entries:
     - docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md
     - docs/design/roadmap.md
     - docs/guides/guide-010-gestion-des-versions.md
-    - openspec/changes/release-management/tasks.md
     markdown: |+
       ### 📝 docs(release): Consigner les preuves de clôture de la V0.1
 
@@ -539,6 +564,29 @@ entries:
       - [REV-009 — Audit de clôture V0.1](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md)
       - [Roadmap](docs/design/roadmap.md)
 
+  c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf:
+    references:
+    - docs/design/roadmap.md
+    markdown: |+
+      ### 📝 docs(changelog): Consigner l’ouverture du cycle V0.2
+
+      Date : 2026-12-01
+      Commit : [`c2114c0bafb5`](https://github.com/darkelle24/DevBlueprint/commit/c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf)
+
+      #### Résumé
+
+      Le changelog situe la clôture éditoriale de la V0.1 et l’ouverture de
+      la V0.2 au 1er décembre 2026.
+
+      #### 📝 Documentation
+
+      - 📝 docs(changelog): Ajouter les sections de cycle et expliquer le
+        périmètre des étapes de qualification et de publication.
+
+      #### Références et traçabilité
+
+      - [Roadmap](docs/design/roadmap.md)
+
 versions:
   0.1.1:
     status: historical
@@ -555,18 +603,78 @@ versions:
       de distribution.
     - Vérifier les versions, le changelog et les conditions de préparation d’une release
       avec les preuves du projet.
-target: 0.1.2
+  0.2.0:
+    status: abandoned
+    milestone: M01
+    features: [M01-F05, M01-F06]
+    compatibility: unknown
+    previous: 0.1.2
+    summary:
+    - Livrer les contrats et les commandes de planification par générations.
+    - Qualifier la mise à jour des projets et les contrôles de release.
+    references:
+    - docs/design/roadmap.md
+    - docs/roadmap/m01.md
+    compatibility_notes:
+    - kind: contract
+      description: La CLI attribue les futures mineures et patchs aux lots qualifiés après audit et accord humain.
+      references:
+      - docs/guides/guide-010-gestion-des-versions.md#attribuer-une-mineure-ou-un-patch
+  1.0.0:
+    status: in-development
+    milestone: M01
+    previous: 0.1.2
+    compatibility: breaking
+    features: [M01-F01, M01-F02, M01-F03, M01-F04, M01-F05, M01-F06, M01-F08, M01-F09]
+    openspec: [release-management, roadmap-generations]
+    summary:
+    - Consolider la CLI Python, les modules verrouillés et la distribution Copier.
+    - Livrer la roadmap par générations et les contrôles de release et de compatibilité.
+    - Qualifier la mise à jour des projets 0.1.2 et la récupération après échec.
+    major_justification: Première génération qui réunit la création, la validation, la mise à jour et la récupération des projets.
+    generation_changes:
+    - CLI Python, distribution Copier, modules verrouillés et réseau documentaire.
+    - Workflows et contextes d’agents, conventions Git et preuves de release.
+    release_changes:
+    - Roadmap liée à OpenSpec et allocation des numéros selon les livraisons.
+    - Contrôles de compatibilité et parcours Copier vers le socle 1.0.
+    compatibility_notes:
+    - kind: contract
+      description: La CLI attribue les futures mineures et patchs aux lots qualifiés après audit et accord humain.
+      references:
+      - docs/guides/guide-010-gestion-des-versions.md#attribuer-une-mineure-ou-un-patch
+    migration_details:
+    - required: true
+      mode: assisted
+      affected_versions: Socle DevBlueprint 0.1.2 pour le trajet direct.
+      affected_components: CLI, socle Copier et plage de compatibilité du verrou.
+      impact: La CLI 1.0 refuse les opérations courantes sur le verrou 0.1.2. Un socle 1.0 requiert une CLI 1.x.
+      prerequisites: Disposer de la CLI candidate, d’un commit de template approuvé et d’un projet Git propre.
+      command: blueprint update --template . --ref <commit>
+      guide: docs/guides/bootstrap.md#transition-du-socle-012-vers-100
+      validation: docs/guides/bootstrap.md
+      verification:
+        tools: adapted
+        tests_passed: true
+        customizations_preserved: true
+        recovery_verified: false
+      residual_risk: Qualifier les personnalisations propres au projet, la récupération après échec et les environnements hors Windows.
+    references:
+    - docs/design/roadmap.md
+    - docs/roadmap/m01.md
+target: 1.0.0
 series:
   0.1.x: Fondations et stabilisation du socle DevBlueprint.
 changes:
   release-management:
     targets:
     - 0.1.2
+    - 0.2.0
+    - 1.0.0
     required: true
     status: in-progress
     milestone: v0-1
     priority: indispensable
     change_type: stabilisation
     references:
-    - openspec/changes/release-management/tasks.md
     - docs/design/roadmap.md

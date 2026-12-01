@@ -10,3 +10,11 @@ Utilisez `blueprint workflow plan audit` et consultez
 Collectez les preuves relatives au candidat exact. Documentez les écarts,
 leur gravité et leur résolution. Une revue par l’auteur reste une
 auto-relecture.
+
+Vérifiez les migrations et la compatibilité des interfaces. Une majeure exige un rapport indépendant avec Elephant Goldfish.
+
+Pour un lot sans numéro, examinez les dépendances, critères d’acceptation,
+tests, documentation et tâches OpenSpec, puis consignez le rapport avec
+`target_version: null`. Contrôlez séparément la procédure de migration,
+les résultats en projet représentatif, la préservation des personnalisations
+et la récupération. Signalez les écarts dans les constats du rapport.

@@ -14,7 +14,7 @@ summary: ''
 Conventions et contrôles du dépôt Git, de ses commits et de son historique.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=334064042ccb0431ac0dba01e35a549a1ab2e98ca548817994e0a8d23038e54d -->
+<!-- blueprint:generated sha256=6902cc7a51cdc11af468ebafbeded3cf724738297df4325015c7d2769bafb220 -->
 
 ## Documents associés
 
@@ -29,7 +29,8 @@ Conventions et contrôles du dépôt Git, de ses commits et de son historique.
   Préparer un commit, documenter les changements et contrôler un candidat de
   release.
 - [GUIDE-010 — Gestion des versions, du changelog et des releases](../guides/guide-010-gestion-des-versions.md)
-  Politique SemVer, preuves de publication et adoption du changelog structuré.
+  Politiques de versionnement, preuves de publication et adoption du changelog
+  structuré.
 
 ### Références
 

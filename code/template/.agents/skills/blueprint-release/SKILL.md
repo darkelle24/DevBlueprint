@@ -19,3 +19,10 @@ pour couvrir les commits manquants. Dans un projet déjà migré, éditez la sou
 Enregistrez les preuves exactes dans les rapports REV. Vérifiez la version,
 le candidat et les notes avec `blueprint release check`. Le commit de
 release, le tag, le push et la publication demandent des accords distincts.
+
+Consultez `blueprint roadmap versions`, vérifiez la politique du registre, la valeur de génération et les preuves de migration.
+
+Pour les fonctionnalités sans numéro, utilisez `blueprint release suggest
+--feature <ID>` après l’audit du candidat et la résolution des blocages.
+Répétez l’option pour un lot cohérent, puis enregistrez le lot avec
+`--apply --ack approval` après accord humain. Revalidez le candidat numéroté.

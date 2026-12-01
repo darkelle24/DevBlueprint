@@ -1,4 +1,5 @@
 schema_version: 1
+breaking_gitmoji: true
 # Omitted settings come from .blueprint/git/defaults.yml.
 # Set version.format and version.path to opt into product version tracking.
 changelog:

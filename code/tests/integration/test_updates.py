@@ -8,7 +8,10 @@ from conftest import commit
 
 
 @pytest.fixture
-def versioned_template(tmp_path):
+def versioned_template(tmp_path, monkeypatch):
+    from devblueprint import modules
+
+    monkeypatch.setattr(modules, "__version__", "0.1.2")
     root = tmp_path / "source"
     root.mkdir()
     checkout = Path(__file__).resolve().parents[3]
@@ -21,7 +24,10 @@ def versioned_template(tmp_path):
     originals = {}
     for path in (".blueprint/VERSION", ".blueprint/manifest.yml", "blueprint.lock.yml"):
         file = root / "template" / path
-        originals[path] = file.read_text(encoding="utf-8").replace("0.1.2", "0.1.1")
+        content = file.read_text(encoding="utf-8")
+        if path == "blueprint.lock.yml":
+            content = content.replace(">=1.0.0,<2.0.0", ">=0.1.0,<0.2.0")
+        originals[path] = content.replace("1.0.0", "0.1.1", 1)
         atomic_write(file, originals[path].replace("0.1.1", "0.1.0"))
     git(root, "init", "--quiet")
     commit(root, "Fixture V0.1.0")

@@ -214,13 +214,15 @@ def status(project: Project, rules: Policy, sequence: list[str], target: str | N
     latest = next((report for report in reversed(eligible) if report["scope"] in {"global", "release"}), None)
     approving = bool(latest and latest["verdict"] == "approved" and not blocking and not issues)
     latest = latest or next((report for report in reversed(relevant) if report["scope"] in {"global", "release"}), None)
+    pending_p2 = sorted(f"{report['id']}#{finding['id']}" for report in eligible for finding in report["findings"]
+                        if finding["severity"] == "P2" and f"{report['id']}#{finding['id']}" not in resolved)
     validation = emit_report(["audit-document", "audit-evidence", "counter-audit-chain"], issues)
     return validation | {"approved": approving, "head": sequence[-1] if sequence else None, "target": target,
         "available": len(found), "latest": latest["id"] if latest else None,
-                         "latest_state": latest["state"] if latest else None, "blocking": blocking,
-                         "reports": [{key: report[key] for key in ("id", "path", "date", "scope", "target_version",
-                                                                   "state", "independent", "verdict")}
-                                     for report in ordered]}
+                         "latest_state": latest["state"] if latest else None, "blocking": blocking, "pending_p2": pending_p2,
+                         "reports": [{key: report.get(key) for key in ("id", "path", "date", "scope", "target_version",
+                                                     "state", "independent", "verdict", "framework")}
+                    | {"eligible": report in eligible} for report in ordered]}
 
 
 def prompt(project: Project, rules: Policy, coverage: dict, audits: dict, *, scope: str, agent: str,

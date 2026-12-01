@@ -99,6 +99,9 @@ def validate(data: dict) -> None:
                 raise Error(f"{value} must reference its final version")
         elif "final" in item:
             raise Error(f"Stable release {value} cannot declare a final target")
+        if item.get("allocation") and (version.prerelease or versions.kind(version) == "MAJOR"
+                                       or not (item.get("features") and item.get("milestone"))):
+            raise Error(f"An allocation requires a stable minor or patch, features and a milestone: {value}")
         if item["status"] == "published" and not {"tag", "commit", "through", "date", "summary"} <= item.keys():
             raise Error(f"Publication evidence is incomplete for {value}")
         if item["status"] == "published" and not item["summary"]:
@@ -161,6 +164,11 @@ def preserves_adoption(before: str, data: dict, index: dict[str, int], *, allow_
 
 
 def preserves_published(before: dict, after: dict, *, allow_correction: bool = False) -> bool:
+    closed = before.get("editorial_cycles", {}).get("closed")
+    replacement_cycle = after.get("editorial_cycles", {}).get("closed", {})
+    if closed and (closed["through"] != replacement_cycle.get("through")
+                   or not allow_correction and closed != replacement_cycle):
+        return False
     for value, record in before["versions"].items():
         if record["status"] not in RELEASE_STATES:
             continue
@@ -174,26 +182,49 @@ def preserves_published(before: dict, after: dict, *, allow_correction: bool = F
     return True
 
 
-def released(data: dict, index: dict[str, int]) -> list[tuple[str, dict]]:
+def publication_boundaries(data: dict, index: dict[str, int]) -> tuple[dict, list[str]]:
     records = sorted(data["versions"].items(), key=lambda pair: versions.require(pair[0]))
-    result = []
+    verified = {}
+    invalid = []
     last = -1
-    for version, item in records:
+    for value, item in records:
         if item["status"] != "published":
             continue
         cutoff = index.get(item["through"], -1)
         if cutoff <= last:
-            raise Error(f"Release boundary for {version} is missing or out of order on first-parent history")
-        result.append((version, item))
+            invalid.append(value)
+            continue
+        verified[value] = item
         last = cutoff
-    return result
+    return verified, invalid
+
+
+def released(data: dict, index: dict[str, int]) -> list[tuple[str, dict]]:
+    verified, invalid = publication_boundaries(data, index)
+    if invalid:
+        raise Error(f"Release boundary for {invalid[0]} is missing or out of order on first-parent history")
+    return list(verified.items())
+
+
+def editorial_cutoff(data: dict, index: dict[str, int]) -> int:
+    cycles = data.get("editorial_cycles")
+    if not cycles:
+        return -1
+    through = cycles["closed"]["through"]
+    if through not in index:
+        raise Error("Closed development cycle boundary is missing from first-parent history")
+    return index[through]
 
 
 def assignment(data: dict, index: dict[str, int]) -> dict[str, str | None]:
     boundaries = [(index[item["through"]], version) for version, item in released(data, index)]
     result = {}
     boundary = 0
+    cutoff = editorial_cutoff(data, index)
     for sha in reversed(ordered_entries(data, index)):
+        if cutoff >= 0 and index.get(sha, -1) <= cutoff:
+            result[sha] = None
+            continue
         while boundary < len(boundaries) and index.get(sha, -1) > boundaries[boundary][0]:
             boundary += 1
         result[sha] = boundaries[boundary][1] if boundary < len(boundaries) else None
@@ -221,7 +252,18 @@ def display_entry(entry: dict, *, nested: bool) -> str:
         if nested and line.startswith(("## ", "### ", "#### ")):
             line = "#" + line
         rendered.append(line)
-    return "\n".join(rendered)
+    return "\n".join([*rendered, *disclosure_lines(entry)])
+
+
+def disclosure_lines(item: dict) -> list[str]:
+    labels = {"contract": "Contrat public", "manual_action": "🛠️ Intervention manuelle",
+              "deprecation": "🗑️ Dépréciation", "backward_compatibility": "🦖 Rétrocompatibilité"}
+    notes = []
+    for note in item.get("compatibility_notes", []):
+        text = f"- {labels[note['kind']]} · {note['description']}"
+        references = [f"📖 [Référence]({path})" for path in note.get("references", [])]
+        notes.append(" · ".join([text, *references]))
+    return ["", *notes] if notes else []
 
 
 def version_section(value: str, item: dict, policy: dict) -> list[str]:
@@ -234,6 +276,13 @@ def version_section(value: str, item: dict, policy: dict) -> list[str]:
     lines = [f"### {policy['emoji'][kind]} v{value} — {kind}{status}"]
     if item.get("summary"):
         lines += ["", "#### Résumé", "", *item["summary"]]
+    lines += compatibility_lines(item)
+    for key, label in (("major_justification", "Justification de l’évolution majeure"),
+                       ("generation_changes", "Depuis la génération précédente"),
+                       ("release_changes", "Nouveautés propres à cette release")):
+        if value := item.get(key):
+            lines += ["", f"#### {label}", ""]
+            lines += [value] if isinstance(value, str) else [f"- {line}" for line in value]
     if item["status"] == "historical" and not item.get("tag"):
         lines += ["", "Métadonnées de publication non renseignées dans l’historique."]
     labels = {"date": "Publication", "tag": "Tag Git", "commit": "Commit",
@@ -250,17 +299,46 @@ def version_section(value: str, item: dict, policy: dict) -> list[str]:
     return lines
 
 
+def compatibility_lines(item: dict) -> list[str]:
+    lines = []
+    if item.get("compatibility") == "breaking":
+        lines += ["", "💥 **BREAKING CHANGE**"]
+    lines += disclosure_lines(item)
+    if item.get("features"):
+        lines += ["", "Fonctionnalités · " + ", ".join(item["features"])]
+    for migration in item.get("migration_details", []):
+        requirement = "obligatoire" if migration["required"] else "facultative"
+        mode = {"automatic": "automatique", "assisted": "assistée", "manual": "manuelle"}[migration["mode"]]
+        lines += ["", f"- 🛠️ Migration {requirement} · {mode}",
+                  f"  - Versions concernées · {migration['affected_versions']}",
+                  f"  - Éléments affectés · {migration['affected_components']}",
+                  f"  - Sans migration · {migration['impact']}",
+                  f"  - Prérequis · {migration['prerequisites']}",
+                  f"  - Validation · {migration['validation']}",
+                  f"  - Risques résiduels · {migration['residual_risk']}"]
+        if "command" in migration:
+            lines.append(f"  - Commande · `{migration['command']}`")
+        if "guide" in migration:
+            lines.append(f"  - 📖 [Guide de migration]({migration['guide']})")
+    return lines
+
+
 def render(data: dict, index: dict[str, int]) -> str:
     policy = settings(data)
     emoji = policy["emoji"]
     title = data.get("title", "Journal des changements")
     lines = [f"# {title}", "", "<!-- Généré depuis la source de releases du projet. -->",
              "<!-- markdownlint-disable MD024 -->", "", f"## {emoji['UNRELEASED']} Non publié — UNRELEASED"]
-    if data.get("target"):
+    cycles = data.get("editorial_cycles")
+    current = (cycles or {}).get("current")
+    if current:
+        lines = [*lines[:5], *current.strip().splitlines()]
+    if data.get("target") and not current:
         lines += ["", f"Version cible · `{data['target']}`"]
     candidate = data["versions"].get(data.get("target"), {})
-    if candidate.get("status") in {"planned", "in-development"} and candidate.get("summary"):
+    if not current and candidate.get("status") in {"planned", "in-development"} and candidate.get("summary"):
         lines += ["", "### Résumé de la cible", "", *[f"- {line}" for line in candidate["summary"]]]
+    lines += compatibility_lines(candidate)
     prefix = data.get("prefix", "").splitlines()
     editorial = [line for line in prefix[1:] if not line.startswith(("## À paraître", "<!-- markdownlint-"))]
     if "".join(editorial).strip():
@@ -274,7 +352,15 @@ def render(data: dict, index: dict[str, int]) -> str:
             lines.extend(("", f"<!-- blueprint:commit {sha} -->",
                           display_entry(data["entries"][sha], nested=nested)))
 
-    append_entries(groups.get(None, []), nested=False)
+    unassigned = groups.get(None, [])
+    if cycles:
+        closed = cycles["closed"]
+        cutoff = editorial_cutoff(data, index)
+        append_entries([sha for sha in unassigned if index.get(sha, -1) > cutoff], nested=False)
+        lines += ["", "---", "", closed["heading"], "", closed["overview"].rstrip()]
+        append_entries([sha for sha in unassigned if index.get(sha, -1) <= cutoff], nested=False)
+    else:
+        append_entries(unassigned, nested=False)
     remainder, archive = archive_sections(data)
     available = [(value, item) for value, item in data["versions"].items() if item["status"] in RELEASE_STATES]
     current_series = None

@@ -1,4 +1,8 @@
 schema_version: 1
+breaking_gitmoji: true
+historical_gitmoji_mismatches:
+  - c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf # Cycle opening used bookmark with chore.
+breaking_gitmoji_after: c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf
 changelog:
   entry_format: detailed
   blocking_push: true

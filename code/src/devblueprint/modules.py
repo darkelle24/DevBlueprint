@@ -207,20 +207,26 @@ def expected_lock(project: Project, catalog: dict, cli_range: str) -> dict:
     return result
 
 
-def read_lock(project: Project) -> dict:
+def read_lock(project: Project, *, updating_to: str | None = None) -> dict:
     lock = read_yaml(project.require("blueprint.lock.yml"))
     check("lockfile", lock)
     try:
         compatible = __version__ in SpecifierSet(lock["cli_version_range"])
     except InvalidSpecifier:
         raise Error("Invalid CLI version range in blueprint.lock.yml") from None
+    # Allow migration from the canonical V0.1 lock only during a 1.0.0 update.
+    # The rendered target and all ordinary CLI operations use the regular compatibility check.
     if not compatible:
-        raise Error("Installed CLI is incompatible with blueprint.lock.yml")
+        transition = (updating_to == __version__ == "1.0.0"
+                      and project.version() == lock["blueprint_version"] == "0.1.2"
+                      and lock["cli_version_range"] == ">=0.1.0,<0.2.0")
+        if not transition:
+            raise Error("Installed CLI is incompatible with blueprint.lock.yml")
     return lock
 
 
-def lock_check(project: Project, catalog: dict) -> dict:
-    lock = read_lock(project)
+def lock_check(project: Project, catalog: dict, *, updating_to: str | None = None) -> dict:
+    lock = read_lock(project, updating_to=updating_to)
     expected = expected_lock(project, catalog, lock["cli_version_range"])
     if lock != expected:
         raise Error("Lockfile differs from the active catalog. Review and run blueprint lock refresh.")

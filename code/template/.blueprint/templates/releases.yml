@@ -1,0 +1,5 @@
+schema_version: 1
+policy:
+  versioning: semver_strict
+entries: {}
+versions: {}

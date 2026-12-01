@@ -3,6 +3,12 @@
   "title": "Git policy overrides",
   "type": "object",
   "properties": {
+    "breaking_gitmoji_after": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "breaking_gitmoji": {"type": "boolean"},
+    "historical_gitmoji_mismatches": {
+      "type": "array", "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"}
+    },
     "schema_version": {
       "const": 1,
       "type": "integer"

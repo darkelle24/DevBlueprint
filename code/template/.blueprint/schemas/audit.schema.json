@@ -10,6 +10,7 @@
     "target_version": {"type": ["string", "null"]},
     "reviewer": {"$ref": "#/$defs/text"},
     "independent": {"type": "boolean"},
+    "framework": {"enum": ["elephant-goldfish", "other"]},
     "method": {"$ref": "#/$defs/text"},
     "requirements": {"$ref": "#/$defs/evidence"},
     "tools": {"$ref": "#/$defs/evidence"},

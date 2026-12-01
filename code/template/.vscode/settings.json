@@ -8,6 +8,9 @@
     },
     {
       "text": "Reserve 🔖 release(scope): description for an expressly approved release commit. Apply Gitmoji, type and scope rules to ordinary changes."
+    },
+    {
+      "text": "Use 💥 and ! for effective compatibility breaks. Keep the change type and scopes, and add a BREAKING CHANGE footer describing the affected contract."
     }
   ]
 }

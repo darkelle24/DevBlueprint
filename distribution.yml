@@ -1,5 +1,11 @@
 schema_version: 1
 required:
+  - .blueprint/schemas/roadmap.schema.json
+  - .blueprint/instructions/roadmap.md
+  - .blueprint/templates/roadmap.yml
+  - .blueprint/templates/releases.yml
+  - .agents/skills/blueprint-roadmap/SKILL.md
+  - .agents/skills/blueprint-changelog/SKILL.md
   - .blueprint/VERSION
   - .blueprint/manifest.yml
   - .blueprint/events/catalog.yml
@@ -57,6 +63,7 @@ required:
   - .blueprint/modules/openspec/module.yml
   - .blueprint/schemas/agent-catalog.schema.json
 allowed:
+  - .agents/skills/blueprint-roadmap/**
   - .blueprint/**
   - .agents/README.md
   - .agents/skills/blueprint-documentation/**
@@ -89,6 +96,7 @@ allowed:
   - .agents/skills/blueprint-execution/**
   - .agents/skills/blueprint-feature/**
   - .agents/skills/blueprint-git/**
+  - .agents/skills/blueprint-changelog/**
   - .agents/skills/blueprint-migration/**
   - .agents/skills/blueprint-release/**
   - .agents/skills/blueprint-testing/**

@@ -26,7 +26,7 @@ DevBlueprint. Pour en produire une depuis le dépôt source, exécutez
 ~~~powershell
 blueprint remote init --mode docker-local --agent codex
 blueprint module install remote-workspace
-blueprint remote generate --wheel C:/chemin/devblueprint-0.1.2-py3-none-any.whl
+blueprint remote generate --wheel C:/chemin/devblueprint-1.0.0-py3-none-any.whl
 # Utiliser le nom renvoyé par remote generate.
 docker compose --project-name <nom-compose> -f .local/remote-workspace/deployment/compose.yaml build workspace
 ~~~

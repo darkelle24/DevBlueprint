@@ -3,14 +3,52 @@
 <!-- Généré depuis la source de releases du projet. -->
 <!-- markdownlint-disable MD024 -->
 
-## 🚧 V0.2 — Non publié — UNRELEASED
+## 🚧 V1.0 — Non publié — UNRELEASED
 
-La V0.2 est officiellement ouverte le 2026-12-01. Cette date marque le début
-du cycle de développement, et non la publication d’une release.
+Le cycle V0.2 a été ouvert le 2026-12-01. La préparation se poursuit
+pour la 1.0.0, première majeure du jalon M01.
 
-### Changements intégrés en V0.2
+### Résumé de la cible 1.0.0
 
-Aucun changement intégré à l’ouverture du cycle.
+- Consolider la CLI Python, les modules verrouillés et la distribution Copier.
+- Livrer la roadmap par générations et les contrôles de release et de compatibilité.
+- Qualifier la mise à jour des projets 0.1.2 et la récupération après échec.
+
+💥 **BREAKING CHANGE**
+
+- Contrat public · La CLI attribue les futures mineures et patchs aux lots qualifiés après audit et accord humain. · 📖 [Référence](docs/guides/guide-010-gestion-des-versions.md#attribuer-une-mineure-ou-un-patch)
+
+Fonctionnalités · M01-F01, M01-F02, M01-F03, M01-F04, M01-F05, M01-F06, M01-F08, M01-F09
+
+- 🛠️ Migration obligatoire · assistée
+  - Versions concernées · Socle DevBlueprint 0.1.2 pour le trajet direct.
+  - Éléments affectés · CLI, socle Copier et plage de compatibilité du verrou.
+  - Sans migration · La CLI 1.0 refuse les opérations courantes sur le verrou 0.1.2. Un socle 1.0 requiert une CLI 1.x.
+  - Prérequis · Disposer de la CLI candidate, d’un commit de template approuvé et d’un projet Git propre.
+  - Validation · docs/guides/bootstrap.md
+  - Risques résiduels · Qualifier les personnalisations propres au projet, la récupération après échec et les environnements hors Windows.
+  - Commande · `blueprint update --template . --ref <commit>`
+  - 📖 [Guide de migration](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
+
+<!-- blueprint:commit c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf -->
+### 📝 docs(changelog): Consigner l’ouverture du cycle V0.2
+
+Date : 2026-12-01
+Commit : [`c2114c0bafb5`](https://github.com/darkelle24/DevBlueprint/commit/c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf)
+
+#### Résumé
+
+Le changelog situe la clôture éditoriale de la V0.1 et l’ouverture de
+la V0.2 au 1er décembre 2026.
+
+#### 📝 Documentation
+
+- 📝 docs(changelog): Ajouter les sections de cycle et expliquer le
+  périmètre des étapes de qualification et de publication.
+
+#### Références et traçabilité
+
+- [Roadmap](docs/design/roadmap.md)
 
 ---
 

@@ -14,7 +14,7 @@ summary: ''
 Règles de journalisation, couverture des commits et traçabilité des changements.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=334064042ccb0431ac0dba01e35a549a1ab2e98ca548817994e0a8d23038e54d -->
+<!-- blueprint:generated sha256=22747e78566c67194f75dde38baa9bab0c07799b3caf83f762840952368cf049 -->
 
 ## Documents associés
 
@@ -22,6 +22,9 @@ Règles de journalisation, couverture des commits et traçabilité des changemen
 
 - [DEC-003 — Standard Git Gitmoji et changelog de premier parent](../decisions/git-standard.md)
   Choix de contrat, validation, couverture et préparation des releases.
+- [DEC-010 — Versionner DevBlueprint par générations fonctionnelles](../decisions/dec-010-versionnement-produit.md)
+  Versionnement orienté produit, preuves de compatibilité et planification
+  indépendante des publications.
 
 ### Guides
 
@@ -29,7 +32,8 @@ Règles de journalisation, couverture des commits et traçabilité des changemen
   Préparer un commit, documenter les changements et contrôler un candidat de
   release.
 - [GUIDE-010 — Gestion des versions, du changelog et des releases](../guides/guide-010-gestion-des-versions.md)
-  Politique SemVer, preuves de publication et adoption du changelog structuré.
+  Politiques de versionnement, preuves de publication et adoption du changelog
+  structuré.
 
 ### Références
 

@@ -13,7 +13,7 @@ from filelock import Timeout
 
 from . import (
     __version__, agent_catalog, distribution, doc_network, documentation, environment, external_tools,
-    git_cli, git_standard, modules, release_ledger, release_manager, remote_workspace, vscode_git,
+    git_cli, git_standard, modules, release_ledger, release_manager, remote_workspace, roadmap, vscode_git,
 )
 from .core import Error, Project, check, emit_report, json_text, parse_yaml
 
@@ -246,6 +246,7 @@ def parser() -> argparse.ArgumentParser:
     action(group, "list", "list standard events and policies")
     action(group, "simulate", "simulate project policy for an event").add_argument("name")
     git_cli.register(commands, action)
+    roadmap.register(commands, action)
     return root
 
 
@@ -317,6 +318,9 @@ def validate(project: Project, *, diagnose=False, contracts_only=False) -> dict:
                         details = result.get("findings", []) or result.get("sources", [])
                         location = f" ({len(details)} findings; use 'blueprint module run {name}' for details)"
                         issues.append(documentation.issue("module-validation", f"{name} failed validation{location}"))
+    roadmap_result = inspect("roadmap", lambda: roadmap.validate(project))
+    if roadmap_result:
+        issues.extend(roadmap_result["issues"])
     inspect("docker", lambda: environment.docker_config(project))
     rules = inspect("git-policy", lambda: git_standard.policy(project))
     release_data = inspect("release-ledger", lambda: release_ledger.load(project))
@@ -443,9 +447,12 @@ def execute(arguments) -> dict | str:
         if writes_project and not plan:
             project = Project.load(project.root, exact=True)
             distribution.manifest(project)
-            modules.read_lock(project)
+            if command != "update":
+                modules.read_lock(project)
         if command in ("validate", "doctor"):
             return validate(project, diagnose=command == "doctor", contracts_only=getattr(arguments, "contracts_only", False))
+        if command == "roadmap":
+            return roadmap.execute(arguments, project)
         if command in ("git", "changelog", "audit", "release"):
             return git_cli.execute(arguments, project)
         if (command, operation) == ("vscode", "git"):

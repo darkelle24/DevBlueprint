@@ -14,20 +14,22 @@ summary: ''
 Préparation, contrôle et validation des versions de DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=8ce34939aad27fed6bfd9b6f4e8c0ee994433641e4e68ac0ceb9243324e62fd1 -->
+<!-- blueprint:generated sha256=1e1bb218e5fef6000fd3d52332b9a048bfcdc7e1789319fcda3574efa888ae05 -->
 
 ## Documents associés
 
 ### Design
 
 - [DES-001 — Roadmap globale de DevBlueprint](../design/roadmap.md)
-  Clôture de la V0.1, dépendances des versions suivantes et critères de passage
-  vers la V1.0.
+  Vision, générations M01 à M08 et correspondance avec les cycles historiques.
 
 ### Décisions
 
 - [DEC-003 — Standard Git Gitmoji et changelog de premier parent](../decisions/git-standard.md)
   Choix de contrat, validation, couverture et préparation des releases.
+- [DEC-010 — Versionner DevBlueprint par générations fonctionnelles](../decisions/dec-010-versionnement-produit.md)
+  Versionnement orienté produit, preuves de compatibilité et planification
+  indépendante des publications.
 
 ### Guides
 
@@ -35,7 +37,8 @@ Préparation, contrôle et validation des versions de DevBlueprint.
   Préparer un commit, documenter les changements et contrôler un candidat de
   release.
 - [GUIDE-010 — Gestion des versions, du changelog et des releases](../guides/guide-010-gestion-des-versions.md)
-  Politique SemVer, preuves de publication et adoption du changelog structuré.
+  Politiques de versionnement, preuves de publication et adoption du changelog
+  structuré.
 
 ### Références
 

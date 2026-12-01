@@ -85,7 +85,9 @@ def register(commands, action):
     compare.add_argument("left")
     compare.add_argument("right")
     suggest = action(group, "suggest", "propose a version and audit requirements")
+    suggest.add_argument("--feature", action="append", default=[], help="unnumbered roadmap feature, repeatable")
     suggest.add_argument("--channel", choices=("alpha", "beta", "rc"))
+    suggest.add_argument("--kind", choices=("patch", "minor", "major"))
     notes = action(group, "notes", "render notes for a release ledger record")
     notes.add_argument("version")
     notes.add_argument("--consolidated", action="store_true")
@@ -99,6 +101,7 @@ def register(commands, action):
             modes.add_argument("--apply", action="store_true", help="write the local draft and generated changelog")
             sub.add_argument("--summary", action="append", default=[], help="one summary line, repeat up to five times")
             sub.add_argument("--milestone")
+            sub.add_argument("--feature", action="append", default=[], help="unnumbered roadmap feature, repeatable")
             sub.add_argument("--compatibility", choices=("compatible", "breaking", "unknown"))
         if name == "finalize":
             sub.add_argument("--create-tag", action="store_true", help="explicitly authorize creation of the local tag")
@@ -126,7 +129,8 @@ def execute(arguments, project: Project) -> dict | str:
         if operation == "versions":
             return release_manager.inventory(project, rules, prereleases=arguments.prereleases)
         if operation == "suggest":
-            return release_manager.proposal(project, rules, channel=arguments.channel)
+            return release_manager.proposal(project, rules, channel=arguments.channel, requested=arguments.kind,
+                                            features=arguments.feature)
         if operation == "notes":
             return generated_prompt(arguments, release_manager.notes(project, rules, arguments.version,
                                                                       consolidated=arguments.consolidated))
@@ -137,10 +141,11 @@ def execute(arguments, project: Project) -> dict | str:
             return release.finalize(project, rules, acknowledgements, arguments.version, create_tag=arguments.create_tag)
         draft = None
         if operation == "prepare" and (arguments.apply or arguments.summary or arguments.milestone
-                                       or arguments.compatibility):
+                                       or arguments.compatibility or arguments.feature):
             preview = release_manager.prepare_draft(project, rules, arguments.version, summary=arguments.summary,
                                                     milestone=arguments.milestone, compatibility=arguments.compatibility,
-                                                    apply=arguments.apply)
+                                                    apply=arguments.apply, features=arguments.feature,
+                                                    approved="approval" in acknowledgements)
             if arguments.apply:
                 return preview
             draft = preview["record"]
@@ -232,8 +237,10 @@ def execute(arguments, project: Project) -> dict | str:
         )):
             raise Error("Commit message inputs must be single lines")
         scope = f"({arguments.scope})" if arguments.scope else ""
-        bang = "!" if arguments.breaking else ""
-        message = f"{arguments.emoji or rules.emoji(allowed[0])} {arguments.type}{scope}{bang}: {arguments.description}"
+        breaking = arguments.breaking or bool(arguments.breaking_note)
+        bang = "!" if arguments.breaking or breaking and rules.data.get("breaking_gitmoji") else ""
+        glyph = rules.emoji("boom" if breaking and rules.data.get("breaking_gitmoji") else allowed[0])
+        message = f"{arguments.emoji or glyph} {arguments.type}{scope}{bang}: {arguments.description}"
         footer = []
         if arguments.breaking_note:
             footer.append(f"BREAKING CHANGE: {arguments.breaking_note}")

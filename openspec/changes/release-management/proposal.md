@@ -2,7 +2,7 @@
 
 ## Why
 
-La clôture du jalon `v0-1` demande un parcours vérifiable, réutilisable par les enfants et adapté aux versions correctives et aux préversions. La version déclarée est 0.1.2. Les archives 0.1.0 et 0.1.1 ne disposent pas de tags locaux.
+La clôture du jalon `v0-1` demande un parcours vérifiable, réutilisable par les enfants et adapté aux versions correctives et aux préversions. Ce chantier a démarré avec le socle 0.1.2. Ses contrôles s’appliquent au candidat 1.0.0. Les archives 0.1.0 et 0.1.1 ne disposent pas de tags locaux.
 
 ## What Changes
 

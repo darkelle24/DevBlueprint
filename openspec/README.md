@@ -11,6 +11,7 @@ la version verrouillée. La clôture de la V0.1 suit ces exigences.
 - [Standard Git, changelog et release](specs/git-standard/spec.md)
 - [Réseau documentaire](specs/documentation-network/spec.md)
 - [Fondations des agents et validateurs](specs/adaptive-foundations/spec.md)
+- [Refonte de la roadmap par générations](changes/roadmap-generations/proposal.md)
 - [Chantier de gestion des releases](changes/release-management/proposal.md)
 - [Changement Espace de développement Docker](changes/add-remote-workspace/proposal.md)
 - [Conventions de spécification OpenSpec](https://github.com/Fission-AI/OpenSpec/blob/main/docs/writing-specs.md)

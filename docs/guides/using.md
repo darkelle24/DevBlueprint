@@ -15,7 +15,7 @@ relations:
 
 Installez la CLI depuis la racine avec `python -m pip install .` dans votre
 environnement virtuel. La roue embarque le template. Une installation depuis
-une roue locale s'effectue avec `python -m pip install chemin/vers/devblueprint-0.1.2-py3-none-any.whl`.
+une roue locale s'effectue avec `python -m pip install chemin/vers/devblueprint-1.0.0-py3-none-any.whl`.
 La CLI accepte `--json` et `--project <dossier>`, placé avant la commande.
 
 ## Projet et outils

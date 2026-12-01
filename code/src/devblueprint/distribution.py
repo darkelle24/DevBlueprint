@@ -6,7 +6,6 @@ import io
 import os
 import re
 import shutil
-import subprocess
 import tarfile
 import tempfile
 from fnmatch import fnmatchcase
@@ -16,7 +15,7 @@ from copier import run_copy
 from copier._main import Worker
 from copier._settings import SettingsModel
 from copier.errors import CopierError
-from . import versions
+from . import git_standard, versions
 
 from .core import (
     TEMPLATE_DIRECTORY, Error, Project, atomic_write, bundle, check, git, json_text, linked,
@@ -150,18 +149,24 @@ def template_directory(settings: object) -> str:
 
 
 def write_git_snapshot(source: Path, revision: str, staging: Path) -> str:
-    commit = git(source, "rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}")
+    try:
+        commit = git_standard.output(
+            source, "rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}",
+        ).strip()
+    except FileNotFoundError:
+        raise Error("Git is required") from None
     if not re.fullmatch(r"[0-9a-f]{40,64}", commit):
         raise Error("Git did not return a commit identifier")
     # Read the chosen commit's config so historic template tags remain usable.
-    settings = parse_yaml(git(source, "show", f"{commit}:copier.yml"), "copier.yml")
+    settings = parse_yaml(git_standard.output(source, "show", f"{commit}:copier.yml"), "copier.yml")
     directory = template_directory(settings)
-    proc = subprocess.run(
-        ["git", "-C", str(source), "archive", "--format=tar", commit, "copier.yml", "distribution.yml", directory],
-        capture_output=True, check=False, timeout=60,
+    proc = git_standard.query(
+        source, "archive", "--format=tar", commit, "--", "copier.yml", "distribution.yml", directory, binary=True,
     )
     if proc.returncode:
-        raise Error("Could not read the template at the selected Git revision")
+        diagnostic = " ".join(proc.stderr.decode("utf-8", "replace").split())
+        detail = f": {diagnostic[:240]}" if diagnostic else f" (Git exit {proc.returncode})"
+        raise Error("Could not read the template at the selected Git revision" + detail)
     seen = set()
     with tarfile.open(fileobj=io.BytesIO(proc.stdout)) as archive:
         for member in archive:
@@ -318,7 +323,6 @@ def updates(project: Project, source: Path | None, ref: str | None, *, plan: boo
         raise Error("A Git-based project update requires explicit --template and --ref")
     data = {key: answers[key] for key in FIXED_ANSWERS}
     current_catalog = discover(project)
-    current_lock = lock_check(project, current_catalog)
     with tempfile.TemporaryDirectory() as temporary:
         staging = Path(temporary)
         output = staging / "rendered"
@@ -330,6 +334,7 @@ def updates(project: Project, source: Path | None, ref: str | None, *, plan: boo
             raise Error("Blueprint downgrades are unsupported")
         target_catalog = discover(target)
         target_lock = expected_lock(target, target_catalog, read_lock(target)["cli_version_range"])
+        current_lock = lock_check(project, current_catalog, updating_to=target.version())
         before_modules, after_modules = current_lock["modules"], target_lock["modules"]
         promoted = set(after_modules) - set(before_modules)
         if (any(after_modules.get(name) != entry for name, entry in before_modules.items())

@@ -15,7 +15,7 @@ from .versions import parse as semver
 from .core import Error, Project, bundled, portable
 from .documentation import parse_markdown_metadata
 from .git_standard import (
-    QUALIFIER, SHA, Commit, Policy, boundary, changed, commit, empty_main, history, message_result, message_trailers,
+    QUALIFIER, SHA, Commit, Policy, boundary, changed, commit, empty_main, history, committed_message, message_trailers,
     normalize_emoji, output, qualification, query, require_full_history, revision,
 )
 
@@ -114,7 +114,7 @@ def details(project: Project, rules: Policy, item: Commit, *, read_version=None)
     lookup = read_version or (lambda sha: version(source, rules, sha))
     previous, previous_state = lookup(item.parents[0] if item.parents else None)
     current, state = lookup(item.sha)
-    result = message_result(rules, item.message, merge=len(item.parents) > 1, email=item.email)
+    result = committed_message(project.root, rules, item)
     is_version_change = bool(item.parents and state == "known" and previous_state != "unknown" and current != previous)
     from . import release_ledger as ledger
 
@@ -152,7 +152,7 @@ def details(project: Project, rules: Policy, item: Commit, *, read_version=None)
     return {
         "sha": item.sha, "parents": list(item.parents), "merge": len(item.parents) > 1, "date": item.date,
         "type": result["type"] if result["type"] in rules.data["types"] else None,
-        "emoji": result["emoji"], "breaking": result["breaking"],
+        "emoji": result["emoji"], "breaking": result["breaking"], "breaking_gitmoji": result["breaking_gitmoji"],
         "version": current, "previous_version": previous, "version_changed": is_version_change,
         "version_uncertain": state in {"unknown", "absent"} and rules.data["version"]["format"] != "none"
         or previous_state == "unknown",
@@ -220,8 +220,11 @@ CATEGORIES = (
 def section_present(lines: list[str], names: tuple[str, ...]) -> bool:
     for index, line in enumerate(lines):
         if any(line in (f"**{name}**", f"#### {name}") for name in names):
-            following = next((candidate for candidate in lines[index + 1:] if candidate.strip()), "")
-            if following.strip() and not following.lstrip().startswith(("**", "#", "<!--", "---")):
+            body = (candidate.strip() for candidate in lines[index + 1:] if candidate.strip())
+            following = next(body, "")
+            if following.startswith("**BREAKING CHANGE**"):
+                following = following.removeprefix("**BREAKING CHANGE**").lstrip() or next(body, "")
+            if following and not following.startswith(("**", "#", "<!--", "---")):
                 return True
     return False
 
@@ -292,6 +295,11 @@ def detailed_failures(lines: list[str], heading: str, item: dict, rules: Policy)
                     failures.append("invalid-detailed-change")
                 if breaking_glyph in emojis or "!" in line.split(": ", 1)[0]:
                     breaking_details = True
+                    if item.get("breaking_gitmoji"):
+                        changes_in_line, _ = qualified_changes(line[2:])
+                        if not any(normalize_emoji(emoji) == breaking_glyph and bang
+                                   for emoji, _, _, bang in changes_in_line):
+                            failures.append("breaking-change-requires-boom-and-bang")
             elif section != f"#### {REFERENCE_SECTION}":
                 failures.append("unclassified-change")
         elif line.strip() and not line.startswith("  ") and (category is not None or section == "### Résumé de la version"):
@@ -303,6 +311,8 @@ def detailed_failures(lines: list[str], heading: str, item: dict, rules: Policy)
             failures.append("missing-version-rule")
         if not 1 <= summary <= 5 or lines.count("### Résumé de la version") != 1:
             failures.append("invalid-version-summary-size")
+    if breaking_details and item.get("breaking_gitmoji") and not any("**BREAKING CHANGE**" in line for line in lines):
+        failures.append("missing-breaking-change-marker")
     if breaking_details and not section_present(lines, ("Breaking", "Compatibility", "Compatibilité et migration")):
         failures.append("missing-breaking-description")
     return list(dict.fromkeys(failures))

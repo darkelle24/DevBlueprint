@@ -1,0 +1,21 @@
+---
+name: blueprint-roadmap
+description: Consulter la feuille de route et préparer un changement OpenSpec à partir des dépendances.
+---
+
+# Feuille de route et OpenSpec
+
+Utilisez `blueprint roadmap next` pour voir les cibles et les blocages,
+puis `blueprint roadmap show <ID>` et `blueprint roadmap changes <ID>`.
+Préparez le contexte avec `blueprint roadmap prompt <ID> --mode guided`.
+Ajustez le mode aux capacités du runtime et à l’accord de l’opérateur.
+
+Lors d’un report ou d’une subdivision, gardez l’identifiant d’origine
+et validez les dépendances. Les spécifications et les tâches restent
+dans OpenSpec. Reliez les preuves de livraison au registre de releases.
+Exécutez `blueprint roadmap validate` et les vérifications du projet.
+Consultez [le guide](../../../.blueprint/instructions/roadmap.md).
+
+Garde les identifiants indépendants de la version. Laisse `targets: []`
+pour les mineures et patchs futurs. Utilise la suggestion de release par
+fonctionnalité après qualification et audit du candidat.

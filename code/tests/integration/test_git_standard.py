@@ -81,7 +81,7 @@ def test_unicode_breaks_and_bot_context(generated, invoke, tmp_path):
     drafted = run("git", "commit-message", "--type", "feat", "--scope", "cli", "--emoji", "💥",
                   "--description", "Gérer l’été", "--breaking-note", "Migrer", "--openspec", "git-standard")
     assert drafted["ok"] and drafted["breaking"]
-    assert drafted["message"].startswith("💥 feat(cli):")
+    assert drafted["message"].startswith("💥 feat(cli)!:")
     assert run("git", "commit-message", "--type", "build", "--emoji", "🐳", "--description",
                "Build image", "--conventional")["message"] == "build: Build image"
     path = tmp_path / "message"
@@ -210,10 +210,10 @@ def test_event_merge_version_and_repair_genuine_history(generated, invoke, tmp_p
     # A merge can contain a breaking change without a breaking marker in its Git subject.
     text = log.read_text(encoding="utf-8")
     merge_entry = entry(scan["missing"][2])
-    rupture = "\n#### 💥 Ruptures\n\n- 💥 feat(fixture): Les consommateurs doivent migrer.\n"
+    rupture = "\n#### 💥 Ruptures\n\n- 💥 feat(fixture)!: Les consommateurs doivent migrer.\n"
     atomic_write(log, text.replace(merge_entry, merge_entry + rupture + "\n"))
     assert {"sha": merge, "code": "missing-breaking-description"} in run("changelog", "validate", code=1)["issues"]
-    migration = "\n#### Compatibilité et migration\n\nRemplacer la configuration historique.\n\n"
+    migration = "\n#### Compatibilité et migration\n\n**BREAKING CHANGE** Remplacer la configuration historique.\n\n"
     atomic_write(log, text.replace(merge_entry, merge_entry + rupture + migration))
     assert run("changelog", "validate")["ok"]
     assert not git(generated, "tag", "--list")
@@ -530,13 +530,21 @@ def test_copier_contributes_git_settings_and_jsonc_merge(generated, invoke):
     assert tasks.read_text() == custom
 
 
-def test_main_checkout_installs_same_git_standard(invoke):
+def test_main_checkout_keeps_the_installed_git_standard(invoke, monkeypatch):
+    from devblueprint.distribution import read_base, text_hash
+
     checkout = Path(__file__).resolve().parents[3]
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "safe.directory")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", checkout.as_posix())
+    installed = read_base(Project.load(checkout))["files"]
     for name in (
         ".blueprint/git/defaults.yml", ".blueprint/git/gitmojis.json", ".blueprint/schemas/git.schema.json",
-        ".blueprint/instructions/git/commit.md", ".github/workflows/git-standard.yml",
+        ".blueprint/instructions/git/commit.md",
     ):
-        assert (checkout / name).read_bytes() == (checkout / "code/template" / name).read_bytes()
+        assert text_hash((checkout / name).read_bytes()) == installed[name]["sha256"]
+    workflow = ".github/workflows/git-standard.yml"
+    assert (checkout / workflow).read_bytes() == (checkout / "code/template" / workflow).read_bytes()
     assert invoke("--project", checkout, "vscode", "git", "--plan")["files"] == []
     primary = git_standard.query(checkout, "show-ref", "--verify", "--quiet", "refs/heads/main")
     args = () if not primary.returncode else ("--head", "refs/remotes/origin/main")

@@ -11,7 +11,7 @@ from itertools import islice
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-from . import doc_sections
+from . import doc_sections, roadmap
 from .core import Error, Project, atomic_write, bundled, check, emit_report, json_text, parse_yaml, yaml_text
 from .documentation import CHECKS, TYPES, front_matter, issue, read_front_matter, scan, tag_name
 
@@ -366,6 +366,15 @@ def markdown_changes(network: Network, *, create: bool, baseline=None,
     changes, issues = [], list(network.issues)
     if any(item["severity"] == "error" for item in issues):
         return changes, tags, issues
+    planning = roadmap.Roadmap(network.project)
+    if planning.configured and planning.issues():
+        issues.append(issue("invalid-roadmap", "Run blueprint roadmap validate", roadmap.source(network.project)))
+        return changes, tags, issues
+    views = planning.document_views()
+    known = {entry["path"] for entry in network.documents.values()}
+    if unknown := views.keys() - known:
+        return changes, tags, [*issues, *(issue("roadmap-overview-unindexed",
+            "The roadmap overview requires document metadata", path) for path in sorted(unknown))]
     for name in sorted(network.members.keys() - tags.keys()):
         relative = f"{network.doc_root}/tags/{name}.md"
         if not create:
@@ -382,6 +391,8 @@ def markdown_changes(network: Network, *, create: bool, baseline=None,
     for entry in [*network.documents.values(), *network.tags.values()]:
         path = entry["path"]
         sections = network.tag_section(entry) if entry["type"] == "tag" else network.sections(entry, tags)
+        if entry["type"] != "tag":
+            sections["roadmap"] = views.get(path)
         try:
             current = network.project.require(path).read_bytes()
             relative = path.removeprefix(network.doc_root + "/")

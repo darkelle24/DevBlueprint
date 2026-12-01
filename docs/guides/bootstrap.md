@@ -57,6 +57,35 @@ et relisez son inventaire. Testez la migration avec
 `python -m pytest code/tests/integration/test_self_hosting.py` avant de
 mettre à jour votre propre dépôt.
 
+## Transition du socle 0.1.2 vers 1.0.0
+
+Vérifiez le socle en place avec la CLI 0.1.2. Préparez la CLI 1.0.0
+dans un environnement distinct. Utilisez-la depuis un clone Git propre
+et choisissez un commit de template approuvé.
+
+~~~shell
+blueprint update --template . --ref <commit> --plan
+blueprint update --template . --ref <commit>
+blueprint validate
+~~~
+
+La CLI 1.0.0 accepte le verrou source 0.1.2 lors de cette migration.
+Le socle 1.0.0 accepte les CLI 1.x. Relisez le plan et ses conflits avant
+l’application. Vérifiez le verrou, les fichiers de projet et la borne Git
+de sauvegarde. En cas d’échec, contrôlez la restauration avant de reprendre.
+Pour le dépôt auto-hébergé, réalisez l’adoption après intégration du template
+candidat et vérifiez les fichiers partagés propres au dépôt.
+
+### Vérifications sous Windows
+
+La roue candidate `1.0.0` a servi à la simulation et à la mise à jour
+d’une copie du dépôt auto-hébergé. Les tests d’intégration ont vérifié
+le passage de `0.1.2` à `1.0.0`, le refus d’une CLI incompatible,
+la préservation d’une roadmap et d’un registre personnalisés et
+l’absence de création d’une roadmap chez un enfant qui ne l’a pas adoptée.
+La récupération après interruption et les essais hors Windows restent
+à qualifier pour la publication.
+
 ## Appliquer sur une branche de maintenance
 
 Depuis une branche ou un worktree Git propre consacré à la mise à jour,
