@@ -100,7 +100,7 @@
       "owner": "managed"
     },
     ".blueprint/modules/graphify/module.yml": {
-      "sha256": "d5b03128fa25c1fa9880a3ba532a054e26063355a8a88b41303abe1b529de3d8",
+      "sha256": "5555e26c70226416ded56aadfdea2364b53a06bdfc3907d396d113f9f752fb55",
       "owner": "managed"
     },
     ".blueprint/modules/lychee/config/config.schema.json": {
@@ -332,7 +332,7 @@
       "owner": "shared"
     },
     ".gitignore": {
-      "sha256": "8dd9f4d6f2700ace5d169d5edbe1ac30d4d2eef08c40f402123a57740daff1c9",
+      "sha256": "d91e1f22ca24b7fb22dd55ca6fc52ed858de23966d1b1c3f5fcb4718d1762b88",
       "owner": "shared"
     },
     ".vscode/extensions.json": {
@@ -350,6 +350,42 @@
     "AGENTS.md": {
       "sha256": "f2a11e4a96cd6f1be90cbb580f29fe58eb4ea25f901fd97e279d6427b7f55dab",
       "owner": "shared"
+    },
+    ".blueprint/modules/graphify/.dockerignore": {
+      "sha256": "430589a2c4627aed3969ebb061c2fb10d41f9f14cc04c6eb00b41d03845bf4f8",
+      "owner": "managed"
+    },
+    ".blueprint/modules/graphify/config/config.schema.json": {
+      "sha256": "7ae276fd29a31a444dcfde4bae3d6a987179f0a910e4465cd5b0cba616cf8bd5",
+      "owner": "managed"
+    },
+    ".blueprint/modules/graphify/config/defaults.yml": {
+      "sha256": "81457cacf7d54715025370b9df94998d45a91ace6af56e64083122735c28a1fd",
+      "owner": "managed"
+    },
+    ".blueprint/modules/graphify/docker/Dockerfile": {
+      "sha256": "a291afee9b727bea0e5a780825122896f66b4653f3570f7f49f93edafa2085f2",
+      "owner": "managed"
+    },
+    ".blueprint/modules/graphify/install.py": {
+      "sha256": "644d77f448f09bf3dbb69797bdbb2829998014ce1ea1a6484cbd8b9d61d55a1b",
+      "owner": "managed"
+    },
+    ".blueprint/modules/graphify/offline_html.py": {
+      "sha256": "96b05d8c964815245fb168bd9e8b6381a2591f65e1a55563119d86fae3430b01",
+      "owner": "managed"
+    },
+    ".blueprint/modules/graphify/requirements.lock": {
+      "sha256": "4f5843393b9e64575004e1f06712725d3b6f3aba95c8780e818693b7f1a0fc07",
+      "owner": "managed"
+    },
+    ".blueprint/modules/graphify/skills/SKILL.md": {
+      "sha256": "2345a24392dcea90ed76b7d37c368b9eae6dbf71c65fcef7f82b449d314c747c",
+      "owner": "managed"
+    },
+    ".blueprint/modules/graphify/semantic.lock": {
+      "sha256": "ca53dd47d2c5949409976a51986e114935cd53162aac31a3a9bee0e9c30aca36",
+      "owner": "managed"
     }
   }
 }

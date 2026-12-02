@@ -27,7 +27,7 @@ ASSETS = ("package.json", "package-lock.json", "install.py", "smoke.md", "docker
 MODULE_BASE = ".blueprint/modules"
 APPROVED = {
     "markdownlint": "markdownlint-npm", "openspec": "openspec-npm", "lychee": "lychee-release",
-    "remote-workspace": "remote-workspace-python",
+    "remote-workspace": "remote-workspace-python", "graphify": "graphify-python",
 }
 ARCHITECTURES = {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}
 
@@ -165,6 +165,8 @@ def selected(project: Project, catalog: dict[str, dict]) -> list[str]:
 
 def artifact_hashes(project: Project, module_id: str, module: dict) -> dict:
     names = set(ASSETS if module_id == "markdownlint" else ())
+    if module_id == "graphify":
+        names.update(("install.py", "requirements.lock", "semantic.lock", ".dockerignore", "skills/SKILL.md", "offline_html.py"))
     if module_id == "openspec":
         names.update(("package.json", "package-lock.json"))
     if module_id == "lychee":
@@ -458,7 +460,7 @@ def installation(context: ModuleContext, runtime: tuple) -> tuple[str, Path | st
 
 def installation_directory(name: str, key: str) -> str:
     # Keep room for paths inside a clone on Windows. The registry keeps the full digest.
-    directory = key[:24] if name == "remote-workspace" else key
+    directory = key[:24] if name in ("remote-workspace", "graphify") else key
     return f"tools/{name}/{directory}"
 
 
@@ -491,6 +493,11 @@ def docker_process(*args: str) -> subprocess.CompletedProcess:
 
 
 def runtime_for(context: ModuleContext) -> tuple:
+    if context.name == "graphify":
+        import sys
+        if not (3, 11, 5) <= sys.version_info[:3] < (3, 15):
+            raise Error("Graphify requires Python 3.11.5 through 3.14")
+        return (sys.executable, "", platform.python_version(), sys.base_prefix, context.configuration["semantic"])
     if context.name == "remote-workspace":
         return ("", "", "bundled", None)
     if context.name == "lychee":
@@ -514,7 +521,19 @@ def runtime_for(context: ModuleContext) -> tuple:
         raise Error(str(error)) from None
 
 
+def graphify_receipt(key):
+    return scoped(user_root(), f"receipts/graphify-{key}.json")
+
+
 def installed(context: ModuleContext, target: Path | str, runtime: tuple) -> bool:
+    if context.name == "graphify":
+        from .graphify_integrity import inventory
+        key, _ = installation(context, runtime)
+        try:
+            if read_json(graphify_receipt(key)) != inventory(target, runtime=True):
+                return False
+        except (Error, OSError):
+            return False
     if context.name == "remote-workspace":
         try:
             return all(text_hash(scoped(target, name).read_bytes()) == digest
@@ -609,6 +628,9 @@ def install(context: ModuleContext, *, plan: bool = False) -> dict:
                             stage.rename(target)
             except implementation["InstallError"] as error:
                 raise Error(str(error)) from None
+            if context.name == "graphify":
+                from .graphify_integrity import inventory
+                atomic_write(graphify_receipt(key), json_text(inventory(target, runtime=True)))
             entries[key]["state"] = "installed"
             save_registry(state)
         return {**result, "reused": healthy, "references": len(users)}
@@ -640,6 +662,8 @@ def detach_installations(project: Project, name: str, *, plan: bool) -> dict:
             if not plan:
                 if target.exists():
                     shutil.rmtree(target)
+                if name == "graphify":
+                    graphify_receipt(key).unlink(missing_ok=True)
                 del state["installations"][key]
                 save_registry(state)
         elif not plan:
@@ -664,6 +688,8 @@ def diagnostics(context: ModuleContext) -> dict:
     }
     if context.mode == "docker":
         result.update(docker_platform=f"linux/{runtime[2]}")
+    elif context.name == "graphify":
+        result["python"] = runtime[2]
     elif context.name not in ("lychee", "remote-workspace"):
         result.update(node=runtime[2], npm=runtime[3])
     return result

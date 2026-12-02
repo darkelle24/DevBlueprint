@@ -14,7 +14,7 @@ summary: ''
 Opérations fiables confiées aux commandes et scripts DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=77823139c48695efebb6be324b224cf58c502f3e1d78d2ab8e74f59332a3b899 -->
+<!-- blueprint:generated sha256=444469c081ccc9d6f4432c9a435a9d1c0174d44b1feab028883fd660dc38694d -->
 
 ## Documents associés
 
@@ -39,6 +39,9 @@ Opérations fiables confiées aux commandes et scripts DevBlueprint.
   Évaluer les outils existants avant de développer une solution interne.
 - [DEC-009 — Capability-adaptive](../decisions/dec-009-capability-adaptive.md)
   Ajuster les modes et le contexte aux capacités vérifiées et au risque.
+- [DEC-010 — Séparer le graphe de code et le réseau documentaire](../decisions/dec-010-s-parer-le-graphe-de-code-et-le-r-seau-documentaire.md)
+  Confier les symboles dérivés à Graphify et préserver les relations
+  documentaires déclarées dans le YAML.
 
 ### Discussions
 
@@ -54,6 +57,9 @@ Opérations fiables confiées aux commandes et scripts DevBlueprint.
 - [GUIDE-011 — Utiliser un espace de développement Docker](../guides/guide-011-espace-developpement-distant.md)
   Déploiement, connexion, diagnostic et récupération d'un espace Docker pour
   Codex et Hermes.
+- [GUIDE-012 — Naviguer dans le code avec Graphify](../guides/guide-012-naviguer-dans-le-code-avec-graphify.md)
+  Installer Graphify, choisir les sources, actualiser le graphe et vérifier une
+  relation dans le code.
 
 ### Références
 
@@ -70,5 +76,8 @@ Opérations fiables confiées aux commandes et scripts DevBlueprint.
 - [REV-007 — Revue indépendante des espaces de développement Docker](../reviews/rev-007-espaces-developpement-distants.md)
   Constats et preuves de qualification du module remote-workspace avant
   intégration.
+- [REV-010 — Qualification du module Graphify](../reviews/rev-010-qualification-du-module-graphify.md)
+  Mesures Windows, qualification Copier, constats de la revue indépendante et
+  contrôles ouverts.
 
 <!-- blueprint:tag-index:end -->

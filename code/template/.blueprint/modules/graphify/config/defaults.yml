@@ -1,0 +1,9 @@
+schema_version: 1
+values:
+  include: []
+  exclude: []
+  refresh: manual
+  semantic: false
+  max_results: 40
+  max_depth: 2
+  token_budget: 2000

@@ -1,11 +1,51 @@
 schema_version: 1
 id: graphify
-module_version: 0.1.0
-description: Navigate code relationships. Roadmap V0.2.
-planned: true
-activation:
-  policy: optional
-  installation: shared
+module_version: 0.2.0
+tool_version: 0.9.124
+category: cli_tool
+description: Navigate code symbols and dependencies with the local Graphify AST graph.
+activation: {policy: optional, installation: shared}
+targets: {usages: [development, ci]}
+platforms: {windows: true, linux: true, docker: true}
+architectures: [x64, arm64]
+platform_architectures: {windows: [x64]}
 dependencies: []
-installations:
-- shared
+installations: [shared, project]
+implementation: graphify-python
+operations: [install, configure, update, uninstall, doctor]
+configuration: {defaults: config/defaults.yml, schema: config/config.schema.json}
+agents: {codex: supported, hermes: experimental}
+vscode:
+  tasks:
+    - label: "DevBlueprint: Graphify Status"
+      command: blueprint
+      args: [graphify, status]
+    - label: "DevBlueprint: Build Graph"
+      command: blueprint
+      args: [graphify, build]
+    - label: "DevBlueprint: Update Graph"
+      command: blueprint
+      args: [graphify, update]
+    - label: "DevBlueprint: Rebuild Graph"
+      command: blueprint
+      args: [graphify, rebuild]
+    - label: "DevBlueprint: Query Graph"
+      command: blueprint
+      args: [graphify, query, "${input:graphifySearch}"]
+    - label: "DevBlueprint: Explain Symbol"
+      command: blueprint
+      args: [graphify, explain, "${input:graphifySearch}"]
+    - label: "DevBlueprint: Open Graph Visualization"
+      command: blueprint
+      args: [graphify, open]
+    - label: "DevBlueprint: Open Graph Report"
+      command: blueprint
+      args: [graphify, report]
+docker:
+  recipe: docker/Dockerfile
+  targets: [development, ci]
+  context: .blueprint/modules/graphify
+permissions: [network, user_storage, project_storage, container_build, external_process]
+diagnostics: [Isolated Python version, locked Graphify version]
+events: []
+maturity: preview

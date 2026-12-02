@@ -155,6 +155,8 @@ def agents(project: Project, catalog: dict, agent: str) -> dict:
     for name in selected(project, catalog):
         compatibility = catalog[name]["agents"].get(agent, "unsupported")
         path = f".blueprint/modules/{name}/instructions.md"
+        if name == "graphify":
+            path = ".blueprint/modules/graphify/skills/SKILL.md"
         result.append({
             "module": name, "compatibility": compatibility,
             "instructions": path if compatibility in COMPATIBLE_AGENTS and project.path(path).is_file() else None,
@@ -213,6 +215,9 @@ def vscode_export(project: Project, catalog: dict, *, plan: bool) -> dict:
         "extensions": {"recommendations": sorted(extensions)},
         "tasks": {"version": "2.0.0", "tasks": list(tasks.values())},
     }
+    if "graphify" in selected(project, catalog):
+        workspace["tasks"]["inputs"] = [{"id": "graphifySearch", "type": "promptString",
+                                         "description": "Graphify symbol or search terms"}]
     if not plan:
         atomic_write(project.path(target), json_text(workspace))
     return {"plan": plan, "file": target, "modules": [entry["id"] for entry in contributions]}

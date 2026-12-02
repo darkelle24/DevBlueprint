@@ -15,6 +15,9 @@ modules:
   markdownlint:
     enabled: true
     installation: shared
+  graphify:
+    enabled: true
+    installation: project
 agents:
   codex:
     enabled: true

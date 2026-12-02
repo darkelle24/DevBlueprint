@@ -89,7 +89,11 @@ GUIDE-010 décrit les preuves requises et les commandes de préparation.
 
 ## V0.2 — Écosystème de modules
 
-**Jalon `v0-2` · Priorité importante · Proposé.** Élargir le catalogue en
+**Jalon `v0-2` · Priorité importante · En cours.** Le cycle est ouvert depuis le
+1er décembre 2026. Graphify est le premier module en qualification dans le
+[changement OpenSpec](../../openspec/changes/integrate-graphify/tasks.md). Les mesures
+et les limites figurent dans [REV-010](../reviews/rev-010-qualification-du-module-graphify.md).
+Élargir le catalogue en
 réutilisant Graphify et Obsidian selon leurs dépendances, puis RTK et ccusage
 après preuve de compatibilité. L’activation de RTK par défaut dépend de ces
 preuves. DES-002 décrit les critères d’intégration.

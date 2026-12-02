@@ -14,7 +14,7 @@ summary: ''
 Règles et commandes du réseau de documents Markdown de DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=d9cfc68702169a6a74923ecb5fea00d0d979cec033d5786ff99622086edf285b -->
+<!-- blueprint:generated sha256=aab83ed15bdcb0329e7ea2176a7a2e15eece0d926b12828e29103168d951200c -->
 
 ## Documents associés
 
@@ -34,6 +34,9 @@ Règles et commandes du réseau de documents Markdown de DevBlueprint.
   artefacts dérivés.
 - [DEC-006 — Skills-first](../decisions/dec-006-skills-first.md)
   Distribuer des compétences spécialisées à charger selon la tâche.
+- [DEC-010 — Séparer le graphe de code et le réseau documentaire](../decisions/dec-010-s-parer-le-graphe-de-code-et-le-r-seau-documentaire.md)
+  Confier les symboles dérivés à Graphify et préserver les relations
+  documentaires déclarées dans le YAML.
 
 ### Discussions
 

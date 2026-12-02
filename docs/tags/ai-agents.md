@@ -14,7 +14,7 @@ summary: ''
 Intégration des agents IA, choix des outils et gestion de leur contexte.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=e62cf573182cb6d500a795ecd532611136a2f34bb7bc5ca00af4df65c7dc24d3 -->
+<!-- blueprint:generated sha256=44195665d652c94e9d5ef2fd680eaf541792c2e8d71b0804e3b4b22f19b977f4 -->
 
 ## Documents associés
 
@@ -61,6 +61,9 @@ Intégration des agents IA, choix des outils et gestion de leur contexte.
 - [GUIDE-011 — Utiliser un espace de développement Docker](../guides/guide-011-espace-developpement-distant.md)
   Déploiement, connexion, diagnostic et récupération d'un espace Docker pour
   Codex et Hermes.
+- [GUIDE-012 — Naviguer dans le code avec Graphify](../guides/guide-012-naviguer-dans-le-code-avec-graphify.md)
+  Installer Graphify, choisir les sources, actualiser le graphe et vérifier une
+  relation dans le code.
 
 ### Références
 
@@ -74,5 +77,8 @@ Intégration des agents IA, choix des outils et gestion de leur contexte.
 - [REV-007 — Revue indépendante des espaces de développement Docker](../reviews/rev-007-espaces-developpement-distants.md)
   Constats et preuves de qualification du module remote-workspace avant
   intégration.
+- [REV-010 — Qualification du module Graphify](../reviews/rev-010-qualification-du-module-graphify.md)
+  Mesures Windows, qualification Copier, constats de la revue indépendante et
+  contrôles ouverts.
 
 <!-- blueprint:tag-index:end -->

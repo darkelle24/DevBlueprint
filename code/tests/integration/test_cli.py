@@ -78,7 +78,7 @@ def test_activation_planning_and_lock_tampering(generated, invoke):
     assert run("lock", "refresh", "--plan")["changed_modules"] == ["markdownlint"]
     run("lock", "refresh")
     assert "cannot be disabled" in run("module", "disable", "markdownlint", code=1)["error"]
-    assert "planned" in run("module", "enable", "graphify", code=1)["error"]
+    assert "planned" in run("module", "enable", "obsidian", code=1)["error"]
 
 
 def test_mutations_refuse_unknown_contract_versions(generated, invoke):

@@ -81,6 +81,22 @@ def parser() -> argparse.ArgumentParser:
     update.add_argument("--preserve", action="append", default=[], metavar="SHARED_PATH",
                         help="resolve a shared-file conflict by keeping the committed project content")
 
+    graph = action(commands, "graphify", "navigate the local code graph")
+    graph_actions = graph.add_subparsers(dest="operation", required=True)
+    for name in ("status", "doctor", "build", "update", "rebuild", "open", "report", "after-task", "git-hook"):
+        graph_actions.add_parser(name)
+    for name in ("query", "explain", "path"):
+        navigation = graph_actions.add_parser(name)
+        navigation.add_argument("term")
+        if name == "path":
+            navigation.add_argument("destination")
+        navigation.add_argument("--limit", type=bounded(1, 200))
+        navigation.add_argument("--budget", type=bounded(16, 8000))
+        if name == "query":
+            navigation.add_argument("--depth", type=bounded(1, 8))
+    semantic = graph_actions.add_parser("semantic", help="analyze one selected Markdown file via local Ollama")
+    semantic.add_argument("document")
+    semantic.add_argument("--model", required=True, help="already installed local Ollama model")
     remote = action(commands, "remote", "manage a Docker workspace for local agents")
     remote_actions = remote.add_subparsers(dest="operation", required=True)
     remote_init = action(remote_actions, "init", "enable and configure the workspace", plan=True)
@@ -334,7 +350,7 @@ def validate(project: Project, *, diagnose=False, contracts_only=False) -> dict:
 
 def run_tool(context: modules.ModuleContext) -> dict:
     return {"openspec": external_tools.validate_openspec, "lychee": external_tools.check_links,
-            "markdownlint": modules.lint, "remote-workspace": modules.diagnostics}[context.name](context)
+            "markdownlint": modules.lint, "remote-workspace": modules.diagnostics, "graphify": modules.diagnostics}[context.name](context)
 
 
 def setup(project: Project, catalog: dict, *, plan: bool) -> dict:
@@ -352,6 +368,9 @@ def setup(project: Project, catalog: dict, *, plan: bool) -> dict:
         configuration = modules.configure(project, catalog, context.name, None, plan=False)
         if context.name == "openspec":
             configuration.update(external_tools.setup_openspec(context))
+        elif context.name == "graphify":
+            from .graphify_skills import sync
+            configuration.update(sync(project, context))
         diagnostic = modules.diagnostics(context)
         results.append({"installation": installation, "configuration": configuration, "diagnostic": diagnostic})
     return {"ok": all(item["diagnostic"]["ok"] for item in results), "plan": False, "modules": results}
@@ -366,16 +385,26 @@ def run_module(arguments, project: Project, catalog: dict) -> dict:
         return {"modules": modules.module_status(project, catalog, name)}
     if operation in ("enable", "disable"):
         enabled, mode = operation == "enable", getattr(arguments, "mode", None)
+        if name == "graphify" and not enabled and not arguments.plan:
+            from .graphify_skills import sync
+            modules.lock_check(project, catalog)
+            sync(project)
         return modules.set_enabled(project, catalog, name, enabled, mode, plan=arguments.plan)
     values = overrides(getattr(arguments, "set", []))
     if operation == "config":
         return modules.effective(project, catalog, name, values)
     if operation == "configure":
         result = modules.configure(project, catalog, name, values, plan=arguments.plan)
+        if name == "graphify" and not arguments.plan:
+            from .graphify_skills import sync
+            result.update(sync(project, modules.context(project, catalog, name, values)))
         if name == "openspec" and not arguments.plan:
             result.update(external_tools.setup_openspec(modules.context(project, catalog, name, values)))
         return result
     if operation == "uninstall":
+        if name == "graphify" and not arguments.plan:
+            from .graphify_skills import sync
+            sync(project)
         return modules.uninstall(project, catalog, name, plan=arguments.plan)
     context = modules.context(project, catalog, name, values)
     if operation == "path":
@@ -464,6 +493,11 @@ def execute(arguments) -> dict | str:
         catalog = modules.discover(project)
         if command == "module":
             return run_module(arguments, project, catalog)
+        if command == "graphify":
+            from .graphify import execute as run_graphify
+            with project.project_lock():
+                project = Project.load(project.root, exact=True)
+                return run_graphify(arguments, project, modules.discover(project))
         if command == "remote":
             return remote_workspace.execute(arguments, project, catalog)
         if command == "status":

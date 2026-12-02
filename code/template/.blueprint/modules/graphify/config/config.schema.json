@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "include",
+    "exclude",
+    "refresh",
+    "semantic",
+    "max_results",
+    "max_depth",
+    "token_budget"
+  ],
+  "properties": {
+    "include": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "exclude": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "refresh": {
+      "enum": [
+        "manual",
+        "on-demand",
+        "after-task",
+        "git-hook"
+      ]
+    },
+    "semantic": {
+      "type": "boolean"
+    },
+    "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "max_depth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "token_budget": {
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 8000
+    }
+  }
+}

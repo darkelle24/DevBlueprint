@@ -8,7 +8,7 @@ from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 
-from .core import Error, Project, check, json_text, linked, parse_yaml, read_yaml
+from .core import Error, Project, check, json_text, linked, parse_yaml, read_json, read_yaml
 from .doc_network import Network
 from .documentation import read_front_matter
 from .modules import selected, text_hash
@@ -105,13 +105,23 @@ class Catalog:
                         skills[name]["runtimes"] = [runtime for runtime in RUNTIMES
                                                     if runtime in skills[name]["runtime_sources"]]
                     continue
+                graph_skill = False
+                if name == "blueprint-graphify" and directory == ".agents/skills":
+                    receipt = self.project.path(".local/generated/graphify-skills.json")
+                    if receipt.is_file():
+                        if "graphify" not in self.active_modules:
+                            continue
+                        graph_skill = True
+                        if read_json(receipt).get(relative) != text_hash(self.project.require(relative).read_bytes()):
+                            raise Error(f"Graphify Skill has local changes: {relative}")
+                module_owner = "openspec" if official else "graphify" if graph_skill else None
                 native_runtimes = ["codex"] if official and directory == ".agents/skills" else runtimes
                 skills[name] = {
-                    "version": self.modules["openspec"]["tool_version"] if official else None,
-                    "source": relative, "owner": "openspec" if official else "project",
-                    "type": "module" if official else "fundamental", "runtimes": native_runtimes,
+                    "version": self.modules[module_owner]["tool_version"] if module_owner else None,
+                    "source": relative, "owner": module_owner or "project",
+                    "type": "module" if module_owner else "fundamental", "runtimes": native_runtimes,
                     "runtime_sources": dict.fromkeys(native_runtimes, relative),
-                    "modules": ["openspec"] if official else [], "commands": [],
+                    "modules": [module_owner] if module_owner else [], "commands": [],
                     "depends_on": [], "references": [],
                 }
 

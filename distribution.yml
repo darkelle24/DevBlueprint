@@ -35,6 +35,7 @@ required:
   - .blueprint/prompts/release.md
   - .blueprint/modules/markdownlint/module.yml
   - .blueprint/modules/remote-workspace/module.yml
+  - .blueprint/modules/graphify/module.yml
   - .vscode/settings.json
   - .vscode/extensions.json
   - .vscode/tasks.json

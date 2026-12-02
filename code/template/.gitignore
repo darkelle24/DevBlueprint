@@ -10,6 +10,7 @@ __pycache__/
 *.pem
 *.key
 .npmrc
+/.agents/skills/blueprint-graphify/
 /.agents/skills/.openspec-target
 /.agents/skills/openspec/
 /.agents/skills/openspec-*/

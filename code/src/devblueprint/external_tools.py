@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 from .core import Error, json_text, linked, read_json, read_yaml, scoped
-from .modules import ModuleContext, adapter, installation, installed, registry, runtime_for, same_installation_path
+from .modules import ModuleContext, adapter, clone_id, installation, installed, registry, runtime_for, same_installation_path
 
 OPENSPEC_PACKAGE = "@fission-ai/openspec"
 OPENSPEC_ENV = {"OPENSPEC_TELEMETRY": "0", "DO_NOT_TRACK": "1", "CI": "1"}
@@ -33,6 +33,8 @@ def release_asset(context: ModuleContext) -> dict:
 
 
 def executable(context: ModuleContext, root: Path, runtime: tuple) -> list[str]:
+    if context.name == "graphify":
+        return [str(scoped(root, "Scripts/python.exe" if os.name == "nt" else "bin/python")), "-I", "-m", "graphify"]
     if context.name == "openspec":
         script = scoped(root, f"node_modules/{OPENSPEC_PACKAGE}/bin/openspec.js")
         return [runtime[0], str(script)]
@@ -58,8 +60,8 @@ def verify_install(context: ModuleContext, target: Path, runtime: tuple) -> None
             raise Error("Lychee executable differs from the locked release")
     output = execute([*command, "--version"], target, environment=os.environ | OPENSPEC_ENV)
     expected = context.lock["tool_version"]
-    if context.name == "lychee":
-        expected = f"lychee {expected}"
+    if context.name in ("lychee", "graphify"):
+        expected = f"{context.name} {expected}"
     if output.returncode or output.stdout.strip() != expected:
         raise Error(f"{context.name} failed its locked version check")
 
@@ -123,7 +125,13 @@ def install_lychee(context: ModuleContext, target: Path, runtime: tuple) -> None
 
 def install_tool(context: ModuleContext, target: Path, runtime: tuple) -> None:
     target.mkdir()
-    if context.name == "openspec":
+    if context.name == "graphify":
+        extras = ["--semantic"] if context.configuration["semantic"] else []
+        result = subprocess.run([runtime[0], "-I", str(context.source / "install.py"), str(target), *extras],
+                                cwd=target, timeout=660, capture_output=True)
+        if result.returncode:
+            raise Error("Graphify installation failed. Check wheel availability, network and locked hashes.")
+    elif context.name == "openspec":
         install_openspec(context.source, target, context.lock["tool_version"], runtime)
     else:
         install_lychee(context, target, runtime)
@@ -135,6 +143,7 @@ def available_command(context: ModuleContext) -> list[str]:
     key, target = installation(context, runtime)
     entry = registry()["installations"].get(key)
     if (not entry or entry["state"] != "installed" or not same_installation_path(entry["path"], target)
+            or (context.name == "graphify" and clone_id(context.project) not in entry["projects"])
             or not installed(context, target, runtime)):
         raise Error(f"{context.name} is unavailable. Run blueprint setup.")
     return executable(context, target, runtime)
