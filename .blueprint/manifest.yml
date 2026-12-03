@@ -1,5 +1,5 @@
 schema_version: 1
-blueprint_version: 0.1.2
+blueprint_version: 1.0.0
 rules:
   - {pattern: ".blueprint/**", owner: managed}
   - {pattern: ".blueprint/base.json", owner: generated}
@@ -25,8 +25,10 @@ rules:
   - {pattern: ".agents/skills/blueprint-execution/**", owner: managed}
   - {pattern: ".agents/skills/blueprint-feature/**", owner: managed}
   - {pattern: ".agents/skills/blueprint-git/**", owner: managed}
+  - {pattern: ".agents/skills/blueprint-changelog/**", owner: managed}
   - {pattern: ".agents/skills/blueprint-migration/**", owner: managed}
   - {pattern: ".agents/skills/blueprint-release/**", owner: managed}
+  - {pattern: ".agents/skills/blueprint-roadmap/**", owner: managed}
   - {pattern: ".agents/skills/blueprint-testing/**", owner: managed}
   - {pattern: ".local/**", owner: generated}
   - {pattern: "artifacts/**", owner: generated}

@@ -31,7 +31,7 @@ effectives par clone. Le projet garde son code, ses documents et sa configuratio
 
 Le dépôt principal suit le contrat `project.yml` comme tout projet enfant.
 `.blueprint/`, `.copier-answers.yml` et `blueprint.lock.yml` constituent
-l'installation 0.1.2 consommée par le dépôt. `docs/`, `openspec/`,
+le socle installé et consommé par le dépôt. `docs/`, `openspec/`,
 `config/` et `docker/` contiennent ses propres documents, spécifications,
 paramètres et recettes. Le catalogue applicable au développement et à la CI
 verrouille OpenSpec, Markdownlint et Lychee.

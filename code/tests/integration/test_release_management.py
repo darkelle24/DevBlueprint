@@ -156,9 +156,10 @@ def test_module_versions_and_compatibility(generated, invoke):
     assert spec["module_version"] == "0.1.0" and spec["tool_version"] == "2.2.0"
     path = generated / ".blueprint/modules/openspec/module.yml"
     item = read_yaml(path)
-    item["compatibility"] = {"blueprint": ">=1.0.0"}
+    item["compatibility"] = {"blueprint": f">{Project.load(generated).version()}"}
     path.write_text(yaml_text(item), encoding="utf-8")
-    assert not run("module", "compatibility", code=1)["ok"]
+    report = run("module", "compatibility", code=1)
+    assert report["error"] == "openspec is incompatible with the installed DevBlueprint version"
 
 def test_prepare_writes_local_draft_only_with_apply(generated, invoke):
     def run(*args, **kwargs):

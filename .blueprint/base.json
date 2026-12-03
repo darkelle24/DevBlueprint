@@ -1,18 +1,22 @@
 {
   "schema_version": 1,
-  "blueprint_version": "0.1.2",
-  "revision": "bundled",
+  "blueprint_version": "1.0.0",
+  "revision": "fa9fdd2d1cdcd927271a34328c92777667a2a03a",
   "files": {
     ".agents/README.md": {
       "sha256": "77ba9c8f6aa7feb3a07efd7801050880fe0125c710813d3807af55682daa79f9",
       "owner": "shared"
     },
     ".agents/skills/blueprint-audit/SKILL.md": {
-      "sha256": "22f7d51b283b9027509c8425a9b3d1cfadd194115d51a6d83575ecb44f2a7273",
+      "sha256": "60b09dd22cbe58ad96744226091bdea33fc9acbbc7b198719cb1537e0a8bf8b9",
       "owner": "managed"
     },
     ".agents/skills/blueprint-bugfix/SKILL.md": {
       "sha256": "6901cb332d2189dcba734d10f9205323bb1f8cb255fc376aa0d74ef855e32ba9",
+      "owner": "managed"
+    },
+    ".agents/skills/blueprint-changelog/SKILL.md": {
+      "sha256": "ec832dae943d884070c9bcf7883940d2b41173549931ec0c982cacfe3cc92dae",
       "owner": "managed"
     },
     ".agents/skills/blueprint-context/SKILL.md": {
@@ -32,15 +36,19 @@
       "owner": "managed"
     },
     ".agents/skills/blueprint-git/SKILL.md": {
-      "sha256": "804f172001542db1d2aad04110dd224abffd640e659336e591ece5f5c5d1f3cc",
+      "sha256": "79e0377745ed153e30c9cfba3f981ebbb5afe55c24100050a8645012fa2bd585",
       "owner": "managed"
     },
     ".agents/skills/blueprint-migration/SKILL.md": {
-      "sha256": "58207ecde00de31037ba85d8f2169de2017b1f0312cc3c2d6c2558acb65769bb",
+      "sha256": "be2cb4b64298622025c579469eb524af9b2d4238094f2c82ca273ae1fcfec086",
       "owner": "managed"
     },
     ".agents/skills/blueprint-release/SKILL.md": {
-      "sha256": "ea595c716cbcc13f5cc5a8d9a4e88a34faed7728ace2b9737edab96d06a04b7c",
+      "sha256": "98b3b809b3fc70d85169eb8056590861e3ff2de23eeafcdbc663b00b09220c60",
+      "owner": "managed"
+    },
+    ".agents/skills/blueprint-roadmap/SKILL.md": {
+      "sha256": "fd4f0a17780f0413c9a59524e92be87f4425c49b480a86d3eefdb5fb7c86570d",
       "owner": "managed"
     },
     ".agents/skills/blueprint-testing/SKILL.md": {
@@ -48,11 +56,11 @@
       "owner": "managed"
     },
     ".blueprint/VERSION": {
-      "sha256": "297b50f08386d3521f8fdaf2f78eb8d9d0acdf452d2e61596905fba37208c792",
+      "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03",
       "owner": "managed"
     },
     ".blueprint/agents/catalog.yml": {
-      "sha256": "ba128984419b369e26da18e13dbefb3cbe4dec86db2bd29232b3e80dec724ed8",
+      "sha256": "e435f3b0497b7da531fc9b11cc934a363b7c41f6754c52391f9f9f39bb162d45",
       "owner": "managed"
     },
     ".blueprint/events/catalog.yml": {
@@ -64,7 +72,11 @@
       "owner": "managed"
     },
     ".blueprint/git/gitmojis.json": {
-      "sha256": "4e29f32582348c87a5806ba5467e09489dcfed08462560dad559c3f68c73c7c0",
+      "sha256": "12880539ba65ec9586334aaf937062067664c46df04319ce92b74f19c8ee56ad",
+      "owner": "managed"
+    },
+    ".blueprint/git/release-defaults.yml": {
+      "sha256": "c714b77dc7d100b63a8f45638dbc099f2cfd99723ffaa310c99f21cfe3f31924",
       "owner": "managed"
     },
     ".blueprint/instructions/documentation.md": {
@@ -76,19 +88,23 @@
       "owner": "managed"
     },
     ".blueprint/instructions/git/changelog.md": {
-      "sha256": "5d72c70f50ef2fee54a1d84ee7bf51a4a7cb0587f35e5d6330112067ee7384fd",
+      "sha256": "aeabf5c7283d55856ed1cf3b59d3bb78bbee2c2e8263c1468de8d04a44c57d7a",
       "owner": "managed"
     },
     ".blueprint/instructions/git/commit.md": {
-      "sha256": "718ef90199164f97a9b9c016c161a87c547e6751a9266bfddbd6e8b2f7661faa",
+      "sha256": "34841c3eeaf21d794010ddabc69bca4bc78a7ee98ae00d4de0592d44eb037210",
       "owner": "managed"
     },
     ".blueprint/instructions/git/release.md": {
-      "sha256": "7c96a0d089b0e897f607d43a5ae9dccd2e8cc993750a9cccd954a8a0d7efd246",
+      "sha256": "6f9f29fbedac55c14c9df2d9a7a79341e23073e73327c48aa7873bf652ccc019",
+      "owner": "managed"
+    },
+    ".blueprint/instructions/roadmap.md": {
+      "sha256": "55a231b6c4c5939ce6b25e56d07c969dd0774d7832bb2457b14133b7fcd86c46",
       "owner": "managed"
     },
     ".blueprint/manifest.yml": {
-      "sha256": "11b447e85f06dd4f0cb40475023e7e6adfb352032cb1243bafa2675ce0c4211f",
+      "sha256": "bab1870b615d901c2915409a3a7ee22b7dc7249ef6949cf6eb5c701c3af90420",
       "owner": "managed"
     },
     ".blueprint/modules/ccusage/module.yml": {
@@ -187,6 +203,34 @@
       "sha256": "88500813b7789f8f36e83be0422bc619f4274c9b7348b2e16f998b013fafb96a",
       "owner": "managed"
     },
+    ".blueprint/modules/remote-workspace/config/config.schema.json": {
+      "sha256": "ac9f0252230e116730653302c5ad6651d1a80446b6b2dde51b3759b5ef93e367",
+      "owner": "managed"
+    },
+    ".blueprint/modules/remote-workspace/config/defaults.yml": {
+      "sha256": "07ecc2be25097f8f8f59b8e6a8495e0102a55906b0d3abb5415007af683e2c4e",
+      "owner": "managed"
+    },
+    ".blueprint/modules/remote-workspace/docker/Dockerfile": {
+      "sha256": "4e98e8495f71a5cb6fc1b90877305cdc98c5328a56b25faf46f01471743dbaf0",
+      "owner": "managed"
+    },
+    ".blueprint/modules/remote-workspace/docker/requirements.txt": {
+      "sha256": "15e5b1302210c6ad116478dd3168eb596873cbecadcfb56a7e91f09247d92e4b",
+      "owner": "managed"
+    },
+    ".blueprint/modules/remote-workspace/install.py": {
+      "sha256": "99b84608de7f6d5d2699092843ec991b4983e0e73a627535c42fe0bd34f4348d",
+      "owner": "managed"
+    },
+    ".blueprint/modules/remote-workspace/instructions.md": {
+      "sha256": "1592107935e124bfdc59521ee641c321810647dc617786f23cb34bbc0ec2e51f",
+      "owner": "managed"
+    },
+    ".blueprint/modules/remote-workspace/module.yml": {
+      "sha256": "3ac6b36bd9e28193aebf7370f6bc45d7f8d0052797a4f7407e0c6b269ef9f6de",
+      "owner": "managed"
+    },
     ".blueprint/modules/rtk/module.yml": {
       "sha256": "9053bac3631f4c52abdb70a04632b1e66dd9928db1add0e2431561735bb3e987",
       "owner": "managed"
@@ -196,7 +240,7 @@
       "owner": "managed"
     },
     ".blueprint/prompts/audit.md": {
-      "sha256": "a6589d3803d574437011c205857e1cb1fb12a7ace022822d80b088a6715ae827",
+      "sha256": "32fc0dafff59049f5f8c172ba4293fe18abc3ebb1098b2abef071c9d33fa3136",
       "owner": "managed"
     },
     ".blueprint/prompts/changelog-review.md": {
@@ -204,19 +248,19 @@
       "owner": "managed"
     },
     ".blueprint/prompts/changelog.md": {
-      "sha256": "ccfb493f2df44ee8f4182aff65ec1498ba62df96b60d7f2470f40b18ed9544be",
+      "sha256": "445dae0e54ae1d0af60cf1148d5594e14ba54c9511491f11d0262024b4ddfe38",
       "owner": "managed"
     },
     ".blueprint/prompts/release.md": {
-      "sha256": "165f7a0367778afcc149564302a336401e44fdc81f5b6e5d4e57ecc5ff0bb468",
+      "sha256": "24df0e7c590c8c2db881fd3a019ef371701ba38fe8204d287b53180d42cdff94",
       "owner": "managed"
     },
     ".blueprint/schemas/agent-catalog.schema.json": {
-      "sha256": "a0ccff986322a2e2c0269106883143e5547143d61f3048a882715f366972402c",
+      "sha256": "8635abe2eafcd796b1159b47dc5a7bd341baecbc19136fffa76bf2e92b9db7c7",
       "owner": "managed"
     },
     ".blueprint/schemas/audit.schema.json": {
-      "sha256": "8d502b37dd5266682c8783e31586e64dac306365b1a1a7347beb089d81c71dfd",
+      "sha256": "d3bcad261610a415beb9b6cb1922afd16b22bdfcc56b36c00f3ddbab1c522c5a",
       "owner": "managed"
     },
     ".blueprint/schemas/configuration.schema.json": {
@@ -240,7 +284,7 @@
       "owner": "managed"
     },
     ".blueprint/schemas/git.schema.json": {
-      "sha256": "c05d3e08bb02b95b429ab85122c62604c216388361e2edbfc0d6be716c3a87c8",
+      "sha256": "8e784f6ea0ef038b0992ae184d4476c9e9d1a9b073bbe6fb2ba0dd858e5a1b3e",
       "owner": "managed"
     },
     ".blueprint/schemas/lockfile.schema.json": {
@@ -252,7 +296,7 @@
       "owner": "managed"
     },
     ".blueprint/schemas/module.schema.json": {
-      "sha256": "00bb25a7b73d83d7618400c81d8aeab43669898c87920312179d89138c16551d",
+      "sha256": "7463aa6b1fa34c099296a172666fdcd7ac15a38787d8fb82bbb9cf72df3894e6",
       "owner": "managed"
     },
     ".blueprint/schemas/project.schema.json": {
@@ -261,6 +305,14 @@
     },
     ".blueprint/schemas/registry.schema.json": {
       "sha256": "2dd4649dac510a4ea0d758319aabc1b924b9540a06fec57e974c6f37f3508ba3",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/release-ledger.schema.json": {
+      "sha256": "281eeacdad3dd421d6c818df29cbcbc2f4c2d89a3b9c41c01cf5c4983ed80d34",
+      "owner": "managed"
+    },
+    ".blueprint/schemas/roadmap.schema.json": {
+      "sha256": "55d47d3026ba8ce45598154af141e7691686d491f56c2739708f998a709c7793",
       "owner": "managed"
     },
     ".blueprint/schemas/tag.schema.json": {
@@ -295,8 +347,16 @@
       "sha256": "c6705a083ca0bd2147dcddeb199a6ec22d6e4bfaaf524128ab2610ea50f786fc",
       "owner": "managed"
     },
+    ".blueprint/templates/releases.yml": {
+      "sha256": "562e4e245dff801d5779699720f562e46c9f99e972918d3a6b93b67bbfb2b404",
+      "owner": "managed"
+    },
     ".blueprint/templates/review.md": {
       "sha256": "a96214c3e7a5ce3d2c8c93a0e1075849175d2c1b9a0b2deb1e4308b857292d93",
+      "owner": "managed"
+    },
+    ".blueprint/templates/roadmap.yml": {
+      "sha256": "a956b1f4f36aef79234ae2263c33f7dadc54c14835658f98b68e8a4ef76381f1",
       "owner": "managed"
     },
     ".blueprint/templates/tag.md": {
@@ -320,7 +380,7 @@
       "owner": "shared"
     },
     ".github/workflows/git-standard.yml": {
-      "sha256": "da55b911940b6f6ed52e23a314340036daaccc12ccb64d8e42aef9c9431bf860",
+      "sha256": "7df251603947e0c64672f3272a561a7febf07fa3ec2c76a265eb31fafd161ad1",
       "owner": "shared"
     },
     ".github/workflows/publish-images.yml": {
@@ -328,7 +388,7 @@
       "owner": "shared"
     },
     ".github/workflows/release-check.yml": {
-      "sha256": "121c4dbde532cb8510aaea7821064051a16f4ecc389b2bba34866facbe7a64f7",
+      "sha256": "24ad7d36c6a39f342614c33458024d324c5983962e9decd1a8f2c0069b776365",
       "owner": "shared"
     },
     ".gitignore": {
@@ -340,11 +400,11 @@
       "owner": "shared"
     },
     ".vscode/settings.json": {
-      "sha256": "bce7d6c6c7a9925d08166f0010cd74fa4cf35a845ba9b145cd1e5d73bf0e9c3f",
+      "sha256": "aaaea38618444311fb4ff2aa5d5a59e4b27b0f10082620634538176a4170fbeb",
       "owner": "shared"
     },
     ".vscode/tasks.json": {
-      "sha256": "15d3a454a101b9b7669e458df7d44341205b1d579726d068b5fc6d55e2eaa63a",
+      "sha256": "15adb1754714fff933710abe56b95f6d07a227a64699234b6b623b1c1f40ab08",
       "owner": "shared"
     },
     "AGENTS.md": {

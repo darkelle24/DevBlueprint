@@ -280,7 +280,8 @@ def test_history_errors_and_non_product_updates(generated, invoke, tmp_path):
     git(generated, "reset", "--soft", root)
     assert "rewritten" in run("changelog", "scan", code=1)["error"]
     shallow = tmp_path / "shallow"
-    git(tmp_path, "clone", "--depth", "1", generated.resolve().as_uri(), str(shallow))
+    git(tmp_path, "clone", "--no-local", "--depth", "1", str(generated), str(shallow))
+    assert git(shallow, "rev-parse", "--is-shallow-repository") == "true"
     assert "Shallow" in invoke("--project", shallow, "changelog", "scan", code=1)["error"]
 
 

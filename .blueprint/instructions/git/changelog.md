@@ -23,3 +23,32 @@ période complète. Décris aussi le commit de version lui-même.
 Pour les projets existants utilisant le format legacy, conserve le titre
 historique, une catégorie en gras et la rubrique `**Impact**`. Passe au format
 détaillé avec une migration revue qui préserve les entrées et références.
+
+## Compatibilité et migrations
+
+Dans une entrée incompatible, employer 💥, le marqueur `!` et la mention
+visible **BREAKING CHANGE**. À proximité du résumé d’une release, signaler
+les ruptures et interventions requises. Les conventions DevBlueprint
+utilisent 🛠️ pour une migration, 🗑️ pour une dépréciation, 🦖 pour un ajout
+ou retour de rétrocompatibilité et 📖 pour un guide. Indiquer si la
+migration est obligatoire ou facultative.
+
+Dans `migration_details`, préciser versions, composants, effets en
+l’absence de migration, mode, prérequis, commande ou guide, référence
+aux tests exécutés et risques résiduels. Pour une rupture sans action
+de migration, justifier `migration_exemption`. Rattacher les entrées
+au changement OpenSpec et aux identifiants de fonctionnalités connus.
+
+Utiliser `compatibility_notes` pour les changements de contrat, les actions
+manuelles, les dépréciations et les garanties de rétrocompatibilité. Dans
+chaque note, renseigner `kind` (`contract`, `manual_action`, `deprecation`
+ou `backward_compatibility`), `description` et les `references` utiles.
+Les liens sont interprétés depuis le changelog.
+
+Pour une migration obligatoire ou une commande proposée, `validation`
+désigne un fichier commité décrivant les tests réellement lancés. Dans
+`verification`, indiquer `tools` (`existing`, `adapted`, `created` ou
+`manual-reviewed`) et confirmer `tests_passed`,
+`customizations_preserved` et `recovery_verified`. Tester la commande et
+le retour arrière sur un projet représentatif. Pour un outil externe, les
+preuves et l’audit attestent l’existence et le comportement de la commande.

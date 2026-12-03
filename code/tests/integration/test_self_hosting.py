@@ -62,13 +62,17 @@ def test_self_update_from_own_git_commit_preserves_all_project_code(self_host, t
     version_file = ".blueprint/VERSION"
     installed = (self_host / version_file).read_text(encoding="utf-8").strip()
     candidate = (self_host / TEMPLATE_DIRECTORY / version_file).read_text(encoding="utf-8").strip()
+    shared = (".vscode/settings.json", ".vscode/tasks.json")
     if candidate == installed:
         major, minor, patch = installed.split(".")
         candidate = f"{major}.{minor}.{int(patch) + 1}"
         for relative in (version_file, ".blueprint/manifest.yml", "blueprint.lock.yml"):
             path = self_host / TEMPLATE_DIRECTORY / relative
             atomic_write(path, path.read_text(encoding="utf-8").replace(installed, candidate, 1))
-        commit(self_host, "Temporary next version of the template")
+        for relative in shared:
+            path = self_host / TEMPLATE_DIRECTORY / relative
+            atomic_write(path, "\n" + path.read_text(encoding="utf-8"))
+        commit(self_host, "Temporary next version and shared-file changes")
     revision = git(self_host, "rev-parse", "HEAD")
     flags = ("--template", self_host, "--ref", revision)
 
@@ -91,7 +95,6 @@ def test_self_update_from_own_git_commit_preserves_all_project_code(self_host, t
     before = {name: file.read_bytes() for name, file in files(self_host / "code").items()}
 
     # Keep the shared files already customized by the self-hosted checkout.
-    shared = (".vscode/settings.json", ".vscode/tasks.json")
     result = invoke(*update, "--plan", code=1)
     assert {item["path"] for item in result["conflicts"]} == set(shared)
     update = (*update, "--preserve", shared[0], "--preserve", shared[1])

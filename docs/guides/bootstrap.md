@@ -45,10 +45,10 @@ correspondre à la même installation.
 
 ## Tester une évolution du template
 
-La version installée dans ce dépôt est 0.1.2. Conservez la roue stable et la
-roue candidate dans deux environnements séparés. La CLI stable peut valider
-le socle installé. Utilisez une CLI compatible avec le
-chemin `code/template/` lors de la mise à jour.
+Le dépôt utilise le socle 1.0.0. Pour tester une migration, conservez la
+roue compatible avec le socle source et la roue candidate dans deux
+contextes séparés. Utilisez une CLI compatible avec le chemin
+`code/template/` lors de la mise à jour.
 
 Une fois le changement du template commité, pointez la CLI candidate vers
 le checkout local et le commit retenu. Générez un projet jetable avec
@@ -63,9 +63,13 @@ Vérifiez le socle en place avec la CLI 0.1.2. Préparez la CLI 1.0.0
 dans un environnement distinct. Utilisez-la depuis un clone Git propre
 et choisissez un commit de template approuvé.
 
+Pour un projet enfant, indiquez le chemin du checkout DevBlueprint qui
+contient le commit retenu. `--template .` ne s’applique que lorsque le
+projet à migrer est le dépôt DevBlueprint lui-même.
+
 ~~~shell
-blueprint update --template . --ref <commit> --plan
-blueprint update --template . --ref <commit>
+blueprint update --template <checkout-devblueprint> --ref <commit> --plan
+blueprint update --template <checkout-devblueprint> --ref <commit>
 blueprint validate
 ~~~
 
@@ -83,8 +87,21 @@ d’une copie du dépôt auto-hébergé. Les tests d’intégration ont vérifi�
 le passage de `0.1.2` à `1.0.0`, le refus d’une CLI incompatible,
 la préservation d’une roadmap et d’un registre personnalisés et
 l’absence de création d’une roadmap chez un enfant qui ne l’a pas adoptée.
-La récupération après interruption et les essais hors Windows restent
-à qualifier pour la publication.
+Dans une copie jetable du dépôt au commit
+`bddc43ab02d739349245488c048a5b6891aebfd6`, sous Windows avec Python 3.13,
+le processus a été arrêté après la première écriture dans le projet.
+Une nouvelle tentative a refusé l’arbre modifié. La restauration au
+`git_backup` du plan, puis la relance de la mise à jour, ont conservé les
+réglages VS Code et les workflows Git personnalisés. `blueprint validate
+--contracts-only` a réussi après la reprise. Cet essai ne qualifie pas
+un autre commit ni les plateformes hors Windows.
+
+Après une interruption, comparez `git status --short` au plan de mise à
+jour. Restaurez uniquement les fichiers suivis touchés par la migration
+avec `git restore --source <git_backup> --worktree -- <chemins>`. Retirez
+uniquement les fichiers non suivis ajoutés par la migration. Ne supprimez
+pas les modifications sans rapport. Vérifiez que l’arbre est propre,
+rejouez le plan et appliquez la mise à jour.
 
 ## Appliquer sur une branche de maintenance
 

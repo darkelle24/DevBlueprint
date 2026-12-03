@@ -1,5 +1,5 @@
 _src_path: devblueprint
-_commit: bundled
+_commit: fa9fdd2d1cdcd927271a34328c92777667a2a03a
 project_name: DevBlueprint
 project_id: devblueprint
 description: CLI and Copier template for autonomous software repositories

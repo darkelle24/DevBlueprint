@@ -115,6 +115,8 @@
           "items": {
             "enum": [
               "doc search",
+              "roadmap next",
+              "roadmap validate",
               "doc sync",
               "doc validate",
               "doc sync --check",
@@ -226,6 +228,8 @@
                 "items": {
                   "enum": [
                     "doc search",
+                    "roadmap next",
+                    "roadmap validate",
                     "doc sync",
                     "doc validate",
                     "doc sync --check",

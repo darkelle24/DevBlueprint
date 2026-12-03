@@ -1,0 +1,24 @@
+schema_version: 1
+id: remote-workspace
+module_version: 0.1.0
+tool_version: 1.30.0
+category: integration
+description: Run development tools in an isolated Docker workspace over MCP.
+activation: {policy: optional, installation: project}
+targets: {usages: [development]}
+platforms: {windows: true, linux: true, docker: true}
+architectures: [x64, arm64]
+dependencies: []
+installations: [project]
+implementation: remote-workspace-python
+operations: [install, configure, update, uninstall, doctor]
+configuration: {defaults: config/defaults.yml, schema: config/config.schema.json}
+agents: {codex: supported, hermes: supported}
+vscode: {}
+docker:
+  recipe: docker/Dockerfile
+  targets: [development]
+  context: .blueprint/modules/remote-workspace/docker
+permissions: [project_storage, container_build, external_process]
+diagnostics: [Local asset integrity, MCP over stdio]
+events: []

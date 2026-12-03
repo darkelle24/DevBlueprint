@@ -1,5 +1,15 @@
 schema_version: 1
 skills:
+  blueprint-roadmap:
+    version: 0.1.0
+    source: .agents/skills/blueprint-roadmap/SKILL.md
+    owner: blueprint
+    type: workflow
+    runtimes: [codex, hermes]
+    modules: []
+    commands: [roadmap validate, roadmap next]
+    depends_on: []
+    references: [.blueprint/instructions/roadmap.md]
   blueprint-context:
     version: 0.1.0
     source: .agents/skills/blueprint-context/SKILL.md
@@ -57,6 +67,16 @@ skills:
     references:
     - .blueprint/instructions/git/commit.md
     - .blueprint/instructions/git/changelog.md
+  blueprint-changelog:
+    version: 0.1.0
+    source: .agents/skills/blueprint-changelog/SKILL.md
+    owner: blueprint
+    type: workflow
+    runtimes: [codex, hermes]
+    modules: []
+    commands: [changelog status]
+    depends_on: []
+    references: [.blueprint/instructions/git/changelog.md]
   blueprint-testing:
     version: 0.1.0
     source: .agents/skills/blueprint-testing/SKILL.md
@@ -200,6 +220,7 @@ workflows:
       skills:
       - blueprint-audit
       - blueprint-git
+      - blueprint-changelog
       optional_skills: []
       validate:
       - changelog status

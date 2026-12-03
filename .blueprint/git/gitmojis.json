@@ -1,6 +1,10 @@
 {
   "source": "https://github.com/carloscuesta/gitmoji/blob/5b1f5f5c1042437127cacd1f6777aa2c10306972/packages/gitmojis/src/gitmojis.json",
-  "devblueprint_extensions": {"whale": "🐳"},
+  "devblueprint_extensions": {
+    "migration": "🛠️",
+    "migration-guide": "📖",
+    "whale": "🐳"
+  },
   "gitmojis": {
     "art": "🎨",
     "zap": "⚡️",

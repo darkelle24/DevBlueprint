@@ -31,6 +31,13 @@ jobs:
       - run: blueprint doc sync --check --json
       - run: blueprint doc validate --json
       - run: blueprint setup
+      # Validate the candidate's first-parent changelog rather than the history
+      # of GitHub's synthetic merge. The checked-out merge tree is unchanged.
+      - name: Select candidate history for changelog validation
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: git update-ref refs/heads/main "$CANDIDATE_SHA"
       - run: blueprint validate
       - run: python -m pytest -m "not docker"
         env:
