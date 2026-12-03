@@ -7,37 +7,20 @@ Le dépôt utilise une installation stable du socle sous `.blueprint/` et
 développe la version suivante sous `code/`. La source des fichiers distribués
 se trouve dans `code/template/`.
 
-Installez Python 3.11 à 3.14 et Git. Depuis un checkout de DevBlueprint :
+## Guides et tutoriels
 
-~~~shell
-python -m venv .venv
-~~~
-
-Sous Windows, utilisez ensuite `.venv\Scripts\python.exe -m pip install .` et
-`.venv\Scripts\blueprint.exe --version`. Sous Linux, utilisez
-`.venv/bin/python -m pip install .` et `.venv/bin/blueprint --version`.
-Activez l'environnement ou utilisez le chemin complet de l'exécutable.
-
-~~~shell
-blueprint init ExampleProject
-cd ExampleProject
-blueprint setup
-blueprint validate
-blueprint skill list
-blueprint workflow plan feature
-blueprint docker plan
-~~~
-
-OpenSpec, Markdownlint et Lychee font partie du socle de développement
-et de CI. Installez Node.js 22.20 ou supérieur et npm 9 ou supérieur
-pour `blueprint setup`. La validation réutilise les outils verrouillés.
-Git sert de sauvegarde lors des mises à jour.
-
-- [Guide utilisateur](docs/guides/using.md)
-- [Bootstrap et auto-mise à jour](docs/guides/bootstrap.md)
-- [Commits, changelog et releases](docs/guides/git-standard.md)
+- [Créer et valider un premier projet sous Windows ou Linux](docs/guides/guide-012-premier-projet.md)
+- [Configurer les outils et maintenir un projet](docs/guides/using.md)
 - [Réseau documentaire, tags et contexte](docs/guides/documentation.md)
 - [Skills et workflows](docs/guides/guide-006-skills-et-workflows-devblueprint.md)
+- [Préparer une session Codex, Hermes ou locale](docs/guides/guide-007-preparer-une-session-codex-hermes-ou-locale.md)
+- [Utiliser un espace de développement Docker](docs/guides/guide-011-espace-developpement-distant.md)
+- [Commits Gitmoji, changelog et audits](docs/guides/git-standard.md)
+- [Versionnement et registre de releases](docs/guides/guide-010-gestion-des-versions.md)
+- [Bootstrap et auto-mise à jour](docs/guides/bootstrap.md)
+
+## Contribuer à DevBlueprint
+
 - [Architecture](docs/architecture/architecture.md)
 - [Décisions](docs/decisions/decisions.md)
 - [Roadmap](docs/design/roadmap.md)

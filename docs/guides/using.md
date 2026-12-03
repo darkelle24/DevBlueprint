@@ -13,9 +13,10 @@ relations:
 
 # Créer et maintenir un projet DevBlueprint
 
-Installez la CLI depuis la racine avec `python -m pip install .` dans votre
-environnement virtuel. La roue embarque le template. Une installation depuis
-une roue locale s'effectue avec `python -m pip install chemin/vers/devblueprint-1.0.0-py3-none-any.whl`.
+Suivez le [tutoriel de démarrage](guide-012-premier-projet.md) pour installer
+la CLI et obtenir un projet validé. Pour installer une roue locale approuvée,
+utilisez `python -m pip install chemin/vers/devblueprint-1.0.0-py3-none-any.whl`
+dans votre environnement virtuel. La roue embarque le template.
 La CLI accepte `--json` et `--project <dossier>`, placé avant la commande.
 
 ## Projet et outils
@@ -43,10 +44,12 @@ de Node/npm. Le cache partagé reste disponible.
 `disable` retire un module facultatif du verrou et des plans. OpenSpec,
 Markdownlint et Lychee sont requis pour le développement et la CI.
 
-`validate` exécute les outils verrouillés. `validate --contracts-only`
-sert au diagnostic des seuls contrats. Lychee vérifie les liens locaux et
-fragments dans les fichiers Markdown de la documentation, d’OpenSpec et des
-Skills communes, ainsi que les fichiers d’orientation à la racine.
+`validate` exécute les outils verrouillés et contrôle le changelog généré
+lorsque le registre de releases est configuré. `validate --contracts-only`
+saute ces contrôles et vérifie les contrats du projet. Lychee vérifie les
+liens locaux et fragments dans les fichiers Markdown de la documentation,
+d’OpenSpec et des Skills communes, ainsi que dans les fichiers
+d’orientation à la racine.
 `config/modules/lychee.yml` peut activer le passage Internet avec
 `online: true` et régler les exclusions avec `exclude_remote`.
 
@@ -75,11 +78,12 @@ après avoir changé les modules ou leur configuration.
 ## Documents et instructions
 
 ~~~shell
-blueprint doc new design "Contrat public" --summary "Décider des garanties de l API"
-blueprint doc validate
 blueprint agent instructions --agent codex
 blueprint event simulate tests.completed
 ~~~
+
+Suivez le [tutoriel documentaire](documentation.md#ajouter-et-relier-un-document)
+pour créer, relier et vérifier des documents.
 
 Les relations externes non vérifiables sont signalées comme avertissements.
 Les discussions examinent les options, les décisions consignent les choix,
@@ -106,22 +110,27 @@ et de commit selon la référence Git.
 
 ## Mise à jour
 
-Versionnez d'abord le projet enfant et validez vos changements dans Git.
-Après l'installation d'une nouvelle version compatible de la CLI :
+Créez un commit Git et partez d’un arbre de travail propre. Pour un projet
+généré avec le template embarqué, installez une nouvelle CLI compatible,
+puis examinez le plan avant de passer à l’application :
 
 ~~~shell
 blueprint update --plan --json
 blueprint update
+git status --short
 git diff
+blueprint setup --plan
+blueprint setup
 blueprint validate
 ~~~
 
-Pour tester deux révisions déterminées du template d'un dépôt local approuvé,
-ajoutez `--template <checkout-local> --ref <tag-ou-commit>` à `init` et à chaque
-`update`. Le plan indique le commit Git qui sauvegarde l'état initial et les
-chemins à modifier. En cas de conflit, comparez le fichier du projet avec le
-rendu cible. Pour un fichier partagé, validez votre fusion ou personnalisation
-dans Git et relancez avec `--preserve <chemin>`. Pour un fichier géré par le
+Pour un projet créé avec une référence Git locale, indiquez
+`--template <checkout-local> --ref <tag-ou-commit>` à chaque `update`,
+y compris à la prévisualisation. Le plan indique le commit Git qui sauvegarde
+l’état initial et les chemins à modifier. En cas de conflit, comparez le
+fichier du projet avec le rendu cible. Pour un fichier partagé, validez
+votre fusion ou personnalisation dans Git et relancez avec
+`--preserve <chemin>`. Pour un fichier géré par le
 socle, résolvez le conflit en rétablissant le fichier d'origine ou en adoptant
 le rendu cible dans Git. Vérifiez l'état Git avant d'intégrer le résultat.
 

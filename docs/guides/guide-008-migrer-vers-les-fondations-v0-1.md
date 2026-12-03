@@ -17,6 +17,10 @@ created_on: '2026-11-30'
 
 # Migrer vers les fondations V0.1
 
+Ce guide décrit l’adoption historique des fondations V0.1. Pour passer
+du socle 0.1.2 à 1.0.0, suivez la
+[procédure de transition du guide de bootstrap](bootstrap.md#transition-du-socle-012-vers-100).
+
 ## Préparation
 
 Construire la roue candidate avec le [guide de bootstrap](bootstrap.md).

@@ -45,8 +45,23 @@ runtimes activés. Les noms `openspec` et `openspec-*` appartiennent à
 cet outil. Utiliser son cycle de proposition, application, validation
 et archivage. Après l’archivage d’une nouvelle spécification, renseigner
 son `Purpose` si OpenSpec y a laissé un emplacement réservé.
-Ajouter au PATH de la session le répertoire retourné par
-`blueprint module path openspec --json` pour lancer la CLI officielle.
+Après `blueprint setup`, ajoutez le champ `path` de la sortie JSON au PATH de
+la session. Retirez cette modification en fermant le terminal.
+
+Sous Windows (PowerShell) :
+
+~~~powershell
+$openspecBin = (blueprint module path openspec --json | ConvertFrom-Json).path
+if ($LASTEXITCODE -eq 0 -and $openspecBin) {
+    $env:PATH = "$openspecBin;$env:PATH"
+    openspec.cmd --version
+}
+~~~
+
+Sous Linux, relevez la valeur de `path` avec
+`blueprint module path openspec --json`, puis ajoutez-la au PATH avec
+`export PATH="/chemin/retourné:$PATH"` et lancez `openspec --version`.
+
 [CLI OpenSpec](https://github.com/Fission-AI/OpenSpec/blob/v2.2.0/docs/cli.md)
 
 <!-- blueprint:tags:start -->

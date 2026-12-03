@@ -14,7 +14,7 @@ summary: ''
 Opérations fiables confiées aux commandes et scripts DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=dbde3923f8a2a1bb0c192da2dba7ae7839be13d09bee23686a9ae781e998a5ad -->
+<!-- blueprint:generated sha256=ad9d626ce085ebaefb3b0da7bac22385f14d2d90a764389373120984e624b291 -->
 
 ## Documents associés
 
@@ -53,6 +53,8 @@ Opérations fiables confiées aux commandes et scripts DevBlueprint.
 - [GUIDE-011 — Utiliser un espace de développement Docker](../guides/guide-011-espace-developpement-distant.md)
   Déploiement, connexion, diagnostic et récupération d'un espace Docker pour
   Codex et Hermes.
+- [GUIDE-012 — Créer et valider un premier projet](../guides/guide-012-premier-projet.md)
+  Installer la CLI, générer un projet et réussir sa première validation.
 
 ### Références
 

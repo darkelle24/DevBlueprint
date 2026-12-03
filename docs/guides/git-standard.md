@@ -49,6 +49,11 @@ nettoyage ponctuelle de Git reste soumise au contrôle CI du message final.
 
 ## Rattrapage, revue et traçabilité
 
+Si votre projet génère `CHANGELOG.md` à partir de `releases.yml`, suivez le
+[parcours du registre structuré](guide-010-gestion-des-versions.md#source-structurée-et-rattrapage)
+pour mettre à jour le journal. Les exemples d’édition du Markdown ci-dessous
+concernent le mode sans registre.
+
 La couverture suit le premier parent de la branche configurée. Un merge
 classique compte une fois et se documente avec son diff au premier parent.
 Le squash compte une fois et le rebase conserve une entrée par commit

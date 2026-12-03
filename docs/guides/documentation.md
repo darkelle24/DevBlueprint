@@ -13,6 +13,46 @@ relations:
 
 # Tags, relations et navigation documentaire
 
+## Ajouter et relier un document
+
+Depuis la racine d’un projet DevBlueprint, créez un document de référence
+et un guide qui y renvoie. Prévisualisez le premier fichier puis créez les
+deux documents :
+
+~~~sh
+blueprint doc new reference "Contrat public" --summary "Décrire les garanties de l’API" --plan
+blueprint doc new reference "Contrat public" --summary "Décrire les garanties de l’API"
+blueprint doc new guide "Utiliser le client" --summary "Faire un premier appel à l’API"
+~~~
+
+Chaque création affiche le chemin du fichier et son ID. Remplacez les
+sections vides par vos explications. Dans le guide, remplacez les lignes
+`tags: []` et `relations: []` de l’en-tête YAML par ces lignes. Remplacez
+`REF-001` si la référence créée porte un autre ID. Si le projet possède
+déjà des tags adaptés, retrouvez-les avec `blueprint tag list`.
+
+~~~yaml
+tags: [api]
+relations:
+  - type: relates_to
+    target: REF-001
+~~~
+
+Vérifiez les fichiers annoncés par l’aperçu, puis générez les liens :
+
+~~~sh
+blueprint doc sync --plan --details
+blueprint doc sync
+blueprint doc validate
+blueprint doc backlinks REF-001
+blueprint tag show api
+~~~
+
+Le guide contient maintenant un lien vers la référence. La page
+`docs/tags/api.md` liste le guide. La commande `doc backlinks` retrouve
+le guide depuis la référence. Utilisez l’ID réellement attribué dans
+cette commande aussi. Relisez le diff avant de versionner les documents.
+
 ## Trouver les documents utiles
 
 Commencez par les titres, les résumés et les chemins. Ouvrez seulement les

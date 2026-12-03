@@ -31,9 +31,10 @@ python -m venv .local/recovery
 Sous Linux, utilisez `.local/recovery/bin/python` et
 `.local/recovery/bin/blueprint`. Choisissez un autre nom de dossier si
 `.local/recovery` existe déjà et que son environnement est suspect. La
-construction de la roue et du sdist se lance depuis la racine avec
-`python -m build`. Les dépendances Python doivent être accessibles depuis
-l'index configuré ou un cache préalablement alimenté.
+construction de la roue et du sdist se lance depuis la racine avec le
+Python de cet environnement et l’option `-m build`. Les dépendances Python
+doivent être accessibles depuis l’index configuré ou un cache
+préalablement alimenté.
 
 La copie de référence sous `.blueprint/`, ses réponses et son verrou se
 restaurent depuis un commit connu du projet. Un diagnostic éventuel se fait
@@ -51,9 +52,11 @@ contextes séparés. Utilisez une CLI compatible avec le chemin
 `code/template/` lors de la mise à jour.
 
 Une fois le changement du template commité, pointez la CLI candidate vers
-le checkout local et le commit retenu. Générez un projet jetable avec
-`blueprint init .local/template-check --template . --ref <commit>`, validez-le
-et relisez son inventaire. Testez la migration avec
+le checkout local et le commit retenu. Depuis la racine de DevBlueprint,
+créez le dossier parent `.local/` si nécessaire, puis générez un projet
+jetable avec `blueprint init .local/template-check --template . --ref <commit>`.
+Validez ses contrats avec `blueprint --project .local/template-check validate --contracts-only`
+et relisez l’inventaire affiché à la création. Testez la migration avec
 `python -m pytest code/tests/integration/test_self_hosting.py` avant de
 mettre à jour votre propre dépôt.
 
