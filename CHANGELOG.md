@@ -9,6 +9,28 @@ Prochaine version non attribuée.
 
 ### Modifications depuis la dernière publication
 
+<!-- blueprint:commit c970275ddefd84d2379b1b7656e4dc982bca85e5 -->
+#### 🐛 fix(release, changelog): Réconcilier le cycle des versions
+
+Date : 2026-12-04
+Commit : [`c970275ddefd`](https://github.com/darkelle24/DevBlueprint/commit/c970275ddefd84d2379b1b7656e4dc982bca85e5)
+
+##### Résumé
+
+Le déploiement auto-hébergé de la 1.0.0 est enregistré sans lui
+attribuer de qualification ni de publication.
+
+##### 🐛 Corrections
+
+- 🐛 fix(release, changelog): Vérifier la qualification au tag,
+  conserver les bornes Git des releases et isoler les changements non publiés.
+- 🐛 fix(ci, copier): Contrôler la cohérence en CI et préserver le
+  registre et les personnalisations des projets enfants.
+
+##### Références et traçabilité
+
+- [Guide de gestion des versions](docs/guides/guide-010-gestion-des-versions.md)
+
 <!-- blueprint:commit 53ff4cf205411fd71b059801669c25e81b029d9c -->
 #### 📝 docs(guides): Améliorer le parcours de démarrage
 
