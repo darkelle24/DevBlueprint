@@ -30,6 +30,25 @@ Fonctionnalités · M01-F01, M01-F02, M01-F03, M01-F04, M01-F05, M01-F06, M01-F0
   - Commande · `blueprint update --template . --ref <commit>`
   - 📖 [Guide de migration](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
 
+<!-- blueprint:commit 845a2c783c221909301ac91832d233e19940da7e -->
+### 📝 docs(migration): Rattacher la preuve de reprise à main
+
+Date : 2026-12-03
+Commit : [`845a2c783c22`](https://github.com/darkelle24/DevBlueprint/commit/845a2c783c221909301ac91832d233e19940da7e)
+
+#### Résumé
+
+La preuve de reprise ne dépend plus de l’ancienne branche candidate.
+
+#### 📝 Documentation
+
+- 📝 docs(migration): Consigner l’essai rejoué sous Windows à partir
+  du commit de migration conservé dans l’historique de `main`.
+
+#### Références et traçabilité
+
+- [Guide de bootstrap](docs/guides/bootstrap.md#vérifications-sous-windows)
+
 <!-- blueprint:commit e51d8d77ee58d415db9a981792152c339315c45b -->
 ### 🐛 fix(socle, ci): Adopter le socle 1.0.0 et rétablir les contrôles
 

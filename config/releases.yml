@@ -729,6 +729,25 @@ entries:
       #### Références et traçabilité
 
       - [Guide de bootstrap](docs/guides/bootstrap.md)
+  845a2c783c221909301ac91832d233e19940da7e:
+    markdown: |
+      ### 📝 docs(migration): Rattacher la preuve de reprise à main
+
+      Date : 2026-12-03
+      Commit : [`845a2c783c22`](https://github.com/darkelle24/DevBlueprint/commit/845a2c783c221909301ac91832d233e19940da7e)
+
+      #### Résumé
+
+      La preuve de reprise ne dépend plus de l’ancienne branche candidate.
+
+      #### 📝 Documentation
+
+      - 📝 docs(migration): Consigner l’essai rejoué sous Windows à partir
+        du commit de migration conservé dans l’historique de `main`.
+
+      #### Références et traçabilité
+
+      - [Guide de bootstrap](docs/guides/bootstrap.md#vérifications-sous-windows)
 versions:
   0.1.1:
     status: historical
