@@ -30,6 +30,52 @@ Fonctionnalités · M01-F01, M01-F02, M01-F03, M01-F04, M01-F05, M01-F06, M01-F0
   - Commande · `blueprint update --template . --ref <commit>`
   - 📖 [Guide de migration](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
 
+<!-- blueprint:commit e51d8d77ee58d415db9a981792152c339315c45b -->
+### 🐛 fix(socle, ci): Adopter le socle 1.0.0 et rétablir les contrôles
+
+Date : 2026-12-03
+Commit : [`e51d8d77ee58`](https://github.com/darkelle24/DevBlueprint/commit/e51d8d77ee58d415db9a981792152c339315c45b)
+
+#### Résumé
+
+Le dépôt auto-hébergé utilise le socle 1.0.0 et la CI valide
+l’historique du candidat avec la CLI correspondante.
+
+#### 🐛 Socle et validation
+
+- 🐛 fix(socle): Migrer le verrou, les schémas et les Skills avec Copier
+  tout en préservant les réglages VS Code et les workflows personnalisés.
+- 🐛 fix(ci): Valider la chaîne de premiers parents du candidat sans
+  modifier l’arbre de fusion testé dans une pull request.
+
+#### ✅ Tests
+
+- ✅ test(integration): Vérifier la préservation des personnalisations,
+  la compatibilité des modules et le clone superficiel sous Windows.
+
+#### 📝 Documentation
+
+- 📝 docs(migration): Décrire la reprise depuis le commit de sauvegarde
+  et préciser le chemin du template pour un projet enfant.
+
+#### Références et traçabilité
+
+- [Guide de bootstrap](docs/guides/bootstrap.md)
+
+<!-- blueprint:commit fa9fdd2d1cdcd927271a34328c92777667a2a03a -->
+### 🔧 chore(git): Ignorer les worktrees de développement
+
+Date : 2026-12-03
+Commit : [`fa9fdd2d1cdc`](https://github.com/darkelle24/DevBlueprint/commit/fa9fdd2d1cdcd927271a34328c92777667a2a03a)
+
+#### Résumé
+
+Les copies de travail locales ne polluent plus le statut du dépôt.
+
+#### 🔧 Configuration Git
+
+- 🔧 chore(git): Ajouter `.worktrees` à la liste des chemins ignorés.
+
 <!-- blueprint:commit 3102175e092a2ecda37bdead43962639fd3670bf -->
 ### 📝 docs(audit): Consigner le contre-audit Elephant Goldfish de la 1.0.0
 

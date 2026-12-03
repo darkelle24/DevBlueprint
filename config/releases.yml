@@ -681,6 +681,54 @@ entries:
       #### Références et traçabilité
 
       - [Contre-audit REV-010](docs/reviews/rev-010-contre-audit-devblueprint-1-0-0.md)
+  fa9fdd2d1cdcd927271a34328c92777667a2a03a:
+    markdown: |
+      ### 🔧 chore(git): Ignorer les worktrees de développement
+
+      Date : 2026-12-03
+      Commit : [`fa9fdd2d1cdc`](https://github.com/darkelle24/DevBlueprint/commit/fa9fdd2d1cdcd927271a34328c92777667a2a03a)
+
+      #### Résumé
+
+      Les copies de travail locales ne polluent plus le statut du dépôt.
+
+      #### 🔧 Configuration Git
+
+      - 🔧 chore(git): Ajouter `.worktrees` à la liste des chemins ignorés.
+  e51d8d77ee58d415db9a981792152c339315c45b:
+    openspec:
+    - release-management
+    markdown: |
+      ### 🐛 fix(socle, ci): Adopter le socle 1.0.0 et rétablir les contrôles
+
+      Date : 2026-12-03
+      Commit : [`e51d8d77ee58`](https://github.com/darkelle24/DevBlueprint/commit/e51d8d77ee58d415db9a981792152c339315c45b)
+
+      #### Résumé
+
+      Le dépôt auto-hébergé utilise le socle 1.0.0 et la CI valide
+      l’historique du candidat avec la CLI correspondante.
+
+      #### 🐛 Socle et validation
+
+      - 🐛 fix(socle): Migrer le verrou, les schémas et les Skills avec Copier
+        tout en préservant les réglages VS Code et les workflows personnalisés.
+      - 🐛 fix(ci): Valider la chaîne de premiers parents du candidat sans
+        modifier l’arbre de fusion testé dans une pull request.
+
+      #### ✅ Tests
+
+      - ✅ test(integration): Vérifier la préservation des personnalisations,
+        la compatibilité des modules et le clone superficiel sous Windows.
+
+      #### 📝 Documentation
+
+      - 📝 docs(migration): Décrire la reprise depuis le commit de sauvegarde
+        et préciser le chemin du template pour un projet enfant.
+
+      #### Références et traçabilité
+
+      - [Guide de bootstrap](docs/guides/bootstrap.md)
 versions:
   0.1.1:
     status: historical
