@@ -30,6 +30,31 @@ Fonctionnalités · M01-F01, M01-F02, M01-F03, M01-F04, M01-F05, M01-F06, M01-F0
   - Commande · `blueprint update --template . --ref <commit>`
   - 📖 [Guide de migration](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
 
+<!-- blueprint:commit 53ff4cf205411fd71b059801669c25e81b029d9c -->
+### 📖 docs(guides): Améliorer le parcours de démarrage
+
+Date : 2026-12-03
+Commit : [`53ff4cf20541`](https://github.com/darkelle24/DevBlueprint/commit/53ff4cf205411fd71b059801669c25e81b029d9c)
+
+#### Résumé
+
+Le README oriente vers les tutoriels et les guides de référence couvrent
+l’installation, la documentation et les workflows de maintenance.
+
+#### 📖 Guides et documentation
+
+- 📖 docs(guides): Ajouter un tutoriel de premier projet et des étapes
+  pour créer, relier et valider des documents.
+- 📖 docs(guides): Clarifier l’installation, la mise à jour et les outils
+  de validation dans les guides utilisateur et bootstrap.
+- 📖 docs(readme): Réorganiser les liens vers les guides de démarrage,
+  de contribution et de maintenance.
+
+#### Références et traçabilité
+
+- [Guide du premier projet](docs/guides/guide-012-premier-projet.md)
+- [Tutoriel documentaire](docs/guides/documentation.md#ajouter-et-relier-un-document)
+
 <!-- blueprint:commit 845a2c783c221909301ac91832d233e19940da7e -->
 ### 📝 docs(migration): Rattacher la preuve de reprise à main
 
