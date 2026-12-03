@@ -2,6 +2,7 @@ schema_version: 1
 breaking_gitmoji: true
 historical_gitmoji_mismatches:
   - c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf # Cycle opening used bookmark with chore.
+  - 53ff4cf205411fd71b059801669c25e81b029d9c # Existing commit used the guide glyph rather than the docs glyph.
 breaking_gitmoji_after: c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf
 changelog:
   entry_format: detailed

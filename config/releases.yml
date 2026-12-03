@@ -1,18 +1,8 @@
 schema_version: 1
 policy:
   versioning: product_evolution
+  require_publication_receipt: true
 editorial_cycles:
-  current: |
-    ## 🚧 V1.0 — Non publié — UNRELEASED
-
-    Le cycle V0.2 a été ouvert le 2026-12-01. La préparation se poursuit
-    pour la 1.0.0, première majeure du jalon M01.
-
-    ### Résumé de la cible 1.0.0
-
-    - Consolider la CLI Python, les modules verrouillés et la distribution Copier.
-    - Livrer la roadmap par générations et les contrôles de release et de compatibilité.
-    - Qualifier la mise à jour des projets 0.1.2 et la récupération après échec.
   closed:
     heading: '## 📦 V0.1 — Cycle de développement clos le 2026-12-01'
     through: c05d53c6f58f594c007828a0397c6bd82da3804f
@@ -748,13 +738,44 @@ entries:
       #### Références et traçabilité
 
       - [Guide de bootstrap](docs/guides/bootstrap.md#vérifications-sous-windows)
+  53ff4cf205411fd71b059801669c25e81b029d9c:
+    markdown: |
+      ### 📝 docs(guides): Améliorer le parcours de démarrage
+
+      Date : 2026-12-03
+      Commit : [`53ff4cf20541`](https://github.com/darkelle24/DevBlueprint/commit/53ff4cf205411fd71b059801669c25e81b029d9c)
+
+      #### Résumé
+
+      Le README oriente vers les tutoriels et les guides de référence couvrent
+      l’installation, la documentation et les workflows de maintenance.
+      Sujet Git d’origine : `📖 docs(guides): améliorer le parcours de démarrage`.
+
+      #### 📝 Guides et documentation
+
+      - 📝 docs(guides): Ajouter un tutoriel de premier projet et des étapes
+        pour créer, relier et valider des documents.
+      - 📝 docs(guides): Clarifier l’installation, la mise à jour et les outils
+        de validation dans les guides utilisateur et bootstrap.
+      - 📝 docs(readme): Réorganiser les liens vers les guides de démarrage,
+        de contribution et de maintenance.
+
+      #### Références et traçabilité
+
+      - [Guide du premier projet](docs/guides/guide-012-premier-projet.md)
+      - [Tutoriel documentaire](docs/guides/documentation.md#ajouter-et-relier-un-document)
+deployments:
+  1.0.0:
+    - environment: Dépôt DevBlueprint auto-hébergé
+      evidence: Adoption du socle 1.0.0 sur main (version installée et métadonnées Copier).
+      commit: e51d8d77ee58d415db9a981792152c339315c45b
 versions:
   0.1.1:
     status: historical
   0.1.0:
     status: historical
   0.1.2:
-    status: in-development
+    status: historical
     milestone: v0-1
     references:
     - docs/design/roadmap.md
@@ -791,7 +812,7 @@ versions:
     summary:
     - Consolider la CLI Python, les modules verrouillés et la distribution Copier.
     - Livrer la roadmap par générations et les contrôles de release et de compatibilité.
-    - Qualifier la mise à jour des projets 0.1.2 et la récupération après échec.
+    - Prévoir la migration des projets 0.1.2 et une procédure de récupération après interruption.
     major_justification: Première génération qui réunit la création, la validation, la mise à jour et la récupération des projets.
     generation_changes:
     - CLI Python, distribution Copier, modules verrouillés et réseau documentaire.
@@ -811,15 +832,15 @@ versions:
       affected_components: CLI, socle Copier et plage de compatibilité du verrou.
       impact: La CLI 1.0 refuse les opérations courantes sur le verrou 0.1.2. Un socle 1.0 requiert une CLI 1.x.
       prerequisites: Disposer de la CLI candidate, d’un commit de template approuvé et d’un projet Git propre.
-      command: blueprint update --template . --ref <commit>
+      command: blueprint update --template <checkout-devblueprint> --ref <commit>
       guide: docs/guides/bootstrap.md#transition-du-socle-012-vers-100
       validation: docs/guides/bootstrap.md
       verification:
         tools: adapted
         tests_passed: true
         customizations_preserved: true
-        recovery_verified: false
-      residual_risk: Qualifier les personnalisations propres au projet, la récupération après échec et les environnements hors Windows.
+        recovery_verified: true
+      residual_risk: Reprise vérifiée sous Windows sur les révisions citées dans le guide ; vérifier les autres plateformes et personnalisations propres à chaque projet.
     references:
     - docs/design/roadmap.md
     - docs/roadmap/m01.md

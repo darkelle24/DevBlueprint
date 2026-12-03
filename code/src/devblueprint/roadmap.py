@@ -31,7 +31,7 @@ def register(commands, action):
 
 
 class Roadmap:
-    def __init__(self, project: Project, *, at: str | None = None):
+    def __init__(self, project: Project, *, at: str | None = None, rules: git_standard.Policy | None = None):
         self.project = project
         path = project.path(source(project))
         snapshot = changelog.snapshot(project.root, at, source(project)) if at else None
@@ -52,7 +52,7 @@ class Roadmap:
                 self.associations[name].append(key)
         self.locations = {}
         if self.associations:
-            folder = git_standard.policy(project).data["release"]["openspec_changes"] or "openspec/changes"
+            folder = (rules or git_standard.policy(project)).data["release"]["openspec_changes"] or "openspec/changes"
             self.locations = release_manager.openspec_locations(project, folder, self.associations, at=at)
 
     def changes(self, key: str) -> list[dict]:
@@ -281,15 +281,25 @@ def execute(arguments, project: Project) -> dict | str:
                 "target": row.get("target"), "features": roadmap.features_for(key)}
                 for key, row in sorted(roadmap.milestones.items())]}
     if operation == "versions":
-        ledger = release_ledger.load(project)
-        deliveries = {value: {"milestone": record["milestone"], "status": record["status"],
+        ledger = release_ledger.load(project) or {}
+        published = set()
+        if not git_standard.query(project.root, "rev-parse", "--show-toplevel").returncode:
+            rules = git_standard.policy(project)
+            published = set(release_manager.published_records(project, rules, release_manager.sequence(project, rules)))
+        deliveries = {value: {"milestone": record["milestone"],
                               "kind": versions.kind(versions.require(value)).lower(), "features": record["features"]}
-                      for value, record in (ledger or {}).get("versions", {}).items() if record.get("allocation")}
+                      for value, record in ledger.get("versions", {}).items() if record.get("allocation")}
         membership = defaultdict(list)
         for key, item in sorted(roadmap.features.items()):
             for value in item["targets"]:
                 membership[value].append(key)
         deliveries.update({value: record | {"features": membership[value]} for value, record in roadmap.releases.items()})
+        for value, item in deliveries.items():
+            record = ledger.get("versions", {}).get(value, {})
+            item["status"] = ("published" if value in published else "publication-unverified"
+                              if record.get("status") == "published" else record.get("status", item.get("status")))
+            item["deployed"] = value in ledger.get("deployments", {})
+            item["published"] = value in published
         return {"ok": True, "versions": [{"version": value, **deliveries[value]}
                 for value in sorted(deliveries, key=versions.require)]}
     if operation == "next":

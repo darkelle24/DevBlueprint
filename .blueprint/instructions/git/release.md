@@ -1,6 +1,6 @@
 # Préparation d'une release
 
-1. Exécuter `blueprint release versions --json` et `blueprint release suggest --json`.
+1. Exécuter `blueprint release reconcile --json` et `blueprint release suggest --json`.
 2. Confirmer la cible et la compatibilité. Associer le jalon, les migrations,
    les modules et les changements OpenSpec dans la source de releases du projet.
 3. Simuler avec `blueprint release prepare --version <version> --dry-run`.
@@ -15,6 +15,17 @@
    et publication. `blueprint release finalize` vérifie le candidat local.
    Avec autorisation, `--create-tag` crée le tag local sur le SHA contrôlé.
    `blueprint release verify --version <version>` contrôle le tag.
+7. Après une publication officielle, vérifier son URL, sa date et son tag
+   sur le canal de livraison. Lancer `blueprint release record-publication`
+   avec `--version`, `--date`, `--url` et les `--ack` effectivement obtenus.
+   Appliquer avec `--apply`, puis vérifier le journal et commiter le registre
+   avec le journal généré. L’inventaire et la roadmap n’attestent la
+   publication qu’une fois le registre intégré au premier parent.
+
+Un déploiement constaté se consigne avec `blueprint release record-deployment`
+et les options `--version`, `--environment` et `--evidence`. Omettre
+`--commit` ou `--date` s’ils sont inconnus. Ne pas utiliser un déploiement
+comme preuve d’audit ou de publication.
 
 Adopter le journal structuré avec `blueprint changelog migrate`, puis
 `blueprint changelog migrate --apply` après revue de la simulation. Éditer

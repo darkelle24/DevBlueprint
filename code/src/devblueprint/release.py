@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import re
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
+from copy import deepcopy
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from . import audit, changelog, modules, release_ledger, release_manager, roadmap, versions
 from .core import Error, Project, atomic_write, bundled, json_text, linked, read_json, scoped
 from .git_standard import (
     SHA, Policy, boundary, changed, commit, committed_message, empty_main, history, message_result, output, repo, require_full_history,
-    query, revision, validate_items, version_sources,
+    policy as git_policy, query, revision, validate_items, version_sources,
 )
 
 
@@ -18,12 +20,15 @@ ACKNOWLEDGEMENTS = ("tests", "migrations", "notes", "approval", "roadmap")
 
 
 def release(project: Project, rules: Policy, acknowledgements: set[str], *, check: bool,
-            target: str | None = None, exact: bool = False, draft: dict | None = None) -> dict:
+            target: str | None = None, exact: bool = False, draft: dict | None = None,
+            tagged_at: str | None = None, module_project: Project | None = None) -> dict:
     root = repo(project)
-    sequence = [] if empty_main(root, rules) else history(root, rules)
+    sequence = [] if tagged_at is None and empty_main(root, rules) else history(root, rules, at=tagged_at)
     head = sequence[-1] if sequence else None
-    read_at = head if exact else None
-    report = changelog.scan(project, rules, at=read_at)
+    read_at = head if exact or tagged_at else None
+    ledger = release_ledger.load(project, read_at)
+    legacy_view = bool(tagged_at and ledger and not ledger.get("policy", {}).get("require_publication_receipt"))
+    report = changelog.scan(project, rules, at=read_at, legacy_view=legacy_view)
     first = boundary(sequence, rules.data["changelog"]["start_after"])
     version = report["version"]
     if target is not None and not changelog.semver(target):
@@ -31,7 +36,6 @@ def release(project: Project, rules: Policy, acknowledgements: set[str], *, chec
     target = target or version
     preparing = bool(target and target != version)
     tag = rules.data["release"]["tag_prefix"] + target if target else None
-    ledger = release_ledger.load(project, read_at)
     if draft is not None and ledger is not None:
         ledger = ledger | {"target": target, "versions": ledger["versions"] | {target: draft}}
     if ledger is not None and target:
@@ -53,7 +57,7 @@ def release(project: Project, rules: Policy, acknowledgements: set[str], *, chec
                     for source in sources)
         )
     branch = f"refs/heads/{rules.data['main_branch']}"
-    on_main = query(root, "symbolic-ref", "-q", "HEAD").stdout.strip() == branch
+    on_main = tagged_at is not None or query(root, "symbolic-ref", "-q", "HEAD").stdout.strip() == branch
     statuses = [
         {"check": "main-with-history", "ok": bool(sequence and on_main)},
         {"check": "clean-working-tree", "ok": not output(root, "status", "--porcelain", "--untracked-files=all")},
@@ -74,9 +78,14 @@ def release(project: Project, rules: Policy, acknowledgements: set[str], *, chec
             and query(root, "show-ref", "--verify", "--quiet", f"refs/tags/{tag}").returncode == 1)},
     ]
     if ledger is not None and target:
-        equivalents = [row["tag"] for row in release_manager.tags(project, rules, sequence)
-                       if versions.compare(versions.require(row["version"]), versions.require(target)) == 0]
+        tagged = release_manager.tags(project, rules, sequence)
+        equivalents = [row["tag"] for row in tagged if row["tag"] != (tag if tagged_at else None)
+                       and versions.compare(versions.require(row["version"]), versions.require(target)) == 0]
         statuses.append({"check": "unused-semver-precedence", "ok": not equivalents, "tags": equivalents})
+        if tagged_at:
+            statuses = [row for row in statuses if row["check"] not in {"available-local-tag", "clean-working-tree"}]
+            statuses.append({"check": "exact-publication-tag", "ok": not preparing and any(
+                row["tag"] == tag and row["commit"] == tagged_at and row["version_matches"] for row in tagged)})
     if rules.data["release"]["monotonic_versions"]:
         changes = [item["sha"] for item in report["missing"] + report["documented"] if item["version_changed"]
                    and item["previous_version"]
@@ -85,11 +94,11 @@ def release(project: Project, rules: Policy, acknowledgements: set[str], *, chec
         statuses.append({"check": "version-precedence", "ok": not changes and valid_target, "commits": changes})
     release_policy = rules.data["release"]
     legacy_roadmap = release_policy["roadmap"]
-    planning = roadmap.Roadmap(project, at=read_at)
+    planning = roadmap.Roadmap(project, at=read_at, rules=rules)
     plan = []
     if ledger is not None and target:
         plan, extra = structured_checks(project, rules, ledger, target, sequence, version, audits, preparing,
-                                        planning=planning, read_at=read_at)
+                                        planning=planning, read_at=read_at, module_project=module_project or project)
         statuses.extend(extra)
     elif planning.releases or planning.features:
         statuses.append({"check": "roadmap-traceability", "ok": False, "reason": "release-ledger-required"})
@@ -121,7 +130,8 @@ def release(project: Project, rules: Policy, acknowledgements: set[str], *, chec
             "changelog": report["path"], "audit_plan": plan}
 
 
-def structured_checks(project, rules, ledger, target, sequence, declared, audits, preparing, *, planning, read_at):
+def structured_checks(project, rules, ledger, target, sequence, declared, audits, preparing, *,
+                      planning, read_at, module_project):
     policy = release_ledger.settings(ledger)
     candidate = ledger["versions"].get(target, {})
     version = versions.require(target)
@@ -132,8 +142,9 @@ def structured_checks(project, rules, ledger, target, sequence, declared, audits
         previous = release_manager.prerelease_base(ledger, previous)
     head = sequence[-1] if sequence else None
     tagged = release_manager.tags(project, rules, sequence)
-    prior = next((tag for tag in tagged if tag["version_matches"] and not tag["prerelease"]), None)
-    if prior and versions.require(prior["version"]) < final:
+    prior = next((tag for tag in tagged if tag["version_matches"] and not tag["prerelease"]
+                  and versions.require(tag["version"]) < final), None)
+    if prior:
         previous = versions.require(prior["version"])
     start = max(boundary(sequence, prior["commit"]) if prior else 0,
                 release_ledger.editorial_cutoff(ledger, release_ledger.positions(sequence)) + 1)
@@ -208,8 +219,8 @@ def structured_checks(project, rules, ledger, target, sequence, declared, audits
     if "roadmap" in plan and rules.data["release"]["roadmap"] and not planning.configured:
         statuses.append({"check": "release-milestone", "ok": bool(candidate.get("milestone"))})
     try:
-        catalog = modules.discover(project)
-        lock = modules.lock_check(project, catalog)
+        catalog = modules.discover(module_project)
+        lock = modules.lock_check(module_project, catalog)
         mismatch = [name for name, value in candidate.get("modules", {}).items()
                     if catalog.get(name, {}).get("module_version") != value]
         statuses.append({"check": "module-compatibility", "ok": not mismatch, "mismatched": mismatch})
@@ -319,6 +330,59 @@ def verify(project: Project, rules: Policy, value: str) -> dict:
             "tag": report, "published": verified, "issues": issues}
 
 
+@contextmanager
+def qualification_snapshot(project: Project, sha: str):
+    """Materialize declarative inputs without checking out or executing candidate code."""
+    root = project.root
+    with TemporaryDirectory(prefix="blueprint-release-") as temporary:
+        folder = Path(temporary)
+
+        def copy(relative, content):
+            if content is not None:
+                path = scoped(folder, relative)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if path.exists():
+                    raise Error("Two tagged inputs map to the same local path")
+                path.write_bytes(content)
+
+        copy("project.yml", changelog.snapshot_bytes(root, sha, "project.yml"))
+        materialized = Project.load(folder, exact=True)
+        paths = ("blueprint.lock.yml", ".blueprint/VERSION", ".blueprint/git/defaults.yml",
+                 ".blueprint/git/gitmojis.json", f"{materialized.logical('configuration')}/git.yml")
+        for path in paths:
+            copy(path, changelog.snapshot_bytes(root, sha, path))
+        listing = output(root, "ls-tree", "-rz", sha, "--", modules.MODULE_BASE)
+        for row in listing.split("\0"):
+            if not row:
+                continue
+            header, _, path = row.partition("\t")
+            mode, kind, oid = header.split()
+            if mode not in {"100644", "100755"} or kind != "blob" or not SHA.fullmatch(oid):
+                raise Error("Module catalog snapshot must contain only regular Git files")
+            blob = query(root, "cat-file", "blob", oid, binary=True)
+            if blob.returncode:
+                raise Error("Could not read the tagged module catalog")
+            copy(path, blob.stdout)
+        yield Project(root, materialized.data), git_policy(materialized), materialized
+
+
+def qualification(project: Project, rules: Policy, value: str, acknowledgements: set[str], *,
+                  tagged_at: str | None = None) -> dict:
+    if tagged_at is not None:
+        if tagged_at not in release_manager.sequence(project, rules):
+            raise Error("The publication tag must be on main's first-parent history")
+        with qualification_snapshot(project, tagged_at) as (snapshot, tagged_rules, materialized):
+            result = release(snapshot, tagged_rules, acknowledgements, check=False, target=value,
+                             tagged_at=tagged_at, module_project=materialized)
+        paths = []
+    else:
+        result = release(project, rules, acknowledgements, check=False, target=value, exact=True)
+        paths = candidate_input_issues(project, rules, result["head"]) if result["head"] else []
+    result["checks"].append({"check": "exact-candidate-inputs", "ok": not paths, "paths": paths})
+    result["ready"] = result["ready"] and not paths
+    return result | {"validated": result["ready"] and result["phase"] == "pre-release"}
+
+
 def candidate_input_issues(project: Project, rules: Policy, head: str) -> list[str]:
     root = project.root
     index = output(root, "ls-files", "-v", "-z").rstrip("\0").split("\0")
@@ -331,6 +395,7 @@ def candidate_input_issues(project: Project, rules: Policy, head: str) -> list[s
     }
     if legacy_path := rules.data["release"]["roadmap"]:
         paths.add(legacy_path)
+
     catalog_path = project.path(modules.MODULE_BASE)
     if catalog_path.is_dir():
         for folder in catalog_path.iterdir():
@@ -374,6 +439,63 @@ def finalize(project: Project, rules: Policy, acknowledgements: set[str], versio
         if command.returncode:
             raise Error("Git could not create the new local tag. Verify that it does not already exist.")
         return result | {"tag_created": True}
+
+
+def record_publication(project: Project, rules: Policy, value: str, acknowledgements: set[str], *,
+                       date: str, url: str, apply: bool) -> dict:
+    version = versions.require(value)
+    with project.project_lock() if apply else nullcontext():
+        before = release_manager.require_ledger(project)
+        sequence = release_manager.sequence(project, rules)
+        index = release_ledger.positions(sequence)
+        tag = rules.data["release"]["tag_prefix"] + value
+        tagged = next((row for row in release_manager.tags(project, rules, sequence)
+                       if row["tag"] == tag and row["version_matches"]), None)
+        if not tagged:
+            raise Error("A matching local tag on main is required before recording publication")
+        sha = tagged["commit"]
+        receipt = {"status": "published", "commit": sha, "tag": tag, "date": date,
+                   "through": sha, "publication_url": url}
+        existing = before["versions"].get(value, {})
+        data = deepcopy(before)
+        if existing.get("status") == "published":
+            if any(existing.get(key) != expected for key, expected in receipt.items()):
+                raise Error("Publication is already recorded with different evidence")
+            record = existing
+        else:
+            if existing.get("status") not in {"planned", "in-development"}:
+                raise Error("Publication requires an active candidate record")
+            previous = release_ledger.released(before, index)
+            if any(versions.require(prior) >= version for prior, _ in previous):
+                raise Error("Cannot insert a publication before an existing published version")
+            candidate = release_ledger.load(project, sha)
+            if not candidate or existing != candidate["versions"].get(value):
+                raise Error("The release record differs from the tagged candidate")
+            review = qualification(project, rules, value, acknowledgements, tagged_at=sha)
+            if not review["validated"]:
+                return review | {"ok": False, "dry_run": not apply, "changed": False}
+            record = existing | receipt
+            data["versions"][value] = record
+            for name in record.get("openspec", []):
+                change = data.setdefault("changes", {}).setdefault(name, {"targets": [value]})
+                if change.get("released_in") or change["targets"][-1] != value:
+                    raise Error(f"OpenSpec change no longer targets this release: {name}")
+                change["released_in"] = value
+            if data.get("target") == value:
+                del data["target"]
+
+        release_ledger.validate(data)
+        issues = release_manager.metadata_issues(project, rules, data, sequence)
+        if issues:
+            raise Error(f"Release reconciliation failed: {issues}")
+        rendered = release_ledger.render(data, index)
+        notes = release_manager.render_notes(data, index, value)
+        if apply and (revision(project.root, f"refs/tags/{tag}") != sha
+                      or release_manager.sequence(project, rules) != sequence):
+            raise Error("The tag or first-parent history changed during reconciliation; retry")
+        changed = release_manager.write_views(project, rules, before, data, rendered) if apply else False
+        return {"ok": True, "dry_run": not apply, "changed": changed, "validated": True,
+                "version": value, "record": record, "notes": notes}
 
 
 def prompt(project: Project, rules: Policy, target: str, agent: str) -> str:

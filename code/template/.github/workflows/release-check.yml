@@ -51,6 +51,13 @@ jobs:
           fi
       - name: Verify module versions and the active lockfile
         run: blueprint module compatibility --json
+      - name: Reconcile release records with Git
+        run: |
+          if blueprint release reconcile --help >/dev/null 2>&1; then
+            blueprint release reconcile --json
+          else
+            echo "::warning::This pinned DevBlueprint CLI has no release reconciliation. Upgrade the trusted package pin to enable the check."
+          fi
       - name: Check release readiness
         env:
           TARGET: ${{ inputs.version }}

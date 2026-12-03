@@ -7,6 +7,13 @@ en code avec le lien canonique disponible. Décris tous les changements
 significatifs du diff et leurs effets, y compris les tests et la configuration.
 Les titres et points sont rédigés selon la politique Git du projet.
 
+Pour un journal structuré, vérifier `blueprint release reconcile`. Seul
+un enregistrement de publication cohérent borne les changements livrés.
+Le générateur réserve `UNRELEASED` au travail non publié et conserve les
+cycles clos et les déploiements sans publication dans des sections séparées.
+Modifier la source projet, pas le journal, puis exécuter
+`blueprint changelog generate --apply` et `blueprint changelog validate`.
+
 Le format détaillé utilise un titre Gitmoji, type et scope, une rubrique
 `#### Résumé` et des catégories `#### <gitmoji> <libellé>` contenant des points
 qualifiés. Une qualification est `<gitmoji> <type>(<scope>)`. Plusieurs scopes

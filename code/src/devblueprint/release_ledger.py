@@ -76,6 +76,8 @@ def validate(data: dict) -> None:
     targets = set(data["versions"]) | ({data["target"]} if "target" in data else set())
     for value in targets:
         target_version(value, policy)
+    for value in data.get("deployments", {}):
+        target_version(value, policy)
     for family in data.get("series", {}):
         if not re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.x", family):
             raise Error(f"Invalid release series: {family}")
@@ -106,8 +108,12 @@ def validate(data: dict) -> None:
             raise Error(f"Publication evidence is incomplete for {value}")
         if item["status"] == "published" and not item["summary"]:
             raise Error(f"Release summary is required for {value}")
+        if item["status"] == "published" and policy.get("require_publication_receipt") and not item.get("publication_url"):
+            raise Error(f"Publication receipt is required for {value}")
         if item["status"] not in RELEASE_STATES and {"tag", "commit", "date"} & item.keys():
             raise Error(f"Publication evidence belongs to published or historical versions: {value}")
+        if "publication_url" in item and (item["status"] != "published" or item["through"] != item["commit"]):
+            raise Error(f"A publication receipt requires the tagged commit as its boundary: {value}")
         for module_version in item.get("modules", {}).values():
             versions.require(module_version)
     for change, item in data.get("changes", {}).items():
@@ -174,7 +180,7 @@ def preserves_published(before: dict, after: dict, *, allow_correction: bool = F
             continue
         replacement = after["versions"].get(value, {})
         if allow_correction:
-            immutable = ("status", "through", "tag", "commit")
+            immutable = ("status", "through", "tag", "commit", "date", "publication_url")
             if any(record.get(key) != replacement.get(key) for key in immutable):
                 return False
         elif record != replacement:
@@ -191,7 +197,7 @@ def publication_boundaries(data: dict, index: dict[str, int]) -> tuple[dict, lis
         if item["status"] != "published":
             continue
         cutoff = index.get(item["through"], -1)
-        if cutoff <= last:
+        if cutoff < 0 or cutoff <= last:
             invalid.append(value)
             continue
         verified[value] = item
@@ -246,11 +252,22 @@ def archive_sections(data: dict) -> tuple[str, dict[str, str]]:
     return archive[:matches[0].start()] if matches else archive, sections
 
 
-def display_entry(entry: dict, *, nested: bool) -> str:
+def display_entry(entry: dict, *, level: int | None) -> str:
     rendered = []
+    fence = None
+    depth = None
     for line in entry["markdown"].strip("\n").splitlines():
-        if nested and line.startswith(("## ", "### ", "#### ")):
-            line = "#" + line
+        if match := re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line):
+            token, suffix = match.groups()
+            if fence is None:
+                fence = token
+            elif token.startswith(fence) and not suffix.strip():
+                fence = None
+        elif level and fence is None and (match := re.match(r"^(#{2,6})( .*)$", line)):
+            if depth is None:
+                depth = level - len(match[1])
+            heading = max(level, len(match[1]) + depth)
+            line = "#" * heading + match[2] if heading <= 6 else f"**{match[2].strip()}**"
         rendered.append(line)
     return "\n".join([*rendered, *disclosure_lines(entry)])
 
@@ -272,7 +289,7 @@ def version_section(value: str, item: dict, policy: dict) -> list[str]:
     kind = versions.kind(version, previous)
     if not version.prerelease and previous and previous.prerelease and previous.truncate() == version.truncate():
         kind = versions.kind(version)
-    status = " — archive éditoriale" if item["status"] == "historical" else ""
+    status = {"historical": " — archive éditoriale", "published": " — Publiée"}.get(item["status"], "")
     lines = [f"### {policy['emoji'][kind]} v{value} — {kind}{status}"]
     if item.get("summary"):
         lines += ["", "#### Résumé", "", *item["summary"]]
@@ -296,6 +313,8 @@ def version_section(value: str, item: dict, policy: dict) -> list[str]:
         fields.extend(f"- {label} · {value}" for value in item.get(key, []))
     if fields:
         lines += ["", *fields]
+    if item.get("publication_url"):
+        lines += [f"- [Preuve de publication]({item['publication_url']})"]
     return lines
 
 
@@ -328,17 +347,21 @@ def render(data: dict, index: dict[str, int]) -> str:
     emoji = policy["emoji"]
     title = data.get("title", "Journal des changements")
     lines = [f"# {title}", "", "<!-- Généré depuis la source de releases du projet. -->",
-             "<!-- markdownlint-disable MD024 -->", "", f"## {emoji['UNRELEASED']} Non publié — UNRELEASED"]
+             "<!-- markdownlint-disable MD024 -->", "", f"## {emoji['UNRELEASED']} UNRELEASED — Développement en cours"]
     cycles = data.get("editorial_cycles")
     current = (cycles or {}).get("current")
-    if current:
-        lines = [*lines[:5], *current.strip().splitlines()]
-    if data.get("target") and not current:
-        lines += ["", f"Version cible · `{data['target']}`"]
-    candidate = data["versions"].get(data.get("target"), {})
-    if not current and candidate.get("status") in {"planned", "in-development"} and candidate.get("summary"):
+    target = data.get("target")
+    candidate = data["versions"].get(target, {})
+    active = candidate.get("status") in {"planned", "in-development"} and target not in data.get("deployments", {})
+    lines += ["", f"Version candidate · `{target}`" if active else "Prochaine version non attribuée."]
+    if current and active:
+        # Older ledgers may supply editorial text, but cannot replace the heading.
+        lines += ["", *["#" + line if line.startswith("## ") else line for line in current.strip().splitlines()]]
+    if active and candidate.get("summary") and not current:
         lines += ["", "### Résumé de la cible", "", *[f"- {line}" for line in candidate["summary"]]]
-    lines += compatibility_lines(candidate)
+    if active:
+        lines += compatibility_lines(candidate)
+
     prefix = data.get("prefix", "").splitlines()
     editorial = [line for line in prefix[1:] if not line.startswith(("## À paraître", "<!-- markdownlint-"))]
     if "".join(editorial).strip():
@@ -347,37 +370,71 @@ def render(data: dict, index: dict[str, int]) -> str:
     for sha, value in assignment(data, index).items():
         groups.setdefault(value, []).append(sha)
 
-    def append_entries(shas, *, nested):
+    def append_entries(shas, *, level=None):
         for sha in reversed(shas):
             lines.extend(("", f"<!-- blueprint:commit {sha} -->",
-                          display_entry(data["entries"][sha], nested=nested)))
+                          display_entry(data["entries"][sha], level=level)))
 
     unassigned = groups.get(None, [])
-    if cycles:
-        closed = cycles["closed"]
-        cutoff = editorial_cutoff(data, index)
-        append_entries([sha for sha in unassigned if index.get(sha, -1) > cutoff], nested=False)
-        lines += ["", "---", "", closed["heading"], "", closed["overview"].rstrip()]
-        append_entries([sha for sha in unassigned if index.get(sha, -1) <= cutoff], nested=False)
+    cutoff = editorial_cutoff(data, index)
+    pending = [sha for sha in unassigned if not cycles or index.get(sha, -1) > cutoff]
+    lines += ["", "### Modifications depuis la dernière publication"]
+    if pending:
+        append_entries(pending, level=4)
     else:
-        append_entries(unassigned, nested=False)
+        lines += ["", "Aucune modification documentée."]
     remainder, archive = archive_sections(data)
     available = [(value, item) for value, item in data["versions"].items() if item["status"] in RELEASE_STATES]
     current_series = None
-    for value, item in sorted(available, key=lambda pair: versions.require(pair[0]), reverse=True):
+    generation = None
+
+    def append_version(value, item):
+        nonlocal generation, current_series
         version = versions.require(value)
+        if version.major != generation:
+            generation = version.major
+            current_series = None
+            lines.extend(["", "---", "", f"## {emoji['SERIES']} Génération V{generation}.0"])
         family = f"{version.major}.{version.minor}.x"
         if family != current_series:
-            lines += ["", "---", "", f"## {emoji['SERIES']} Série {family} — SERIES"]
+            lines.extend(["", f"### {emoji['SERIES']} Série {family} — SERIES"])
             if description := data.get("series", {}).get(family):
-                lines += ["", description]
+                lines.extend(["", description])
             current_series = family
-        else:
-            lines += ["", "---"]
-        lines += ["", *version_section(value, item, policy)]
+        lines.extend(["", *("#" + line if line.startswith("#") else line for line in version_section(value, item, policy))])
         if value in archive:
-            lines += ["", archive[value].lstrip("\n")]
-        append_entries(groups.get(value, []), nested=True)
+            lines.extend(["", archive[value].lstrip("\n")])
+        if groups.get(value):
+            lines.extend(["", "**Modifications détaillées**"])
+            append_entries(groups[value], level=5)
+
+    ordered = sorted(available, key=lambda pair: versions.require(pair[0]), reverse=True)
+    for value, item in ordered:
+        if not cycles or item["status"] == "published":
+            append_version(value, item)
+    deployments = [(value, items) for value, items in data.get("deployments", {}).items()
+                   if data["versions"].get(value, {}).get("status") != "published"]
+    if deployments:
+        lines += ["", "---", "", "## Déploiements sans publication attestée"]
+        for value, items in sorted(deployments, key=lambda row: versions.require(row[0]), reverse=True):
+            lines += ["", f"### {value} · Déployée, publication non attestée", ""]
+            for item in items:
+                details = " · ".join(f"`{item[key]}`" for key in ("commit", "date") if key in item)
+                lines.append(f"- {item['environment']} · {item['evidence']}" + (f" · {details}" if details else ""))
+            record = data["versions"].get(value, {})
+            if record.get("summary"):
+                lines += ["", "#### Résumé", "", *[f"- {line}" for line in record["summary"]]]
+            lines += compatibility_lines(record)
+    if cycles:
+        closed = cycles["closed"]
+        lines += ["", "---", "", closed["heading"], "", closed["overview"].rstrip()]
+        append_entries([sha for sha in unassigned if index.get(sha, -1) <= cutoff])
+        if current and not active:
+            lines += ["", "### Anciennes notes de cycle", "",
+                      *[f"> {line}" if line else ">" for line in current.strip().splitlines()]]
+        for value, item in ordered:
+            if item["status"] == "historical":
+                append_version(value, item)
     if remainder.strip():
         lines += ["", "---", "", "## Archives éditoriales", "", remainder.strip("\n")]
     return "\n".join(lines).rstrip() + "\n"
@@ -402,7 +459,8 @@ def migrate(project: Project, rules: git.Policy, sequence: list[str], *, apply: 
             before, archive = original[:historical.start()], original[historical.start():]
         prefix = (original[:match.start()] if match else before) or "# Journal des changements\n\n## À paraître\n\n"
         title = next((line[2:] for line in prefix.splitlines() if line.startswith("# ")), "Journal des changements")
-        data = {"schema_version": 1, "title": title, "prefix": prefix, "legacy_archive": archive,
+        data = {"schema_version": 1, "policy": {"require_publication_receipt": True},
+                "title": title, "prefix": prefix, "legacy_archive": archive,
                 "entries": {sha: {"markdown": "\n".join(lines) + "\n"} for sha, lines in blocks.items()},
                 "versions": {}}
         for heading in ARCHIVE_HEADING.finditer(data["legacy_archive"]):

@@ -3,16 +3,224 @@
 <!-- Généré depuis la source de releases du projet. -->
 <!-- markdownlint-disable MD024 -->
 
-## 🚧 V1.0 — Non publié — UNRELEASED
+## 🚧 UNRELEASED — Développement en cours
 
-Le cycle V0.2 a été ouvert le 2026-12-01. La préparation se poursuit
-pour la 1.0.0, première majeure du jalon M01.
+Prochaine version non attribuée.
 
-### Résumé de la cible 1.0.0
+### Modifications depuis la dernière publication
+
+<!-- blueprint:commit 53ff4cf205411fd71b059801669c25e81b029d9c -->
+#### 📝 docs(guides): Améliorer le parcours de démarrage
+
+Date : 2026-12-03
+Commit : [`53ff4cf20541`](https://github.com/darkelle24/DevBlueprint/commit/53ff4cf205411fd71b059801669c25e81b029d9c)
+
+##### Résumé
+
+Le README oriente vers les tutoriels et les guides de référence couvrent
+l’installation, la documentation et les workflows de maintenance.
+Sujet Git d’origine : `📖 docs(guides): améliorer le parcours de démarrage`.
+
+##### 📝 Guides et documentation
+
+- 📝 docs(guides): Ajouter un tutoriel de premier projet et des étapes
+  pour créer, relier et valider des documents.
+- 📝 docs(guides): Clarifier l’installation, la mise à jour et les outils
+  de validation dans les guides utilisateur et bootstrap.
+- 📝 docs(readme): Réorganiser les liens vers les guides de démarrage,
+  de contribution et de maintenance.
+
+##### Références et traçabilité
+
+- [Guide du premier projet](docs/guides/guide-012-premier-projet.md)
+- [Tutoriel documentaire](docs/guides/documentation.md#ajouter-et-relier-un-document)
+
+<!-- blueprint:commit 845a2c783c221909301ac91832d233e19940da7e -->
+#### 📝 docs(migration): Rattacher la preuve de reprise à main
+
+Date : 2026-12-03
+Commit : [`845a2c783c22`](https://github.com/darkelle24/DevBlueprint/commit/845a2c783c221909301ac91832d233e19940da7e)
+
+##### Résumé
+
+La preuve de reprise ne dépend plus de l’ancienne branche candidate.
+
+##### 📝 Documentation
+
+- 📝 docs(migration): Consigner l’essai rejoué sous Windows à partir
+  du commit de migration conservé dans l’historique de `main`.
+
+##### Références et traçabilité
+
+- [Guide de bootstrap](docs/guides/bootstrap.md#vérifications-sous-windows)
+
+<!-- blueprint:commit e51d8d77ee58d415db9a981792152c339315c45b -->
+#### 🐛 fix(socle, ci): Adopter le socle 1.0.0 et rétablir les contrôles
+
+Date : 2026-12-03
+Commit : [`e51d8d77ee58`](https://github.com/darkelle24/DevBlueprint/commit/e51d8d77ee58d415db9a981792152c339315c45b)
+
+##### Résumé
+
+Le dépôt auto-hébergé utilise le socle 1.0.0 et la CI valide
+l’historique du candidat avec la CLI correspondante.
+
+##### 🐛 Socle et validation
+
+- 🐛 fix(socle): Migrer le verrou, les schémas et les Skills avec Copier
+  tout en préservant les réglages VS Code et les workflows personnalisés.
+- 🐛 fix(ci): Valider la chaîne de premiers parents du candidat sans
+  modifier l’arbre de fusion testé dans une pull request.
+
+##### ✅ Tests
+
+- ✅ test(integration): Vérifier la préservation des personnalisations,
+  la compatibilité des modules et le clone superficiel sous Windows.
+
+##### 📝 Documentation
+
+- 📝 docs(migration): Décrire la reprise depuis le commit de sauvegarde
+  et préciser le chemin du template pour un projet enfant.
+
+##### Références et traçabilité
+
+- [Guide de bootstrap](docs/guides/bootstrap.md)
+
+<!-- blueprint:commit fa9fdd2d1cdcd927271a34328c92777667a2a03a -->
+#### 🔧 chore(git): Ignorer les worktrees de développement
+
+Date : 2026-12-03
+Commit : [`fa9fdd2d1cdc`](https://github.com/darkelle24/DevBlueprint/commit/fa9fdd2d1cdcd927271a34328c92777667a2a03a)
+
+##### Résumé
+
+Les copies de travail locales ne polluent plus le statut du dépôt.
+
+##### 🔧 Configuration Git
+
+- 🔧 chore(git): Ajouter `.worktrees` à la liste des chemins ignorés.
+
+<!-- blueprint:commit 3102175e092a2ecda37bdead43962639fd3670bf -->
+#### 📝 docs(audit): Consigner le contre-audit Elephant Goldfish de la 1.0.0
+
+Date : 2026-12-01
+Commit : [`3102175e092a`](https://github.com/darkelle24/DevBlueprint/commit/3102175e092a2ecda37bdead43962639fd3670bf)
+
+##### Résumé
+
+REV-010 conserve le verdict bloqué de la revue du candidat et ses preuves.
+
+##### 📝 Documentation
+
+- 📝 docs(audit): Ajouter les blocages de CI, de migration et de qualification
+  de M01, puis relier le rapport à la documentation de release.
+
+##### Références et traçabilité
+
+- [Contre-audit REV-010](docs/reviews/rev-010-contre-audit-devblueprint-1-0-0.md)
+
+<!-- blueprint:commit 2d6387e9875b742f630fb89bfccc395da5c376c1 -->
+---
+
+#### 🔖 VERSION 1.0.0
+
+Date : 2026-12-01
+Commit : [`2d6387e9875b`](https://github.com/darkelle24/DevBlueprint/commit/2d6387e9875b742f630fb89bfccc395da5c376c1)
+
+<!-- markdownlint-disable-next-line MD036 -->
+**Changement de version : 0.1.2 → 1.0.0**
+
+##### Résumé de la version
+
+- 💥 feat(socle)!: Consolider la distribution Copier, les modules verrouillés
+  et la documentation de la première génération.
+- 💥 feat(release)!: Rattacher la roadmap, OpenSpec et les preuves
+  de compatibilité à la préparation des versions.
+- 💥 feat(version)!: Déclarer 1.0.0 comme candidat de M01 et préparer
+  la migration obligatoire du socle 0.1.2.
+
+###### Résumé
+
+La métadonnée du paquet Python déclare le candidat 1.0.0.
+
+###### 💥 Version du produit
+
+- 💥 feat(version)!: Passer le numéro du paquet Python à 1.0.0.
+
+###### Compatibilité et migration
+
+Le **BREAKING CHANGE** concerne les opérations de la CLI sur un verrou
+de socle 0.1.2. Utiliser le parcours Copier de transition.
+
+###### Références et traçabilité
+
+- [Guide de migration](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
+
+<!-- blueprint:commit b4588297ba7da1cc0d223ec095ee8ef14f739ae5 -->
+#### 💥 feat(roadmap, release)!: Intégrer le versionnement par générations
+
+Date : 2026-12-01
+Commit : [`b4588297ba7d`](https://github.com/darkelle24/DevBlueprint/commit/b4588297ba7da1cc0d223ec095ee8ef14f739ae5)
+
+##### Résumé
+
+Les jalons, OpenSpec et les preuves de livraison structurent la planification
+et la préparation des releases. Le template distribue les nouveaux contrôles.
+
+##### 💥 Roadmap, release et distribution
+
+- 💥 feat(roadmap)!: Définir M01 à M08 et calculer les vues documentaires,
+  les dépendances et la prochaine livraison sans préattribuer de mineure.
+- 💥 feat(release)!: Vérifier les préversions, les preuves Git de publication,
+  la compatibilité, les migrations et les références OpenSpec.
+- 💥 feat(template)!: Distribuer les schémas, consignes et Skills et préparer
+  la migration Copier du socle 0.1.2 sur les projets existants.
+- 💥 feat(tests)!: Couvrir les préversions, les archives OpenSpec,
+  la réservation de versions et la migration Copier sous Windows.
+
+##### Compatibilité et migration
+
+Le **BREAKING CHANGE** concerne la plage de CLI du verrou distribué.
+Après migration du socle, utiliser une CLI 1.x.
+
+##### Références et traçabilité
+
+- [Manifeste de la roadmap](config/roadmap.yml)
+- [Transition Copier](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
+
+<!-- blueprint:commit c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf -->
+#### 📝 docs(changelog): Consigner l’ouverture du cycle V0.2
+
+Date : 2026-12-01
+Commit : [`c2114c0bafb5`](https://github.com/darkelle24/DevBlueprint/commit/c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf)
+
+##### Résumé
+
+Le changelog situe la clôture éditoriale de la V0.1 et l’ouverture de
+la V0.2 au 1er décembre 2026.
+
+##### 📝 Documentation
+
+- 📝 docs(changelog): Ajouter les sections de cycle et expliquer le
+  périmètre des étapes de qualification et de publication.
+
+##### Références et traçabilité
+
+- [Roadmap](docs/design/roadmap.md)
+
+---
+
+## Déploiements sans publication attestée
+
+### 1.0.0 · Déployée, publication non attestée
+
+- Dépôt DevBlueprint auto-hébergé · Adoption du socle 1.0.0 sur main (version installée et métadonnées Copier). · `e51d8d77ee58d415db9a981792152c339315c45b`
+
+#### Résumé
 
 - Consolider la CLI Python, les modules verrouillés et la distribution Copier.
 - Livrer la roadmap par générations et les contrôles de release et de compatibilité.
-- Qualifier la mise à jour des projets 0.1.2 et la récupération après échec.
+- Prévoir la migration des projets 0.1.2 et une procédure de récupération après interruption.
 
 💥 **BREAKING CHANGE**
 
@@ -26,207 +234,9 @@ Fonctionnalités · M01-F01, M01-F02, M01-F03, M01-F04, M01-F05, M01-F06, M01-F0
   - Sans migration · La CLI 1.0 refuse les opérations courantes sur le verrou 0.1.2. Un socle 1.0 requiert une CLI 1.x.
   - Prérequis · Disposer de la CLI candidate, d’un commit de template approuvé et d’un projet Git propre.
   - Validation · docs/guides/bootstrap.md
-  - Risques résiduels · Qualifier les personnalisations propres au projet, la récupération après échec et les environnements hors Windows.
-  - Commande · `blueprint update --template . --ref <commit>`
+  - Risques résiduels · Reprise vérifiée sous Windows sur les révisions citées dans le guide ; vérifier les autres plateformes et personnalisations propres à chaque projet.
+  - Commande · `blueprint update --template <checkout-devblueprint> --ref <commit>`
   - 📖 [Guide de migration](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
-
-<!-- blueprint:commit 53ff4cf205411fd71b059801669c25e81b029d9c -->
-### 📖 docs(guides): Améliorer le parcours de démarrage
-
-Date : 2026-12-03
-Commit : [`53ff4cf20541`](https://github.com/darkelle24/DevBlueprint/commit/53ff4cf205411fd71b059801669c25e81b029d9c)
-
-#### Résumé
-
-Le README oriente vers les tutoriels et les guides de référence couvrent
-l’installation, la documentation et les workflows de maintenance.
-
-#### 📖 Guides et documentation
-
-- 📖 docs(guides): Ajouter un tutoriel de premier projet et des étapes
-  pour créer, relier et valider des documents.
-- 📖 docs(guides): Clarifier l’installation, la mise à jour et les outils
-  de validation dans les guides utilisateur et bootstrap.
-- 📖 docs(readme): Réorganiser les liens vers les guides de démarrage,
-  de contribution et de maintenance.
-
-#### Références et traçabilité
-
-- [Guide du premier projet](docs/guides/guide-012-premier-projet.md)
-- [Tutoriel documentaire](docs/guides/documentation.md#ajouter-et-relier-un-document)
-
-<!-- blueprint:commit 845a2c783c221909301ac91832d233e19940da7e -->
-### 📝 docs(migration): Rattacher la preuve de reprise à main
-
-Date : 2026-12-03
-Commit : [`845a2c783c22`](https://github.com/darkelle24/DevBlueprint/commit/845a2c783c221909301ac91832d233e19940da7e)
-
-#### Résumé
-
-La preuve de reprise ne dépend plus de l’ancienne branche candidate.
-
-#### 📝 Documentation
-
-- 📝 docs(migration): Consigner l’essai rejoué sous Windows à partir
-  du commit de migration conservé dans l’historique de `main`.
-
-#### Références et traçabilité
-
-- [Guide de bootstrap](docs/guides/bootstrap.md#vérifications-sous-windows)
-
-<!-- blueprint:commit e51d8d77ee58d415db9a981792152c339315c45b -->
-### 🐛 fix(socle, ci): Adopter le socle 1.0.0 et rétablir les contrôles
-
-Date : 2026-12-03
-Commit : [`e51d8d77ee58`](https://github.com/darkelle24/DevBlueprint/commit/e51d8d77ee58d415db9a981792152c339315c45b)
-
-#### Résumé
-
-Le dépôt auto-hébergé utilise le socle 1.0.0 et la CI valide
-l’historique du candidat avec la CLI correspondante.
-
-#### 🐛 Socle et validation
-
-- 🐛 fix(socle): Migrer le verrou, les schémas et les Skills avec Copier
-  tout en préservant les réglages VS Code et les workflows personnalisés.
-- 🐛 fix(ci): Valider la chaîne de premiers parents du candidat sans
-  modifier l’arbre de fusion testé dans une pull request.
-
-#### ✅ Tests
-
-- ✅ test(integration): Vérifier la préservation des personnalisations,
-  la compatibilité des modules et le clone superficiel sous Windows.
-
-#### 📝 Documentation
-
-- 📝 docs(migration): Décrire la reprise depuis le commit de sauvegarde
-  et préciser le chemin du template pour un projet enfant.
-
-#### Références et traçabilité
-
-- [Guide de bootstrap](docs/guides/bootstrap.md)
-
-<!-- blueprint:commit fa9fdd2d1cdcd927271a34328c92777667a2a03a -->
-### 🔧 chore(git): Ignorer les worktrees de développement
-
-Date : 2026-12-03
-Commit : [`fa9fdd2d1cdc`](https://github.com/darkelle24/DevBlueprint/commit/fa9fdd2d1cdcd927271a34328c92777667a2a03a)
-
-#### Résumé
-
-Les copies de travail locales ne polluent plus le statut du dépôt.
-
-#### 🔧 Configuration Git
-
-- 🔧 chore(git): Ajouter `.worktrees` à la liste des chemins ignorés.
-
-<!-- blueprint:commit 3102175e092a2ecda37bdead43962639fd3670bf -->
-### 📝 docs(audit): Consigner le contre-audit Elephant Goldfish de la 1.0.0
-
-Date : 2026-12-01
-Commit : [`3102175e092a`](https://github.com/darkelle24/DevBlueprint/commit/3102175e092a2ecda37bdead43962639fd3670bf)
-
-#### Résumé
-
-REV-010 conserve le verdict bloqué de la revue du candidat et ses preuves.
-
-#### 📝 Documentation
-
-- 📝 docs(audit): Ajouter les blocages de CI, de migration et de qualification
-  de M01, puis relier le rapport à la documentation de release.
-
-#### Références et traçabilité
-
-- [Contre-audit REV-010](docs/reviews/rev-010-contre-audit-devblueprint-1-0-0.md)
-
-<!-- blueprint:commit 2d6387e9875b742f630fb89bfccc395da5c376c1 -->
----
-
-## 🔖 VERSION 1.0.0
-
-Date : 2026-12-01
-Commit : [`2d6387e9875b`](https://github.com/darkelle24/DevBlueprint/commit/2d6387e9875b742f630fb89bfccc395da5c376c1)
-
-<!-- markdownlint-disable-next-line MD036 -->
-**Changement de version : 0.1.2 → 1.0.0**
-
-### Résumé de la version
-
-- 💥 feat(socle)!: Consolider la distribution Copier, les modules verrouillés
-  et la documentation de la première génération.
-- 💥 feat(release)!: Rattacher la roadmap, OpenSpec et les preuves
-  de compatibilité à la préparation des versions.
-- 💥 feat(version)!: Déclarer 1.0.0 comme candidat de M01 et préparer
-  la migration obligatoire du socle 0.1.2.
-
-#### Résumé
-
-La métadonnée du paquet Python déclare le candidat 1.0.0.
-
-#### 💥 Version du produit
-
-- 💥 feat(version)!: Passer le numéro du paquet Python à 1.0.0.
-
-#### Compatibilité et migration
-
-Le **BREAKING CHANGE** concerne les opérations de la CLI sur un verrou
-de socle 0.1.2. Utiliser le parcours Copier de transition.
-
-#### Références et traçabilité
-
-- [Guide de migration](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
-
-<!-- blueprint:commit b4588297ba7da1cc0d223ec095ee8ef14f739ae5 -->
-### 💥 feat(roadmap, release)!: Intégrer le versionnement par générations
-
-Date : 2026-12-01
-Commit : [`b4588297ba7d`](https://github.com/darkelle24/DevBlueprint/commit/b4588297ba7da1cc0d223ec095ee8ef14f739ae5)
-
-#### Résumé
-
-Les jalons, OpenSpec et les preuves de livraison structurent la planification
-et la préparation des releases. Le template distribue les nouveaux contrôles.
-
-#### 💥 Roadmap, release et distribution
-
-- 💥 feat(roadmap)!: Définir M01 à M08 et calculer les vues documentaires,
-  les dépendances et la prochaine livraison sans préattribuer de mineure.
-- 💥 feat(release)!: Vérifier les préversions, les preuves Git de publication,
-  la compatibilité, les migrations et les références OpenSpec.
-- 💥 feat(template)!: Distribuer les schémas, consignes et Skills et préparer
-  la migration Copier du socle 0.1.2 sur les projets existants.
-- 💥 feat(tests)!: Couvrir les préversions, les archives OpenSpec,
-  la réservation de versions et la migration Copier sous Windows.
-
-#### Compatibilité et migration
-
-Le **BREAKING CHANGE** concerne la plage de CLI du verrou distribué.
-Après migration du socle, utiliser une CLI 1.x.
-
-#### Références et traçabilité
-
-- [Manifeste de la roadmap](config/roadmap.yml)
-- [Transition Copier](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
-
-<!-- blueprint:commit c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf -->
-### 📝 docs(changelog): Consigner l’ouverture du cycle V0.2
-
-Date : 2026-12-01
-Commit : [`c2114c0bafb5`](https://github.com/darkelle24/DevBlueprint/commit/c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf)
-
-#### Résumé
-
-Le changelog situe la clôture éditoriale de la V0.1 et l’ouverture de
-la V0.2 au 1er décembre 2026.
-
-#### 📝 Documentation
-
-- 📝 docs(changelog): Ajouter les sections de cycle et expliquer le
-  périmètre des étapes de qualification et de publication.
-
-#### Références et traçabilité
-
-- [Roadmap](docs/design/roadmap.md)
 
 ---
 
@@ -700,11 +710,26 @@ CLI et leurs propres configurations.
 
 ---
 
-## 📦 Série 0.1.x — SERIES
+## 📦 Génération V0.0
+
+### 📦 Série 0.1.x — SERIES
 
 Fondations et stabilisation du socle DevBlueprint.
 
-### 🛠️ v0.1.1 — PATCH — archive éditoriale
+#### 🛠️ v0.1.2 — PATCH — archive éditoriale
+
+##### Résumé
+
+Stabiliser les fondations auto-hébergées de DevBlueprint et leurs contrôles de distribution.
+Vérifier les versions, le changelog et les conditions de préparation d’une release avec les preuves du projet.
+
+Métadonnées de publication non renseignées dans l’historique.
+
+- Jalon · `v0-1`
+- Référence · docs/design/roadmap.md
+- Référence · docs/guides/guide-010-gestion-des-versions.md
+
+#### 🛠️ v0.1.1 — PATCH — archive éditoriale
 
 Métadonnées de publication non renseignées dans l’historique.
 
@@ -712,9 +737,7 @@ Métadonnées de publication non renseignées dans l’historique.
 - Sources, outils, tests et template déplacés sous `code/`.
 - Récupération de la CLI et auto-mise à jour testées sur des copies jetables.
 
----
-
-### 🧩 v0.1.0 — MINOR — archive éditoriale
+#### 🧩 v0.1.0 — MINOR — archive éditoriale
 
 Métadonnées de publication non renseignées dans l’historique.
 

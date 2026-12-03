@@ -3,7 +3,7 @@ import pytest
 from devblueprint import release_ledger, release_manager, versions
 from devblueprint.core import Error, Project, git, read_yaml, yaml_text
 
-from test_git_standard import commit, configure, write_log
+from test_git_standard import audit_fixture, commit, configure, entry, write_log
 
 
 @pytest.mark.parametrize("value", ["0.12", "v0.1.2", "0.01.2", "0.1.2-alpha.01", "0.1.2-rc..1", "1.0.0+"])
@@ -105,6 +105,116 @@ def test_release_dry_run_and_existing_tag(generated, invoke):
     assert git(generated, "tag", "--list") == "v0.1.10-rc.1\nv0.1.9"
 
 
+def test_reconcile_deployment_without_publication(generated, invoke):
+    def run(*args, **kwargs):
+        return invoke("--project", generated, *args, **kwargs)
+
+    configure(generated, version={"format": "text", "path": "VERSION"})
+    (generated / "VERSION").write_text("1.0.0\n", encoding="utf-8")
+    sha = commit(generated, "✨ feat(core): initial product")
+    write_log(generated, run("changelog", "scan", code=1))
+    run("changelog", "migrate", "--apply")
+    before = run("release", "versions")
+    assert before["declared"] == "1.0.0" and before["deployments"] == {}
+    args = ("release", "record-deployment", "--version", "1.0.0", "--environment", "self-hosted",
+            "--commit", sha, "--evidence", "Installation constatée")
+    assert run(*args)["dry_run"]
+    assert run(*args, "--apply")["changed"]
+    assert not run(*args, "--apply")["changed"]
+    state = run("release", "reconcile")
+    assert state["deployments"]["1.0.0"][0]["commit"] == sha
+    assert not state["published"] and state["latest_published"] is None
+    rendered = (generated / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert "UNRELEASED — Développement en cours" in rendered
+    assert "1.0.0 · Déployée, publication non attestée" in rendered
+    assert rendered.count(f"<!-- blueprint:commit {sha} -->") == 1
+
+
+@pytest.mark.parametrize(("later_commit", "legacy_view"), [(False, False), (True, False), (True, True)])
+def test_record_publication_uses_exact_qualified_tag(generated, invoke, later_commit, legacy_view):
+    def run(*args, **kwargs):
+        return invoke("--project", generated, *args, **kwargs)
+
+    configure(generated, version={"format": "text", "path": "VERSION"})
+    (generated / "VERSION").write_text("0.0.1\n", encoding="utf-8")
+    initial = commit(generated, "🐛 fix(core): initial correction")
+    write_log(generated, run("changelog", "scan", code=1))
+    run("changelog", "migrate", "--apply")
+    path = generated / "config/releases.yml"
+    data = read_yaml(path)
+    if legacy_view:
+        del data["policy"]
+    data["target"] = "0.0.1"
+    data["versions"]["0.0.1"] = {"status": "in-development", "through": initial,
+                                 "summary": ["Correction initiale."], "compatibility": "compatible"}
+    path.write_text(release_ledger.serialize(data), encoding="utf-8")
+    run("changelog", "generate", "--apply")
+    candidate = commit(generated, "📝 docs(changelog): prepare the candidate")
+    audit_fixture(generated, "REV-001", candidate, current="0.0.1", target="0.0.1")
+    commit(generated, "📝 docs(audit): record qualification")
+    data = read_yaml(path)
+    audit_commit = run("changelog", "missing", code=1)["missing"][0]
+    data["entries"][audit_commit["sha"]] = {"markdown": entry(audit_commit).split("\n", 1)[1]}
+    path.write_text(release_ledger.serialize(data), encoding="utf-8")
+    run("changelog", "generate", "--apply")
+    if legacy_view:
+        view = generated / "CHANGELOG.md"
+        view.write_text(view.read_text(encoding="utf-8").replace("UNRELEASED — Développement en cours",
+                                                                  "Non publié — UNRELEASED"), encoding="utf-8")
+    tag_sha = commit(generated, "📝 docs(changelog): cover qualification evidence")
+    acks = ("--ack", "tests", "--ack", "migrations", "--ack", "notes", "--ack", "approval", "--ack", "roadmap")
+    args = ("release", "record-publication", "--version", "0.0.1", "--date", "2026-12-03",
+            "--url", "https://example.invalid/releases/v0.0.1", *acks)
+    assert not run(*args, "--apply", code=1)["ok"]
+    if legacy_view:
+        git(generated, "tag", "v0.0.1", tag_sha)
+    else:
+        assert run("release", "reconcile", "--version", "0.0.1", *acks)["qualification"]["validated"]
+        assert run("release", "finalize", "--version", "0.0.1", "--create-tag", *acks)["tag_created"]
+    assert run("release", "reconcile", "--version", "0.0.1", *acks)["qualification"]["validated"]
+    if later_commit:
+        (generated / "VERSION").write_text("0.0.2\n", encoding="utf-8")
+        configure(generated, scopes=["core", "audit", "changelog", "fixture", "tests"], scope_required=True)
+        # A later policy must not rewrite qualification of the exact old tag.
+        later = commit(generated, "🐛 fix(core): after publication")
+        report = run("changelog", "missing", code=1)
+        data["entries"][later] = {"markdown": entry(report["missing"][0]).split("\n", 1)[1]}
+        path.write_text(release_ledger.serialize(data), encoding="utf-8")
+        run("changelog", "generate", "--apply")
+        commit(generated, "📝 docs(changelog): cover later changes")
+    assert not run("release", "versions")["published"]
+    result = run(*args, "--apply")
+    assert result["record"]["through"] == tag_sha and result["changed"]
+    assert result["validated"] and "Correction initiale." in result["notes"]
+    assert not run(*args, "--apply")["changed"]
+    assert "target" not in read_yaml(path)
+    assert run("changelog", "validate")["ok"]
+    rendered = (generated / "CHANGELOG.md").read_text(encoding="utf-8")
+    published = rendered.index("v0.0.1 — PATCH — Publiée")
+    assert rendered.index(initial) > published
+    if later_commit:
+        assert rendered.index(later) < published
+    else:
+        assert "Aucune modification documentée." in rendered
+    commit(generated, "📝 docs(changelog): record publication")
+    assert run("release", "versions")["latest_published"] == "0.0.1"
+    original = path.read_text(encoding="utf-8")
+    edited = read_yaml(path)
+    edited["versions"]["0.0.1"]["summary"] = ["Résumé non qualifié."]
+    path.write_text(release_ledger.serialize(edited), encoding="utf-8")
+    assert {"code": "publication-candidate-mismatch", "version": "0.0.1"} in run("release", "reconcile", code=1)["issues"]
+    path.write_text(original, encoding="utf-8")
+    edited = read_yaml(path)
+    edited["entries"][initial]["modules"] = ["unqualified"]
+    path.write_text(release_ledger.serialize(edited), encoding="utf-8")
+    assert {"code": "publication-scope-mismatch", "version": "0.0.1"} in run("release", "reconcile", code=1)["issues"]
+    path.write_text(original, encoding="utf-8")
+    git(generated, "tag", "--delete", "v0.0.1")
+    assert run("release", "reconcile", code=1)["issues"] == [
+        {"code": "publication-evidence-mismatch", "version": "0.0.1"}]
+    assert not run("changelog", "generate", "--apply", code=1)["ok"]
+
+
 def test_openspec_states_with_archived_and_reported_changes(generated):
     from devblueprint import git_standard
 
@@ -144,6 +254,30 @@ def test_release_ledger_render_grouping_and_inconsistent_records():
     assert release_ledger.render(data, {}) == rendered
     data["versions"]["0.1.10"]["status"] = "published"
     with pytest.raises(Error, match="Publication evidence"):
+        release_ledger.validate(data)
+
+
+def test_published_generations_keep_each_commit_in_its_delivery():
+    values = ("1.0.0", "1.1.0", "1.1.1", "1.2.0", "2.0.0")
+    commits = [f"{n:040x}" for n in range(1, len(values) + 2)]
+    data = {"schema_version": 1,
+            "entries": {sha: {"markdown": f"### Commit {n}\n\n```sh\n## literal example\n```\n"}
+                        for n, sha in enumerate(commits)},
+            "versions": {value: {"status": "published", "through": sha, "commit": sha,
+                                 "tag": f"v{value}", "date": "2026-12-03", "summary": [value]}
+                         for value, sha in zip(values, commits)}}
+    release_ledger.validate(data)
+    index = release_ledger.positions(commits)
+    assert release_ledger.assignment(data, index) == dict(zip(commits, (*values, None)))
+    rendered = release_ledger.render(data, index)
+    assert rendered.count("Génération V1.0") == 1
+    newest_first = ["UNRELEASED", "Génération V2.0", "v2.0.0", "Génération V1.0", "v1.2.0", "v1.1.1", "v1.1.0", "v1.0.0"]
+    offsets = [rendered.index(value) for value in newest_first]
+    assert offsets == sorted(offsets)
+    assert rendered.count("## literal example") == len(commits)
+    assert rendered.count("<!-- blueprint:commit ") == len(commits)
+    data["policy"] = {"require_publication_receipt": True}
+    with pytest.raises(Error, match="Publication receipt is required"):
         release_ledger.validate(data)
 
 

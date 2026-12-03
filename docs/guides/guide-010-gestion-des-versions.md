@@ -65,14 +65,26 @@ sont surchargeables sous `policy` dans le fichier projet.
 | `target`, `series` | Cible courante et descriptions des familles |
 | `entries` | Blocs Markdown éditoriaux indexés par SHA d'intégration, avec modules, compatibilité, migrations, tâches et références |
 | `versions` | État, jalon, résumé en cinq lignes maximum, borne Git, précédente, modules, audits, compatibilité, migrations et OpenSpec |
+| `deployments` | Constats par version : environnement et preuve, éventuellement date et SHA exact |
 | `changes` | Identifiant OpenSpec, historique ordonné des cibles, version livrée, jalon, priorité, dépendances et références |
 | `legacy_archive`, `aliases` | Notes éditoriales initiales et correspondances entre anciennes formes abrégées et SemVer |
 
 Les statuts possibles d'une version sont `planned`, `in-development`,
-`deferred`, `abandoned`, `historical` et `published`. Un état `published`
-exige le tag existant, son SHA, la date attestée, une borne `through` sur le
-premier parent et un résumé. Les sections historiques 0.1.0 et 0.1.1
-sont des archives éditoriales. Leurs dates et tags sont inconnus.
+`deferred`, `abandoned`, `historical` et `published`. Une version déclarée
+est lue dans les métadonnées Git ; une candidate possède une fiche active.
+Une candidate est validée si les contrôles du SHA exact et les attestations
+requises passent. Un déploiement n’implique ni validation ni publication.
+`UNRELEASED` regroupe le travail non publié, hors cycles clos conservés en
+archives. Les publications sont groupées par génération et série mineure,
+correctifs compris, du plus récent au plus ancien.
+
+Le schéma 1 reste lisible par la nouvelle CLI sans conversion de données.
+Les anciens enregistrements publiés avec tag, SHA, date, borne et résumé
+gardent leurs preuves et leurs bornes d’origine, sans ajout rétroactif d’URL.
+Les archives 0.1.0 et 0.1.1 ne constituent pas des preuves de publication.
+`policy.require_publication_receipt` impose l’URL pour chaque fiche publiée.
+Ce contrôle est activé pour DevBlueprint et les nouvelles adoptions du
+registre. Ne pas l’activer sur des fiches publiées sans preuve disponible.
 Les titres et modifications conservent la convention Gitmoji du projet.
 Chaque entrée associe le SHA du premier parent aux changements détaillés.
 Un merge peut renseigner les SHA de branche intégrés dans `commits`.
@@ -183,6 +195,32 @@ recalcule le numéro sous verrou et réserve un seul lot actif dans le registre.
 Le contrôle du candidat numéroté suit ensuite la procédure de release. Les
 identifiants OpenSpec restent liés à la fonctionnalité, et la publication
 est attribuée après vérification des preuves Git.
+
+### Réconcilier un déploiement ou une publication
+
+`blueprint release reconcile --json` compare les données au premier parent
+et aux tags locaux. `--version` ajoute les contrôles de qualification et
+`--ack` transmet les attestations humaines déjà obtenues. Un tag seul
+n’est pas une publication. Après avoir vérifié un déploiement, exécuter
+`blueprint release record-deployment` avec la version, l’environnement et
+la preuve. Omettre le SHA ou la date s’ils ne sont pas établis.
+
+Une fois la publication autorisée et réalisée séparément, vérifier son URL
+HTTPS et sa date sur le canal de livraison. Exécuter `blueprint release
+record-publication` avec `--version`, `--date`, `--url` et les attestations
+`--ack` requises. La CLI ne contacte pas le canal de publication :
+l’opérateur atteste cette preuve. Elle vérifie le tag et rejoue les contrôles
+sur le commit tagué, avec son verrou et sa politique Git. Pour un tag
+antérieur à ce format, le contrôle du journal compare les marqueurs et
+valide la source sans exiger les nouveaux titres. L’aperçu fournit les notes
+sans modifier le projet. Avec `--apply`,
+la commande fige le lot par le SHA du tag, rattache les changements OpenSpec,
+régénère le changelog et retire la cible publiée. Les commits ultérieurs
+restent dans `UNRELEASED`. Relancer avec la même preuve est sans effet.
+
+Commiter la source et le journal généré ensemble après revue. Les vues de
+roadmap sont calculées depuis le registre intégré et Git ; aucun numéro
+futur ni état de tâche n’est ajouté à la roadmap par cette opération.
 
 ### Décrire la compatibilité
 

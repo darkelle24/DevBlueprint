@@ -452,7 +452,8 @@ def reference_issues(lines: list[str], valid) -> list[str]:
     return failures
 
 
-def scan(project: Project, rules: Policy, *, at: str | None = None, before: str | None = None) -> dict:
+def scan(project: Project, rules: Policy, *, at: str | None = None, before: str | None = None,
+         legacy_view: bool = False) -> dict:
     root = project.root
     require_full_history(root)
     sequence = [] if at is None and empty_main(root, rules) else history(root, rules, at=at)
@@ -473,7 +474,12 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
         content = ledger.projection(data, index)
         metadata = release_manager.metadata_issues(project, rules, data, sequence, at=at)
         if previous != rendered:
-            metadata.append({"code": "generated-changelog-drift", "path": path})
+            blocks, view_issues = entries(previous)
+            # Legacy renderers may use different section headings and omit END.
+            same_legacy_markers = (legacy_view and at and previous.strip() and blocks.keys() == data["entries"].keys()
+                                   and all(issue["code"] == "missing-end-marker" for issue in view_issues))
+            if not same_legacy_markers:
+                metadata.append({"code": "generated-changelog-drift", "path": path})
     else:
         metadata = []
     existing, issues = entries(content.lstrip("\ufeff"))

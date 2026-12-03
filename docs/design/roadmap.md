@@ -49,10 +49,11 @@ construite depuis le checkout candidat, consulter `blueprint roadmap versions`,
 
 ## État et cibles proches
 
-Le produit et le template candidat déclarent `1.0.0`. Le socle installé
-dans ce dépôt est en `0.1.2`. La V0.1 est clôturée comme cycle de
-développement. La V0.2 a été ouverte le 1er décembre 2026 et sa cible
-`0.2.0` a été remplacée par `1.0.0` avant publication.
+Le produit et le template déclarent `1.0.0`. Le socle `1.0.0` a été
+adopté dans le dépôt auto-hébergé au commit `e51d8d7`. Cela atteste
+l’adoption sur `main`, pas la qualification complète ni la publication
+officielle. Le cycle V0.1 est clos ; la cible `0.2.0` est abandonnée.
+La prochaine livraison après `1.0.0` n’est pas numérotée.
 
 M01 reste actif pendant la qualification de la première majeure.
 M01-F05 porte la migration et l’audit du candidat. M01-F08 porte la

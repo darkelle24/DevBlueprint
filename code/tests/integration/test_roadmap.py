@@ -130,8 +130,11 @@ def test_copier_update_preserves_child_roadmap_and_policy(tmp_path, invoke, monk
     file, data = fixture_roadmap(child)
     policy = child / "config/releases.yml"
     atomic_write(policy, yaml_text({"schema_version": 1, "policy": {"versioning": "semver_strict"},
+                                   "deployments": {"0.1.2": [{"environment": "Child test", "evidence": "Operator report"}]},
                                    "entries": {}, "versions": {}}))
-    roadmap_bytes, policy_bytes = file.read_bytes(), policy.read_bytes()
+    changelog = child / "CHANGELOG.md"
+    atomic_write(changelog, "# Journal du projet enfant\n\n- Note éditoriale propre au projet.\n")
+    roadmap_bytes, policy_bytes, changelog_bytes = file.read_bytes(), policy.read_bytes(), changelog.read_bytes()
     commit(child, "Set project-owned planning and policy")
     candidate = tmp_path / "CandidateTemplate"
     candidate.mkdir()
@@ -142,10 +145,11 @@ def test_copier_update_preserves_child_roadmap_and_policy(tmp_path, invoke, monk
     commit(candidate, "Package candidate template in test workspace")
     args = ("--project", child, "update", "--template", candidate, "--ref", "HEAD")
     plan = invoke(*args, "--plan")
-    assert not any(row["path"] in {"config/roadmap.yml", "config/releases.yml"} for row in plan["actions"])
+    assert not any(row["path"] in {"config/roadmap.yml", "config/releases.yml", "CHANGELOG.md"} for row in plan["actions"])
     assert not git(child, "status", "--porcelain")
     assert invoke(*args)["actions"] == plan["actions"]
     assert file.read_bytes() == roadmap_bytes and policy.read_bytes() == policy_bytes
+    assert changelog.read_bytes() == changelog_bytes
     assert not (child / "docs/roadmap/m01.md").exists()
     assert (child / ".agents/skills/blueprint-roadmap/SKILL.md").is_file()
     assert (child / ".blueprint/templates/roadmap.yml").is_file()
@@ -349,7 +353,7 @@ def test_publication_requires_committed_ledger_and_first_parent_boundary(generat
     record["through"] = "a" * 40
     record["features"] = ["M01-F02"]
     write_ledger(generated, {"0.9.0": record})
-    assert run("changelog", "generate", code=1)["error"].startswith("Release boundary")
+    assert "publication-evidence-mismatch" in run("changelog", "generate", code=1)["error"]
     assert run("roadmap", "show", "M01-F02")["published_in"] == []
     commit(generated, "🔧 chore: Record an invalid boundary")
     inventory = run("release", "versions")

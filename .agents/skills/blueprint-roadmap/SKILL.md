@@ -13,6 +13,8 @@ Ajustez le mode aux capacités du runtime et à l’accord de l’opérateur.
 Lors d’un report ou d’une subdivision, gardez l’identifiant d’origine
 et validez les dépendances. Les spécifications et les tâches restent
 dans OpenSpec. Reliez les preuves de livraison au registre de releases.
+Consultez `blueprint roadmap versions` pour distinguer cible, déploiement et
+publication. Ne déduisez pas une livraison de l’état OpenSpec.
 Exécutez `blueprint roadmap validate` et les vérifications du projet.
 Consultez [le guide](../../../.blueprint/instructions/roadmap.md).
 

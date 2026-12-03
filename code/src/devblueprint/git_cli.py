@@ -80,6 +80,22 @@ def register(commands, action):
         sub.add_argument("--version", help="target for the pre-version check")
     inventory = action(group, "versions", "list the declared, historical and locally tagged versions")
     inventory.add_argument("--prereleases", action="store_true")
+    reconcile = action(group, "reconcile", "check consistency of the local release lifecycle")
+    reconcile.add_argument("--version", help="also evaluate qualification of this candidate")
+    reconcile.add_argument("--ack", choices=release.ACKNOWLEDGEMENTS, action="append", default=[])
+    deployment = action(group, "record-deployment", "record deployment independently of publication")
+    deployment.add_argument("--version", required=True)
+    deployment.add_argument("--environment", required=True)
+    deployment.add_argument("--evidence", required=True)
+    deployment.add_argument("--commit", help="full commit ID, if established")
+    deployment.add_argument("--date", help="known deployment date (YYYY-MM-DD)")
+    deployment.add_argument("--apply", action="store_true")
+    publication = action(group, "record-publication", "reconcile an already published release (never publishes)")
+    publication.add_argument("--version", required=True)
+    publication.add_argument("--date", required=True, help="attested publication date (YYYY-MM-DD)")
+    publication.add_argument("--url", required=True, help="operator-verified HTTPS publication receipt")
+    publication.add_argument("--ack", choices=release.ACKNOWLEDGEMENTS, action="append", default=[])
+    publication.add_argument("--apply", action="store_true")
     action(group, "semver", "validate a SemVer value").add_argument("value")
     compare = action(group, "compare", "compare two versions by SemVer precedence")
     compare.add_argument("left")
@@ -128,6 +144,21 @@ def execute(arguments, project: Project) -> dict | str:
             return generated_prompt(arguments, release.prompt(project, rules, arguments.version, arguments.agent))
         if operation == "versions":
             return release_manager.inventory(project, rules, prereleases=arguments.prereleases)
+        if operation == "reconcile":
+            state = release_manager.inventory(project, rules, prereleases=True)
+            if arguments.version:
+                tag = next((item["commit"] for item in state["tagged"]
+                            if item["version"] == arguments.version and item["version_matches"]), None)
+                state["qualification"] = release.qualification(project, rules, arguments.version,
+                                                               set(arguments.ack), tagged_at=tag)
+            return state | {"ok": not state["issues"]}
+        if operation == "record-deployment":
+            return release_manager.record_deployment(project, rules, arguments.version,
+                                                     environment=arguments.environment, evidence=arguments.evidence,
+                                                     commit=arguments.commit, date=arguments.date, apply=arguments.apply)
+        if operation == "record-publication":
+            return release.record_publication(project, rules, arguments.version, set(arguments.ack),
+                                              date=arguments.date, url=arguments.url, apply=arguments.apply)
         if operation == "suggest":
             return release_manager.proposal(project, rules, channel=arguments.channel, requested=arguments.kind,
                                             features=arguments.feature)

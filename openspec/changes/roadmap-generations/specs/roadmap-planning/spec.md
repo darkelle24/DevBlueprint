@@ -63,6 +63,12 @@ prerequisites and published version dependencies.
 - **WHEN** an essential feature or a required release is incomplete
 - **THEN** the release check reports the missing evidence and fails
 
+#### Scenario: A roadmap delivery appears in the release inventory
+
+- **WHEN** a deployment or publication is recorded
+- **THEN** the roadmap shows deployment separately from an attested publication
+- **AND** a publication is reflected only after its ledger record is committed and matches Git
+
 #### Scenario: A prerelease depends on final tasks
 
 - **WHEN** a prerelease is prepared for a version with final OpenSpec tasks

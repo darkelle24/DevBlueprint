@@ -5,7 +5,7 @@ description: Préparer une release DevBlueprint à partir du changelog et des pr
 
 # Préparer une release DevBlueprint
 
-Lancez `blueprint release versions --json`, `blueprint release suggest --json`
+Lancez `blueprint release reconcile --json`, `blueprint release suggest --json`
 et `blueprint workflow plan release`. Vérifiez la cible, les changements
 OpenSpec, les modules et les migrations. Consultez les
 [instructions](../../../.blueprint/instructions/git/release.md).
@@ -19,6 +19,10 @@ pour couvrir les commits manquants. Dans un projet déjà migré, éditez la sou
 Enregistrez les preuves exactes dans les rapports REV. Vérifiez la version,
 le candidat et les notes avec `blueprint release check`. Le commit de
 release, le tag, le push et la publication demandent des accords distincts.
+Enregistrez un déploiement avec `blueprint release record-deployment`.
+Après publication officielle, utilisez `blueprint release record-publication`
+avec la preuve vérifiée et les attestations du candidat. Simulez avant
+`--apply`. La commande ne publie pas et ne pousse aucun tag.
 
 Consultez `blueprint roadmap versions`, vérifiez la politique du registre, la valeur de génération et les preuves de migration.
 

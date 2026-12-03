@@ -1,5 +1,6 @@
 schema_version: 1
 policy:
   versioning: semver_strict
+  require_publication_receipt: true
 entries: {}
 versions: {}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from contextlib import nullcontext, redirect_stderr
+from copy import deepcopy
 from io import StringIO
 from shlex import split
 
@@ -56,7 +57,10 @@ def published_records(project: Project, rules: git.Policy, shas: list[str], *, r
     if not committed:
         return {}
     available = tags(project, rules, shas) if records is None else records
-    return publication_evidence(committed, shas, available)[0]
+    verified, _ = publication_evidence(committed, shas, available)
+    invalid = {row["version"] for row in lifecycle_issues(project, rules, committed, shas, records=available)
+               if row["code"].startswith("publication-")}
+    return {value: item for value, item in verified.items() if value not in invalid}
 
 
 def inventory(project: Project, rules: git.Policy, *, prereleases: bool = False) -> dict:
@@ -67,10 +71,20 @@ def inventory(project: Project, rules: git.Policy, *, prereleases: bool = False)
                    if row["on_main"] and row["version_matches"] and not row["prerelease"]), None)
     published = published_records(project, rules, shas, records=records)
     recorded = {value for value, item in data["versions"].items() if item["status"] == "published"}
+    ordered = sorted(published, key=versions.require, reverse=True)
+    issues = lifecycle_issues(project, rules, data, shas, records=records)
     return {
         "ok": True,
         "declared": changelog.version(project.root, rules, shas[-1] if shas else None)[0],
         "target": data.get("target"),
+        "candidates": {value: {"status": item["status"], "through": item.get("through")}
+                       for value, item in data["versions"].items() if item["status"] in {"planned", "in-development"}},
+        "deployments": data.get("deployments", {}),
+        "latest_published": next(iter(ordered), None),
+        "latest_stable_published": next((v for v in ordered if not versions.require(v).prerelease), None),
+        "tagged_without_publication": [row["version"] for row in records
+                                       if row["version_matches"] and row["version"] not in published],
+        "issues": issues,
         "latest_stable_tagged": stable,
         "tagged": [row for row in records if prereleases or not row["prerelease"]],
         "published": sorted((v for v in published if prereleases or not versions.require(v).prerelease),
@@ -79,6 +93,95 @@ def inventory(project: Project, rules: git.Policy, *, prereleases: bool = False)
         "historical": sorted((v for v, item in data["versions"].items() if item["status"] == "historical"),
                              key=versions.require, reverse=True),
     }
+
+
+def lifecycle_issues(project: Project, rules: git.Policy, data: dict, shas: list[str], *, records=None) -> list[dict]:
+    issues = []
+    history = set(shas)
+    target = data.get("target")
+    if target and data["versions"].get(target, {}).get("status") not in {"planned", "in-development"}:
+        issues.append({"code": "inactive-release-target", "version": target})
+    for value, items in data.get("deployments", {}).items():
+        for item in items:
+            sha = item.get("commit")
+            if sha is not None and (sha not in history or changelog.version(project.root, rules, sha)[0] != value):
+                issues.append({"code": "deployment-commit-mismatch", "version": value, "commit": sha})
+    if any(item["status"] == "published" for item in data["versions"].values()):
+        available = tags(project, rules, shas) if records is None else records
+        verified, invalid = publication_evidence(data, shas, available)
+        issues.extend({"code": "publication-evidence-mismatch", "version": value} for value in invalid)
+        index = ledger.positions(shas)
+        start = ledger.editorial_cutoff(data, index)
+        for value, item in verified.items():
+            for name in item.get("openspec", []):
+                if data.get("changes", {}).get(name, {}).get("released_in") != value:
+                    issues.append({"code": "publication-change-mismatch", "version": value, "change": name})
+            end = index[item["through"]]
+            if item.get("publication_url"):
+                candidate = ledger.load(project, item["commit"])
+                tagged_record = (candidate or {}).get("versions", {}).get(value, {})
+                publication_fields = {"status", "through", "tag", "date", "commit", "publication_url"}
+                if (end <= start or tagged_record.get("status") not in {"planned", "in-development"}
+                        or {key: val for key, val in tagged_record.items() if key not in publication_fields}
+                        != {key: val for key, val in item.items() if key not in publication_fields}):
+                    issues.append({"code": "publication-candidate-mismatch", "version": value})
+                else:
+                    def scope(source):
+                        return {sha: entry for sha, entry in source["entries"].items()
+                                if start < index.get(sha, -1) <= end}
+
+                    if scope(candidate) != scope(data):
+                        issues.append({"code": "publication-scope-mismatch", "version": value})
+            start = max(start, end)
+    return issues
+
+
+def checked_ledger(project: Project, rules: git.Policy, data: dict, shas: list[str]) -> None:
+    if issues := lifecycle_issues(project, rules, data, shas):
+        raise Error(f"Release reconciliation failed: {issues}")
+
+
+def write_views(project: Project, rules: git.Policy, before: dict, data: dict, rendered: str) -> bool:
+    source = project.path(ledger.source_path(project))
+    target = project.path(rules.data["changelog"]["path"])
+    if source == target:
+        raise Error("The changelog and its source must use distinct paths")
+    previous = source.read_bytes()
+    if ledger.load(project) != before:
+        raise Error("The release ledger changed during reconciliation; retry with the current files")
+    source_changed = before != data
+    view_changed = not target.is_file() or target.read_text(encoding="utf-8-sig") != rendered
+    if source_changed:
+        atomic_write(source, ledger.serialize(data))
+    try:
+        if view_changed:
+            atomic_write(target, rendered)
+    except BaseException:
+        if source_changed:
+            atomic_write(source, previous)
+        raise
+    return source_changed or view_changed
+
+
+def record_deployment(project: Project, rules: git.Policy, value: str, *, environment: str, evidence: str,
+                      commit: str | None, date: str | None, apply: bool) -> dict:
+    with project.project_lock() if apply else nullcontext():
+        before = require_ledger(project)
+        data = deepcopy(before)
+        shas = sequence(project, rules)
+        item = {"environment": environment, "evidence": evidence}
+        if commit is not None:
+            item["commit"] = commit
+        if date is not None:
+            item["date"] = date
+        deployments = data.setdefault("deployments", {}).setdefault(value, [])
+        if item not in deployments:
+            deployments.append(item)
+        ledger.validate(data)
+        checked_ledger(project, rules, data, shas)
+        rendered = ledger.render(data, ledger.positions(shas))
+        changed = write_views(project, rules, before, data, rendered) if apply else False
+        return {"ok": True, "dry_run": not apply, "changed": changed, "version": value, "deployment": item}
 
 
 def require_ledger(project: Project) -> dict:
@@ -96,7 +199,9 @@ def changelog_view(project: Project, rules: git.Policy, *, apply: bool = False, 
                 atomic_write(project.path(rules.data["changelog"]["path"]), result["markdown"])
             return {"ok": True, "changed": result["would_change"], "path": rules.data["changelog"]["path"]}
     data = require_ledger(project)
-    index = ledger.positions(sequence(project, rules))
+    shas = sequence(project, rules)
+    checked_ledger(project, rules, data, shas)
+    index = ledger.positions(shas)
     if index_only:
         return {"ok": True, "schema_version": 1, "versions": data["versions"], "target": data.get("target"),
                 "changes": data.get("changes", {}), "entries": entry_rows(data, index)}
@@ -115,6 +220,7 @@ def prepare_draft(project: Project, rules: git.Policy, value: str, *, summary: l
         policy = ledger.settings(data)
         target = ledger.target_version(value, policy)
         shas = sequence(project, rules)
+        checked_ledger(project, rules, data, shas)
         head = shas[-1] if shas else None
         current = versions.parse(changelog.version(root, rules, head)[0])
         records = tags(project, rules, shas)
@@ -211,10 +317,13 @@ def query_entries(project: Project, rules: git.Policy, *, version=None, series=N
                   breaking=False, migration=False, openspec=None, since_stable=False, limit=30,
                   after_version=None, through_version=None) -> dict:
     data = require_ledger(project)
-    index = ledger.positions(sequence(project, rules))
+    shas = sequence(project, rules)
+    checked_ledger(project, rules, data, shas)
+    index = ledger.positions(shas)
     rows = entry_rows(data, index)
     if version == "unreleased":
-        rows = [row for row in rows if row["version"] is None]
+        cutoff = ledger.editorial_cutoff(data, index)
+        rows = [row for row in rows if row["version"] is None and index.get(row["sha"], -1) > cutoff]
     elif version:
         versions.require(version)
         rows = [row for row in rows if row["version"] == version]
@@ -237,11 +346,10 @@ def query_entries(project: Project, rules: git.Policy, *, version=None, series=N
 
     rows = [row for row in rows if within(row["version"])]
     if since_stable:
-        stable = inventory(project, rules)["latest_stable_tagged"]
+        stable = next((item for value, item in reversed(ledger.released(data, index))
+                       if not versions.require(value).prerelease), None)
         if stable:
-            tag = next(row for row in tags(project, rules, list(index))
-                       if row["version"] == stable and row["version_matches"])
-            rows = [row for row in rows if index.get(row["sha"], -1) > index[tag["commit"]]]
+            rows = [row for row in rows if index.get(row["sha"], -1) > index[stable["through"]]]
     rows = [row for row in rows if (not module or module in row["modules"] or module in row["scopes"])
             and (not kind or kind == row["type"]) and (not breaking or row["compatibility"] == "breaking")
             and (not migration or row["migrations"]) and (not openspec or openspec in row["openspec"])]
@@ -307,14 +415,7 @@ def metadata_issues(project: Project, rules: git.Policy, data: dict, shas: list[
                     issues.append({"code": "invalid-migration-evidence", "subject": value, "reference": reference})
             if "command" in migration and not migration_command(migration["command"]):
                 issues.append({"code": "unknown-migration-command", "subject": value, "command": migration["command"]})
-        if item["status"] != "published":
-            continue
-        for change in item.get("openspec", []):
-            if data.get("changes", {}).get(change, {}).get("released_in") != value:
-                issues.append({"code": "publication-change-mismatch", "version": value, "change": change})
-    if any(item["status"] == "published" for item in data["versions"].values()):
-        _, invalid = publication_evidence(data, shas, tags(project, rules, shas))
-        issues.extend({"code": "publication-evidence-mismatch", "version": value} for value in invalid)
+    issues.extend(lifecycle_issues(project, rules, data, shas))
     for name, item in data.get("changes", {}).items():
         references(name, item)
         for dependency in item.get("dependencies", []):
@@ -671,11 +772,16 @@ def audit_plan(policy: dict, kind: str, paths: list[str], *, breaking: bool = Fa
 
 def notes(project: Project, rules: git.Policy, value: str, *, consolidated: bool = False) -> str:
     data = require_ledger(project)
+    shas = sequence(project, rules)
+    checked_ledger(project, rules, data, shas)
+    return render_notes(data, ledger.positions(shas), value, consolidated=consolidated)
+
+
+def render_notes(data: dict, index: dict[str, int], value: str, *, consolidated: bool = False) -> str:
     policy = ledger.settings(data)
     version = ledger.target_version(value, policy)
     if value not in data["versions"]:
         raise Error("Version is missing from the release ledger")
-    index = ledger.positions(sequence(project, rules))
     record = data["versions"][value]
     if record["status"] == "historical":
         _, archive = ledger.archive_sections(data)

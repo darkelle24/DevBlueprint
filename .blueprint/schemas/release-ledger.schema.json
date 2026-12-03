@@ -16,6 +16,25 @@
     "legacy_archive": {
       "type": "string"
     },
+    "deployments": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "uniqueItems": true,
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "environment": {"type": "string", "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"},
+            "evidence": {"type": "string", "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"},
+            "commit": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+            "date": {"type": "string", "format": "date"}
+          },
+          "required": ["environment", "evidence"],
+          "additionalProperties": false
+        }
+      }
+    },
     "series": {
       "type": "object",
       "additionalProperties": {
@@ -131,6 +150,7 @@
           "required": [],
           "additionalProperties": false
         },
+        "require_publication_receipt": {"type": "boolean"},
         "versioning": {
           "enum": [
             "product_evolution",
@@ -259,6 +279,11 @@
           "date": {
             "type": "string",
             "format": "date"
+          },
+          "publication_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://[^\\s<>()]+$"
           },
           "previous": {
             "type": "string",

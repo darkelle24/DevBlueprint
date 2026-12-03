@@ -104,7 +104,9 @@ d'activation et de permissions.
 Le standard Git prolonge le cœur sans module ni compte d'IA. Le validateur
 des commits et celui du changelog partagent le catalogue et les règles de
 qualification. Le changelog compare les entrées à la chaîne de premier
-parent et calcule les périodes d'après les sources de version dans Git.
+parent. Le numéro déclaré vient de Git ; les intervalles publiés viennent
+des enregistrements du registre vérifiés par rapport aux tags. Les
+déploiements, stockés séparément, ne modifient pas ces intervalles.
 Les prompts transmettent des SHA et des commandes d'inspection à Codex
 ou Hermes. Les agents utilisent les preuves du projet pour leurs analyses.
 
