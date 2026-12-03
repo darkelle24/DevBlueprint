@@ -87,14 +87,18 @@ d’une copie du dépôt auto-hébergé. Les tests d’intégration ont vérifi�
 le passage de `0.1.2` à `1.0.0`, le refus d’une CLI incompatible,
 la préservation d’une roadmap et d’un registre personnalisés et
 l’absence de création d’une roadmap chez un enfant qui ne l’a pas adoptée.
-Dans une copie jetable du dépôt au commit
-`bddc43ab02d739349245488c048a5b6891aebfd6`, sous Windows avec Python 3.13,
-le processus a été arrêté après la première écriture dans le projet.
+L’essai de reprise a été rejoué sous Windows avec Python 3.13 et la
+CLI 1.0.0 construite depuis `23c41e64a865d9b8834639e9f128f9de3c9371e5`.
+La copie jetable et le template étaient au commit
+`fa9fdd2d1cdcd927271a34328c92777667a2a03a`, dans l’historique de `main`.
+Le processus a été arrêté après la première écriture dans le projet.
 Une nouvelle tentative a refusé l’arbre modifié. La restauration au
 `git_backup` du plan, puis la relance de la mise à jour, ont conservé les
 réglages VS Code et les workflows Git personnalisés. `blueprint validate
---contracts-only` a réussi après la reprise. Cet essai ne qualifie pas
-un autre commit ni les plateformes hors Windows.
+--contracts-only` a réussi après la reprise. Le verrou, les réponses
+Copier et la base d’empreintes obtenus sont identiques à ceux de `main`
+au commit `23c41e64a865d9b8834639e9f128f9de3c9371e5`. Cet essai ne
+qualifie pas les plateformes hors Windows.
 
 Après une interruption, comparez `git status --short` au plan de mise à
 jour. Restaurez uniquement les fichiers suivis touchés par la migration
