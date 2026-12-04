@@ -32,8 +32,8 @@ distinguent pas l’état local de celui disponible sur un autre ordinateur.
 | --- | --- | --- |
 | Planification et vues | `changes` résout propositions actives et archives dans `roadmap.py` et `release_manager.py`. | Garder les références héritées et les lier à des identités natives, sans double saisie. |
 | Spécifications et tâches | OpenSpec porte propositions, deltas, tâches et archives ; le workflow `feature` valide via son module. | Dossier de fonctionnalité et spécifications courantes ; contrôle mécanique des tâches et deltas par le SDK. |
-| Installation et agents | Catalogue, manifestes, verrous, `setup`, commande `path`, configuration des runtimes et Skills gérés. | Découpler le workflow natif, puis rendre l’installation facultative après qualification et migration du verrou. |
-| Validation et CI | `validate` passe par le registre des modules ; les jobs l’appellent après `setup`. Le validateur OpenSpec lit également les projets enfants concernés. | Prouver la CI native sans binaire OpenSpec ; conserver les contrôles si le module historique reste activé. |
+| Installation et agents | Catalogue, manifestes, verrous, `setup`, commande `path`, configuration des runtimes et Skills gérés. | Découpler le workflow natif. Après migration et qualification, retirer le module et ses fichiers distribués, sans option de réactivation. |
+| Validation et CI | `validate` passe par le registre des modules ; les jobs l’appellent après `setup`. Le validateur OpenSpec lit également les projets enfants concernés. | Remplacer les contrôles actifs, puis prouver la CI native sans binaire OpenSpec. |
 | Git et changelog | Politique Git, trailers, sources de prompts et liens vers les changements ; le changelog valide et consolide les entrées par SHA. | Ajouter les références natives résolues par ID, enregistrer les alias de migration et conserver les anciens liens. |
 | Qualification et preuves | Release Manager réunit les références du lot et vérifie les tâches OpenSpec et les preuves du candidat exact ; audits et notes les citent aussi. | Brancher une source native de preuves, sans contourner l’audit ou les contraintes des candidats historiques. |
 | Distribution | Le template embarque le module, ses schémas, instructions et verrou. Les documents et la configuration propres aux enfants leur appartiennent. | Simuler avant toute migration, conserver les personnalisations et offrir un retour arrière. |
@@ -89,11 +89,29 @@ remonter les contradictions de périmètre ou de spécification à l’opérateu
 Ne pas exiger Paperclip ni aucun orchestrateur. Les Skills distribuent le
 parcours et ses limites ; le SDK réalise opérations, filtres et agrégations.
 
+## Contrats documentaires v1
+
+Les commandes `roadmap create`, `set`, `get`, `export` et `schema` utilisent
+les en-têtes YAML des Markdown du réseau documentaire. La CLI utilise les
+modèles `.blueprint/templates/lifecycle/` et valide les métadonnées contre
+`lifecycle-v1.schema.json`. Un export v1 omet le corps ; `get --body` le lit
+explicitement. Les archives, demandes et campagnes sont consultables par ID
+même après déplacement dans le chemin documentaire. Les collections utilisent
+des suffixes aléatoires pour éviter une séquence partagée entre branches.
+
+Les identifiants `Mxx` et `Mxx-Fyy` du manifeste sont repris sans changement.
+Le statut du document porte sa maturité éditoriale ; l’état de livraison,
+les cibles et les dépendances restent dans le manifeste pendant la transition.
+La définition Markdown décrit le périmètre sans dupliquer l’état de livraison.
+Une campagne de tests `draft` ne prouve pas une exécution. Le schéma impose
+une révision et des références à une campagne `active`, mais ne lance pas
+les tests et n’atteste pas lui-même l’origine des résultats.
+
 ## Qualification et bascule
 
 M02 pose dossiers, contexte, demandes et spécifications ; M03 qualifie la
 reprise intermachine et les agents ; M04 raccorde preuves, politiques et
-releases ; M05 simule, importe et vérifie avant de rendre OpenSpec facultatif.
+releases ; M05 simule, importe et vérifie avant de supprimer OpenSpec.
 Les portes natives distinguent développement terminé, validation, intégration
 Git et publication attestée. Les dérogations restent motivées et autorisées.
 
@@ -105,6 +123,15 @@ seule autorité par fonctionnalité et par type de donnée, même si les outils
 coexistent durant la transition. Tester l’import répété, les liens, le retour
 arrière, la CI Windows/Linux et la préservation des personnalisations enfant.
 Faire auditer l’architecture, le comportement et les preuves avant la bascule.
+
+Le premier inventaire `blueprint roadmap migration --json` sur DevBlueprint
+a recensé 27 fichiers : 20 Markdown importables sur correspondance explicite
+et 7 fichiers hors import (configuration, index et marqueurs). Un changement
+peut couvrir plusieurs fonctionnalités ; aucun propriétaire n’est choisi par
+défaut. L’import conserve le Markdown source et son empreinte dans un brouillon.
+Il ne réinterprète ni les deltas, ni les liens relatifs, ni les critères de
+clôture. Les imports de qualification ne doivent pas être confondus avec une
+adoption définitive ou avec l’autorisation de supprimer les sources.
 
 Risques principaux : pertes de liens et de preuves historiques, double écriture,
 conflits de branches, divulgation de demandes et confusion entre validation et

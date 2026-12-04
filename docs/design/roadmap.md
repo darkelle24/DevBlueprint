@@ -53,7 +53,8 @@ modifie pas les critères de qualification de M01.
 
 Le [cycle de développement natif](des-110-cycle-de-d-veloppement-natif.md)
 commence en M02 par les dossiers et le contexte ciblé. La transition hors
-OpenSpec est conditionnée à la migration et à sa qualification en M05.
+OpenSpec vise son retrait complet, conditionné à la migration, au
+remplacement des contrôles actifs et à leur qualification en M05.
 
 ## État et cibles proches
 

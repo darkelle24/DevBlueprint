@@ -43,6 +43,52 @@ tâches, et une archive seule n’atteste aucune publication.
   signale les fichiers absents et la troncature sans créer de fichier.
 - `blueprint roadmap validate` contrôle les identifiants, dépendances et références.
 
+## Documents du cycle de développement
+
+`blueprint roadmap create prompt --owner M01-F01 --title "Développement"`
+prévisualise la création ; ajoutez `--apply` après revue. Le propriétaire
+doit exister dans la roadmap. `blueprint roadmap schema prompt --json`
+donne le contrat à appliquer. Les modèles ne créent pas de fichiers annexes.
+Les corps Markdown restent éditables ; `blueprint roadmap set <ID> '<objet JSON>'`
+prévisualise une modification de métadonnées, `--apply` l’écrit sans toucher
+au corps. N’incluez ni secrets ni données personnelles dans les demandes
+versionnées. Un brouillon n’atteste ni exécution ni validation.
+
+`blueprint roadmap get <ID> --json` résout un document, même déplacé dans
+la documentation ; ajoutez `--body` pour inclure son texte.
+`blueprint roadmap export --type tests --owner M01-F01 --json` exporte les
+campagnes sans leur corps ; `--status`, `--category` et les options `--field`
+répétées affinent le résultat. Utilisez `blueprint doc search` pour la recherche
+et `blueprint doc sync` pour les vues et index du projet.
+
+Déclarez les catégories supplémentaires et les composants dans
+`config/lifecycle.yml` (sous le chemin de configuration du projet) avec
+`schema_version: 1` et les listes `categories` et `components`. Les valeurs
+structurées sont des identifiants en kebab-case. Les tags restent libres.
+
+## Import hérité
+
+`blueprint roadmap migration --json` établit un inventaire et propose des
+correspondances sans écrire. Pour autoriser un import, fournissez un fichier
+YAML de projet associant chaque chemin choisi à un type, un propriétaire et
+un titre. Par exemple :
+
+~~~yaml
+openspec/changes/previous-change/proposal.md:
+  type: request
+  owner: M01-F01
+  title: Proposition historique
+~~~
+
+Simulez avec `blueprint roadmap migration --mapping config/migration.yml --json`.
+N’ajoutez `--apply` qu’après revue des données à versionner. L’import préserve
+l’original et vérifie les octets importés, indépendamment des sections
+générées à la suite. Il refuse d’écraser un contenu modifié ou de réinterpréter
+une correspondance déjà appliquée. Les chemins non associés ne sont pas
+importés. Les liens relatifs, le sens des deltas et
+l’état de clôture nécessitent une revue avant toute suppression manuelle.
+L’import seul ne désinstalle aucun module et ne retire aucun fichier distribué.
+
 ## Politique de release
 
 Le registre `releases.yml` peut partir du

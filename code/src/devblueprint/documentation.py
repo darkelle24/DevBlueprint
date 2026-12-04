@@ -67,6 +67,10 @@ def parse_markdown_metadata(text: str) -> dict | None:
 
 def document_metadata(header: str) -> dict:
     metadata = parse_yaml(header, "front matter")
+    from . import lifecycle
+
+    if isinstance(metadata, dict) and isinstance(metadata.get("type"), str) and metadata["type"] in lifecycle.STEMS:
+        return lifecycle.metadata(metadata)
     check("document", metadata, "front matter")
     for name in metadata["tags"]:
         tag_name(name)

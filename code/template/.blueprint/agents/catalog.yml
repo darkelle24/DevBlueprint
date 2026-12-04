@@ -100,7 +100,7 @@ skills:
     - hermes
     modules: []
     commands:
-    - module run openspec
+    - roadmap validate
     depends_on: []
     references: []
   blueprint-bugfix:
@@ -159,18 +159,18 @@ skills:
     references: []
 workflows:
   feature:
-    description: Développer une fonctionnalité traçable dans OpenSpec.
+    description: Développer une fonctionnalité à partir de la roadmap et de ses preuves.
     preload:
     - blueprint-feature
-    modules:
-    - openspec
+    modules: []
     steps:
     - id: specify
       skills:
       - blueprint-context
+      - blueprint-roadmap
       optional_skills: []
       validate:
-      - module run openspec
+      - roadmap validate
       when: always
     - id: implement
       skills:

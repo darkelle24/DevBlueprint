@@ -179,7 +179,7 @@ def parser() -> argparse.ArgumentParser:
     search.add_argument("query", nargs="?")
     search.add_argument("--content", action="store_true", help="also search the Markdown body")
     search.add_argument("--tag")
-    search.add_argument("--type", choices=documentation.TYPES)
+    search.add_argument("--type", choices=doc_network.TYPE_LABELS)
     search.add_argument("--status", choices=doc_network.STATUSES)
     search.add_argument("--relation", choices=doc_network.RELATION_LABELS)
     search.add_argument("--target", metavar="ID", help="filter outgoing relations by target ID")
@@ -321,9 +321,12 @@ def validate(project: Project, *, diagnose=False, contracts_only=False, changelo
                         details = result.get("findings", []) or result.get("sources", [])
                         location = f" ({len(details)} findings; use 'blueprint module run {name}' for details)"
                         issues.append(documentation.issue("module-validation", f"{name} failed validation{location}"))
-    roadmap_result = inspect("roadmap", lambda: roadmap.validate(project))
+    validate_documents = project.data["validation"]["documents"]
+    roadmap_result = inspect("roadmap", lambda: roadmap.validate(project, include_document_issues=False))
     if roadmap_result:
-        issues.extend(roadmap_result["issues"])
+        issues.extend(item if "severity" in item else documentation.issue(
+            item["code"], f"{item['id']}: {item['message']}", roadmap.source(project))
+            for item in roadmap_result["issues"])
     inspect("docker", lambda: environment.docker_config(project))
     rules = inspect("git-policy", lambda: git_standard.policy(project))
     release_data = inspect("release-ledger", lambda: release_ledger.load(project))
@@ -337,7 +340,7 @@ def validate(project: Project, *, diagnose=False, contracts_only=False, changelo
             details = inspect("release-changelog", lambda: release_manager.changelog_view(project, rules))
             if details is not None and details["would_change"]:
                 issues.append(documentation.issue("generated-changelog-drift", "Run blueprint changelog generate --apply"))
-    if project.data["validation"]["documents"]:
+    if validate_documents:
         report = inspect("documentation", lambda: doc_network.maintain(doc_network.Network(project), "validate"))
         if report is not None:
             checks.extend(report["checks"])

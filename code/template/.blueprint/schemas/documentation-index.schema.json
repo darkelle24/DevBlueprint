@@ -3,7 +3,7 @@
   "title": "documentation index",
   "type": "object",
   "$defs": {
-    "id": {"type": "string", "pattern": "^(DISC|DEC|DES|ARC|GUIDE|REF|REV)-[0-9]{3,}$"},
+    "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9-]*(?::[A-Z0-9-]+)*$"},
     "path": {"type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[^\\\\:\\r\\n]+\\.[mM][dD]$"},
     "name": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 80},
     "relation": {"enum": ["relates_to", "depends_on", "supersedes", "implements", "validates"]},
@@ -33,10 +33,10 @@
       "properties": {
         "id": {"$ref": "#/$defs/id"},
         "path": {"$ref": "#/$defs/path"},
-        "type": {"enum": ["discussion", "decision", "design", "architecture", "guide", "reference", "review"]},
+        "type": {"type": "string", "pattern": "^[a-z][a-z_]*$"},
         "title": {"type": "string", "minLength": 1, "maxLength": 160},
         "summary": {"type": "string", "minLength": 1, "maxLength": 500},
-        "status": {"enum": ["draft", "proposed", "approved", "implemented", "superseded", "archived"]},
+        "status": {"type": "string", "pattern": "^[a-z][a-z_-]*$"},
         "archived": {"type": "boolean"},
         "tags": {"type": "array", "items": {"$ref": "#/$defs/name"}, "uniqueItems": true},
         "outgoing": {"type": "array", "items": {"$ref": "#/$defs/outgoing"}, "uniqueItems": true},

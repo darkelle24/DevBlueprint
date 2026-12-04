@@ -913,15 +913,17 @@ features:
     - universal-testing
   M02-F17:
     name: Dossiers natifs et contexte de fonctionnalité
-    objective: Identité stable et contexte ciblé sans dépendance au binaire OpenSpec
+    objective: Standard documentaire versionné et contexte ciblé sans binaire externe
     scope:
-    - Identité stable et contexte ciblé sans dépendance au binaire OpenSpec
-    state: envisaged
+    - Markdown structuré, contrats JSON Schema, modèles et identifiants stables.
+    - Validation, résolution par identifiant et export JSON indépendant du rendu Markdown.
+    state: in-progress
     targets: []
     priority: essential
     compatibility: Conserver les identifiants, preuves et références historiques des projets.
     criteria:
     - Résoudre Mxx-Fyy et les dossiers à la demande sans modifier la roadmap héritée.
+    - Détecter les métadonnées invalides et exposer les données sans analyse du texte.
     audit: functional
     documents:
     - docs/roadmap/m02.md
@@ -1693,16 +1695,18 @@ features:
     - M04-F09
     - M05-F05
   M05-F12:
-    name: OpenSpec facultatif après qualification
-    objective: Rendre le parcours natif indépendant et préserver le parcours historique des enfants
+    name: Retrait complet d’OpenSpec après qualification
+    objective: Le cycle natif devient l’unique parcours officiel, y compris pour les projets enfants.
     scope:
-    - Rendre le parcours natif indépendant et préserver le parcours historique des enfants
+    - Retirer module, installateur, commandes, validation, distribution et Skills hérités.
+    - Conserver uniquement les références historiques nécessaires à la traçabilité.
     state: envisaged
     targets: []
     priority: essential
     compatibility: Conserver les identifiants, preuves et références historiques des projets.
     criteria:
     - Qualifier installation et CI sans OpenSpec, mise à niveau enfant et retour arrière avant bascule.
+    - Auditer l’absence de dépendance active sans réécrire Git ni supprimer de données non migrées.
     audit: functional
     documents:
     - docs/roadmap/m05.md
@@ -1736,6 +1740,7 @@ features:
     - M05-F08
     - M05-F09
     - M05-F10
+    - M05-F11
     - M05-F12
   M06-F07:
     name: Qualification des tests sur les projets pilotes

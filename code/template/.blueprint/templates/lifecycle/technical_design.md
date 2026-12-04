@@ -1,0 +1,5 @@
+# {{title}}
+
+## Décisions
+
+## Alternatives

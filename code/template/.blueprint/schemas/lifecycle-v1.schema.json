@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DevBlueprint lifecycle document v1",
+  "$defs": {
+    "owner": {"type": "string", "pattern": "^M[0-9]{2,}(?:-F[0-9]{2,})?$"},
+    "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9-]*(?::[A-Z0-9-]+)*$", "maxLength": 120},
+    "name": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 80},
+    "count": {"type": "integer", "minimum": 0},
+    "sha": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "text": {"type": "string", "minLength": 1},
+    "references": {"type": "array", "items": {"$ref": "#/$defs/text"}, "uniqueItems": true},
+    "labels": {"type": "array", "items": {"$ref": "#/$defs/name"}, "uniqueItems": true},
+    "items": {
+      "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"type": "object", "required": ["title", "status"], "additionalProperties": false,
+        "properties": {"title": {"$ref": "#/$defs/text"},
+          "status": {"enum": ["open", "done", "blocked", "superseded"]},
+          "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
+          "references": {"$ref": "#/$defs/references"}}}
+    },
+    "evidence": {"properties": {"git_revision": {"$ref": "#/$defs/sha"},
+      "result": {"enum": ["not_run", "passed", "failed", "inconclusive"]},
+      "references": {"$ref": "#/$defs/references"}},
+      "if": {"properties": {"status": {"const": "active"}}},
+      "then": {"required": ["git_revision", "result", "references"],
+        "properties": {"references": {"minItems": 1}, "result": {"not": {"const": "not_run"}}}}}
+  },
+  "type": "object",
+  "required": ["schema_version", "id", "type", "title", "summary", "status", "created_on", "tags", "relations", "owner"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "id": {"$ref": "#/$defs/id"},
+    "type": {"enum": ["milestone", "feature", "specification", "request", "prompt", "technical_design", "progress", "audit", "tests", "validation", "migration_report"]},
+    "title": {"type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[^\\r\\n\\u0000-\\u001F<>]+$"},
+    "summary": {"type": "string", "minLength": 1, "maxLength": 500},
+    "status": {"enum": ["draft", "active", "superseded", "archived"], "default": "draft"},
+    "created_on": {"type": "string", "format": "date"},
+    "updated_on": {"type": "string", "format": "date"},
+    "tags": {"type": "array", "items": {"$ref": "#/$defs/name"}, "uniqueItems": true, "default": []},
+    "relations": {
+      "type": "array", "uniqueItems": true, "default": [],
+      "items": {
+        "type": "object", "required": ["type", "target"], "additionalProperties": false,
+        "properties": {
+          "type": {"enum": ["relates_to", "depends_on", "supersedes", "implements", "validates"]},
+          "target": {"$ref": "#/$defs/id"}
+        }
+      }
+    },
+    "owner": {"$ref": "#/$defs/owner"},
+    "legacy_source": {"type": "object", "required": ["path", "sha256", "byte_length", "mapped_title"], "additionalProperties": false,
+      "properties": {"path": {"$ref": "#/$defs/text"}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "byte_length": {"$ref": "#/$defs/count"}, "mapped_title": {"$ref": "#/$defs/text"}}}
+  },
+  "allOf": [
+
+    {"if": {"properties": {"type": {"enum": ["milestone", "feature", "specification", "technical_design"]}}},
+     "then": {"properties": {"components": {"$ref": "#/$defs/labels"}, "category": {"$ref": "#/$defs/name"},
+       "requirements": {"$ref": "#/$defs/items"}}}},
+    {"if": {"properties": {"type": {"const": "prompt"}}},
+     "then": {"properties": {"revision": {"type": "integer", "minimum": 1}}}},
+    {"if": {"properties": {"type": {"const": "request"}}},
+     "then": {"properties": {"request_type": {"enum": ["initial", "feedback", "correction", "replacement"]}},
+       "if": {"properties": {"request_type": {"enum": ["correction", "replacement"]}}, "required": ["request_type"]},
+       "then": {"properties": {"relations": {"contains": {"properties": {"type": {"const": "supersedes"}}}}}}}},
+    {"if": {"properties": {"type": {"const": "progress"}}},
+     "then": {"properties": {"tasks": {"$ref": "#/$defs/items"}, "branch": {"$ref": "#/$defs/text"},
+       "git_revision": {"$ref": "#/$defs/sha"}, "sync": {"enum": ["unknown", "dirty", "local", "verified"]},
+       "checkpoint_on": {"type": "string", "format": "date-time"}}}},
+    {"if": {"properties": {"type": {"enum": ["audit", "tests", "validation"]}}},
+     "then": {"$ref": "#/$defs/evidence"}},
+    {"if": {"properties": {"type": {"const": "audit"}}},
+     "then": {"properties": {"findings": {"$ref": "#/$defs/items"}, "audit_type": {"enum": ["functional", "global"]}}}},
+    {"if": {"properties": {"type": {"const": "tests"}}},
+     "then": {"properties": {"environment": {"$ref": "#/$defs/text"}, "executed": {"$ref": "#/$defs/count"},
+       "passed": {"$ref": "#/$defs/count"}, "failed": {"$ref": "#/$defs/count"},
+       "skipped": {"$ref": "#/$defs/count"}, "not_run": {"$ref": "#/$defs/count"}},
+       "dependentRequired": {"executed": ["passed", "failed", "skipped"], "passed": ["executed"],
+         "failed": ["executed"], "skipped": ["executed"]},
+       "if": {"properties": {"status": {"const": "active"}}}, "then": {"required": ["executed", "environment"]}}},
+    {"if": {"properties": {"type": {"const": "migration_report"}}},
+     "then": {"properties": {"references": {"$ref": "#/$defs/references"}}}}
+  ],
+  "unevaluatedProperties": false
+}

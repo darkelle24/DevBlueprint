@@ -1,6 +1,19 @@
 schema_version: 1
 required:
   - .blueprint/schemas/roadmap.schema.json
+  - .blueprint/schemas/lifecycle-v1.schema.json
+  - .blueprint/schemas/lifecycle-classification-v1.schema.json
+  - .blueprint/templates/lifecycle/prompt.md
+  - .blueprint/templates/lifecycle/milestone.md
+  - .blueprint/templates/lifecycle/feature.md
+  - .blueprint/templates/lifecycle/specification.md
+  - .blueprint/templates/lifecycle/request.md
+  - .blueprint/templates/lifecycle/technical_design.md
+  - .blueprint/templates/lifecycle/progress.md
+  - .blueprint/templates/lifecycle/audit.md
+  - .blueprint/templates/lifecycle/tests.md
+  - .blueprint/templates/lifecycle/validation.md
+  - .blueprint/templates/lifecycle/migration_report.md
   - .blueprint/instructions/roadmap.md
   - .blueprint/templates/roadmap.yml
   - .blueprint/templates/releases.yml

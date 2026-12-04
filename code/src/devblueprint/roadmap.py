@@ -6,7 +6,8 @@ from codecs import getincrementaldecoder
 from collections import defaultdict
 from graphlib import CycleError, TopologicalSorter
 
-from . import changelog, doc_sections, git_standard, release_ledger, release_manager, versions
+from . import changelog, doc_sections, git_standard, lifecycle, release_ledger, release_manager, versions
+from . import lifecycle_migration
 from .core import Error, Project, check, parse_yaml, read_yaml
 
 
@@ -18,6 +19,10 @@ CONTEXT_BYTES = 8192
 
 def source(project: Project) -> str:
     return f"{project.logical('configuration')}/roadmap.yml"
+
+
+def legacy_changes_root(project: Project, rules: git_standard.Policy | None = None) -> str:
+    return (rules or git_standard.policy(project)).data["release"]["openspec_changes"] or "openspec/changes"
 
 
 def register(commands, action):
@@ -33,6 +38,8 @@ def register(commands, action):
     context = action(operations, "context", "read the targeted native feature context")
     context.add_argument("id")
     context.add_argument("--purpose", choices=("start", "resume"), default="start")
+    lifecycle.register(operations, action)
+    lifecycle_migration.register(operations, action)
 
 
 class Roadmap:
@@ -57,7 +64,7 @@ class Roadmap:
                 self.associations[name].append(key)
         self.locations = {}
         if self.associations:
-            folder = (rules or git_standard.policy(project)).data["release"]["openspec_changes"] or "openspec/changes"
+            folder = legacy_changes_root(project, rules)
             self.locations = release_manager.openspec_locations(project, folder, self.associations, at=at)
 
     def changes(self, key: str) -> list[dict]:
@@ -250,9 +257,13 @@ class Roadmap:
         base = f"{self.project.logical('documentation')}/roadmap/{milestone}/{feature}"
         selected = (("definition", feature), ("prompt", "PROMPT")) if purpose == "start" else (
             ("prompt", "PROMPT"), ("progress", "PROGRESS"))
+        indexed, issues = lifecycle.records(self.project)
+        if issues:
+            return {"ok": False, "issues": issues}
         documents, missing = [], []
         for kind, stem in selected:
-            relative = f"{base}/{stem}.md"
+            record = indexed.get(key if kind == "definition" else f"{key}:{stem}")
+            relative = f"{self.project.logical('documentation')}/{record[0]}" if record else f"{base}/{stem}.md"
             path = self.project.path(relative)
             if not path.exists():
                 missing.append(kind)
@@ -282,33 +293,45 @@ class Roadmap:
                  f"- Mode {mode}. Appliquer les permissions et limites effectives du runtime.",
                  "- Cibles " + (", ".join(item["targets"]) or "à décider"), f"- Audit {item['audit']}",
                  f"- Compatibilité {item['compatibility']}",
-                 "- Skills blueprint-roadmap, blueprint-feature, blueprint-testing et Skills officielles OpenSpec."]
+                 "- Skills blueprint-roadmap, blueprint-feature et blueprint-testing."]
         for label, values in (
             ("Périmètre", item["scope"]), ("Hors périmètre", item.get("excludes", [])),
             ("Dépendances", item.get("depends_on", [])), ("Documents", item.get("documents", [])),
-            ("OpenSpec", [f"{c['id']} ({c['state']}) — {c['path']}" for c in self.changes(key)]),
+            ("Références héritées", [f"{c['id']} ({c['state']}) — {c['path']}" for c in self.changes(key)]),
             ("Critères d’acceptation", item["criteria"]),
         ):
             if values:
                 lines += ["", f"## {label}", "", *[f"- {value}" for value in values]]
         lines += ["", "## Vérification", "",
-                  "Consulter ou préparer le changement OpenSpec et tirer les tests de ses critères.",
+                  "Lire le contexte natif avec blueprint roadmap context et tirer les tests des critères d’acceptation.",
                   "Exécuter les validations du projet et consigner les preuves sur le candidat.",
                   "Demander l’arbitrage prévu par le mode et la validation humaine avant toute release."]
         return "\n".join(lines) + "\n"
 
 
-def validate(project: Project) -> dict:
+def validate(project: Project, *, include_document_issues=True) -> dict:
     roadmap = Roadmap(project)
     issues = roadmap.issues()
+    indexed, found = lifecycle.records(project)
+    if include_document_issues:
+        issues.extend(found)
+    issues.extend(lifecycle.project_issues(roadmap, indexed))
     return {"ok": not issues, "configured": roadmap.configured, "issues": issues}
 
 
 def execute(arguments, project: Project) -> dict | str:
-    roadmap = Roadmap(project)
     operation = arguments.operation
+    if operation == "validate":
+        return validate(project)
+    if operation in {"create", "get", "schema", "export", "set", "migration"}:
+        service = lifecycle_migration if operation == "migration" else lifecycle
+        if getattr(arguments, "apply", False):
+            with project.project_lock():
+                return service.execute(arguments, Roadmap(project))
+        return service.execute(arguments, Roadmap(project))
+    roadmap = Roadmap(project)
     issues = roadmap.issues()
-    if operation == "validate" or issues:
+    if issues:
         return {"ok": not issues, "configured": roadmap.configured, "issues": issues}
     if not roadmap.configured:
         return {"ok": True, "configured": False, "path": source(project)}

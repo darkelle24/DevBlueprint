@@ -23,7 +23,7 @@ RELATION_LABELS = {
     "implements": "Implémente",
     "validates": "Valide",
 }
-STATUSES = ("draft", "proposed", "approved", "implemented", "superseded", "archived")
+STATUSES = ("draft", "proposed", "approved", "implemented", "superseded", "archived", "active")
 TYPE_LABELS = {
     "architecture": "Architecture",
     "design": "Design",
@@ -32,6 +32,17 @@ TYPE_LABELS = {
     "guide": "Guides",
     "reference": "Références",
     "review": "Audits et revues",
+    "milestone": "Jalons",
+    "feature": "Fonctionnalités",
+    "specification": "Spécifications",
+    "request": "Demandes utilisateur",
+    "prompt": "Prompts de développement",
+    "technical_design": "Conceptions techniques",
+    "progress": "Suivi de progression",
+    "audit": "Audits du cycle de développement",
+    "tests": "Campagnes de tests",
+    "validation": "Validations",
+    "migration_report": "Rapports de migration",
 }
 NETWORK_CHECKS = [*CHECKS, "tag-pages", "generated-markdown", "documentation-index"]
 CACHE_PATH = ".local/documentation-sync.json"
