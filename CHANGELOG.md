@@ -7,6 +7,83 @@
 
 ---
 
+<!-- blueprint:commit b449df5aa03d275a5498b31679d673b74e61e58a -->
+## ✨ feat(changelog): classer et migrer les références documentaires
+
+Date : 2026-12-04 · Version : [V1.0.0](#version-1.0.0)
+Commit : [`b449df5aa03d`](https://github.com/darkelle24/DevBlueprint/commit/b449df5aa03d275a5498b31679d673b74e61e58a)
+
+### Résumé
+
+Classe les liens documentaires du changelog et fournit une migration reproductible du journal historique.
+
+### ✨ Fonctionnalités
+
+- ✨ feat(changelog): Résoudre les noms, catégories et identifiants documentaires, distinguer les fichiers homonymes et exposer les références structurées par SHA.
+- ✨ feat(changelog): Prévisualiser et appliquer une normalisation idempotente qui préserve les destinations, les intitulés personnalisés et les preuves de provenance.
+
+### 📝 Documentation
+
+- 📝 docs(changelog): Documenter la commande et consigner le prompt, les résultats des tests et l’auto-relecture de la migration des 46 références historiques.
+
+### ✅ Tests
+
+- ✅ test(changelog): Vérifier la saisie, le merge et la publication, ainsi que l’installation du schéma dans un projet Copier jetable.
+
+### Références et traçabilité
+
+**🚀 Fonctionnalités :**
+
+- [F10.md](<docs/roadmap/M04/F10/F10.md>)
+
+**🔍 Audits et revues :**
+
+- [AUD-D189337DBD2D4986.md](<docs/roadmap/M04/F10/audits/AUD-D189337DBD2D4986.md>)
+
+**🧪 Tests et rapports de tests :**
+
+- [TEST-09733E4660944063.md](<docs/roadmap/M04/F10/tests/TEST-09733E4660944063.md>)
+
+**📚 Documentation :**
+
+- [git-standard.md](<docs/guides/git-standard.md#classer-et-migrer-les-références>)
+
+<!-- blueprint:commit c0dedc9dabd9761aa1015b8bcbcfa29195ce2b57 -->
+## ✨ feat(roadmap): structurer les documents du cycle natif
+
+Date : 2026-12-04 · Version : [V1.0.0](#version-1.0.0)
+Commit : [`c0dedc9dabd9`](https://github.com/darkelle24/DevBlueprint/commit/c0dedc9dabd9761aa1015b8bcbcfa29195ce2b57)
+
+### Résumé
+
+Structure les documents du cycle natif dans la roadmap et prépare le retrait progressif d’OpenSpec.
+
+### ✨ Fonctionnalités
+
+- ✨ feat(roadmap): Créer, résoudre, mettre à jour et exporter les documents du cycle avec des identifiants, des modèles et des schémas versionnés.
+- ✨ feat(roadmap): Inventorier les sources OpenSpec historiques et prévisualiser leur import explicite en conservant les originaux.
+- ✨ feat(roadmap): Valider les catégories, les composants et les dépendances des documents natifs dans le réseau documentaire.
+
+### 📝 Documentation
+
+- 📝 docs(roadmap): Mettre à jour le design, les jalons et les consignes distribuées pour le parcours natif.
+
+### ✅ Tests
+
+- ✅ test(roadmap): Couvrir les opérations documentaires, les contrats et la préservation des sources lors de l’import.
+
+### Références et traçabilité
+
+**🧪 Tests et rapports de tests :**
+
+- [test\_lifecycle.py](<code/tests/integration/test_lifecycle.py>)
+
+**🏗️ Conception et architecture :**
+
+- [des-110-cycle-de-d-veloppement-natif.md](<docs/design/des-110-cycle-de-d-veloppement-natif.md>)
+- [m02.md](<docs/roadmap/m02.md>)
+- [m05.md](<docs/roadmap/m05.md>)
+
 <!-- blueprint:commit ed410df9ff42908fb973d921c9b0035b6ad8d901 -->
 ## ✨ feat(roadmap): introduire le contexte natif de développement
 
@@ -31,7 +108,9 @@ La roadmap prépare le cycle de développement natif et la CLI fournit un premie
 
 ### Références et traçabilité
 
-- [Référence 1](<docs/design/des-110-cycle-de-d-veloppement-natif.md>)
+**🏗️ Conception et architecture :**
+
+- [des-110-cycle-de-d-veloppement-natif.md](<docs/design/des-110-cycle-de-d-veloppement-natif.md>)
 
 <!-- blueprint:commit bfb30d565b6490984d5fe0fd41015cbfb9b7123b -->
 ## 📝 docs(roadmap): planifier le moteur universel de tests
@@ -50,8 +129,13 @@ La roadmap planifie un moteur universel de tests sans modifier le périmètre M0
 
 ### Références et traçabilité
 
-- [Référence 1](<docs/design/des-109-moteur-universel-de-tests.md>)
-- [Référence 2](<openspec/changes/universal-testing/proposal.md>)
+**🏗️ Conception et architecture :**
+
+- [des-109-moteur-universel-de-tests.md](<docs/design/des-109-moteur-universel-de-tests.md>)
+
+**📋 Spécifications :**
+
+- [proposal.md](<openspec/changes/universal-testing/proposal.md>)
 
 <!-- blueprint:commit 3385d3fc2e0b5a44429a6cf09932288da8ddf1da -->
 ## ✨ feat(changelog): automatiser la saisie et la navigation entre versions
@@ -79,8 +163,13 @@ Le journal continu se renseigne depuis un JSON sémantique et relie les versions
 
 ### Références et traçabilité
 
-- [Référence 1](<docs/guides/git-standard.md#rattrapage-revue-et-traçabilité>)
-- [Référence 2](<openspec/changes/roadmap-generations/specs/git-standard/spec.md>)
+**📋 Spécifications :**
+
+- [spec.md](<openspec/changes/roadmap-generations/specs/git-standard/spec.md>)
+
+**📚 Documentation :**
+
+- [git-standard.md](<docs/guides/git-standard.md#rattrapage-revue-et-traçabilité>)
 
 <!-- blueprint:commit a67d2bbad010f1eb753711bd0b392758e4f1d4cf -->
 ## ✨ feat(changelog): introduire le journal continu par branche
@@ -108,7 +197,9 @@ Le journal devient un historique continu par branche, indépendant de la qualifi
 
 ### Références et traçabilité
 
-- [Référence 1](<docs/guides/git-standard.md#intégrer-une-branche-documentée>)
+**📚 Documentation :**
+
+- [git-standard.md](<docs/guides/git-standard.md#intégrer-une-branche-documentée>)
 
 <!-- blueprint:commit c970275ddefd84d2379b1b7656e4dc982bca85e5 -->
 ## 🐛 fix(release, changelog): Réconcilier le cycle des versions
@@ -129,6 +220,8 @@ attribuer de qualification ni de publication.
   registre et les personnalisations des projets enfants.
 
 ### Références et traçabilité
+
+**📚 Documentation :**
 
 - [Guide de gestion des versions](docs/guides/guide-010-gestion-des-versions.md)
 
@@ -155,8 +248,10 @@ Sujet Git d’origine : `📖 docs(guides): améliorer le parcours de démarrage
 
 ### Références et traçabilité
 
-- [Guide du premier projet](docs/guides/guide-012-premier-projet.md)
+**📚 Documentation :**
+
 - [Tutoriel documentaire](docs/guides/documentation.md#ajouter-et-relier-un-document)
+- [Guide du premier projet](docs/guides/guide-012-premier-projet.md)
 
 <!-- blueprint:commit 845a2c783c221909301ac91832d233e19940da7e -->
 ## 📝 docs(migration): Rattacher la preuve de reprise à main
@@ -174,6 +269,8 @@ La preuve de reprise ne dépend plus de l’ancienne branche candidate.
   du commit de migration conservé dans l’historique de `main`.
 
 ### Références et traçabilité
+
+**📚 Documentation :**
 
 - [Guide de bootstrap](docs/guides/bootstrap.md#vérifications-sous-windows)
 
@@ -207,6 +304,8 @@ l’historique du candidat avec la CLI correspondante.
 
 ### Références et traçabilité
 
+**📚 Documentation :**
+
 - [Guide de bootstrap](docs/guides/bootstrap.md)
 
 <!-- blueprint:commit fa9fdd2d1cdcd927271a34328c92777667a2a03a -->
@@ -239,6 +338,8 @@ REV-010 conserve le verdict bloqué de la revue du candidat et ses preuves.
   de M01, puis relier le rapport à la documentation de release.
 
 ### Références et traçabilité
+
+**🔍 Audits et revues :**
 
 - [Contre-audit REV-010](docs/reviews/rev-010-contre-audit-devblueprint-1-0-0.md)
 
@@ -282,6 +383,8 @@ de socle 0.1.2. Utiliser le parcours Copier de transition.
 
 #### Références et traçabilité
 
+**📚 Documentation :**
+
 - [Guide de migration](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
 
 <!-- blueprint:commit b4588297ba7da1cc0d223ec095ee8ef14f739ae5 -->
@@ -313,8 +416,13 @@ Après migration du socle, utiliser une CLI 1.x.
 
 ### Références et traçabilité
 
-- [Manifeste de la roadmap](config/roadmap.yml)
+**📚 Documentation :**
+
 - [Transition Copier](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
+
+**🔗 Autres références :**
+
+- [Manifeste de la roadmap](config/roadmap.yml)
 
 <!-- blueprint:commit c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf -->
 ## 📝 docs(changelog): Consigner l’ouverture du cycle V0.2
@@ -333,6 +441,8 @@ la V0.2 au 1er décembre 2026.
   périmètre des étapes de qualification et de publication.
 
 ### Références et traçabilité
+
+**🏗️ Conception et architecture :**
 
 - [Roadmap](docs/design/roadmap.md)
 
@@ -355,7 +465,12 @@ Linux. La roadmap précise comment justifier le report d’un essai.
 
 ### Références et traçabilité
 
+**🔍 Audits et revues :**
+
 - [REV-009 — Audit de clôture V0.1](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md)
+
+**🏗️ Conception et architecture :**
+
 - [Roadmap](docs/design/roadmap.md)
 
 <!-- blueprint:commit ca12111ac49ce44b49fd78d343d0832b6db747cf -->
@@ -381,6 +496,8 @@ et la configuration Markdownlint dans le montage en lecture seule.
 
 ### Références et traçabilité
 
+**🔍 Audits et revues :**
+
 - [REV-009 — Audit de clôture V0.1](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md)
 
 <!-- blueprint:commit 032edd2dd5e5ac6bfb24cb3e1087aea692c6f705 -->
@@ -403,8 +520,16 @@ REV-009 consigne la qualification disponible et les conditions du passage
 
 ### Références et traçabilité
 
+**🔍 Audits et revues :**
+
 - [REV-009 — Audit de clôture V0.1](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md)
+
+**🏗️ Conception et architecture :**
+
 - [Roadmap](docs/design/roadmap.md)
+
+**📋 Spécifications :**
+
 - [Tâches OpenSpec de qualification](openspec/changes/release-management/tasks.md)
 
 <!-- blueprint:commit de912163eb8be38626646d309a59b903e7b204f5 -->
@@ -429,7 +554,12 @@ dans l’index Git de la zone temporaire de rendu.
 
 ### Références et traçabilité
 
+**🏗️ Conception et architecture :**
+
 - [Architecture de la distribution](docs/architecture/architecture.md)
+
+**📋 Spécifications :**
+
 - [Spécification OpenSpec d’auto-hébergement](openspec/specs/self-hosting/spec.md)
 
 <!-- blueprint:commit 884b59c1f19d1f35aed51e39b1ed540288b6fe19 -->
@@ -454,8 +584,13 @@ L’entrée MCP générée pour Codex transmet `ProgramFiles` à Docker Desktop.
 
 ### Références et traçabilité
 
-- [Guide du workspace distant](docs/guides/guide-011-espace-developpement-distant.md)
+**📋 Spécifications :**
+
 - [Tâches OpenSpec du workspace distant](openspec/changes/add-remote-workspace/tasks.md)
+
+**📚 Documentation :**
+
+- [Guide du workspace distant](docs/guides/guide-011-espace-developpement-distant.md)
 
 <!-- blueprint:commit 7e39420e5742a95e0b53d43b6d99243908c34b47 -->
 ## ✨ feat(audit): Ajouter l’audit global pour DevBlueprint 0.1.2
@@ -475,7 +610,12 @@ REV-008 rassemble les preuves disponibles pour le candidat `f5674b8`.
 
 ### Références et traçabilité
 
+**🔍 Audits et revues :**
+
 - [REV-008 — Audit global DevBlueprint 0.1.2](docs/reviews/rev-008-audit-global-devblueprint-0-1-2.md)
+
+**📋 Spécifications :**
+
 - [Tâches OpenSpec de qualification](openspec/changes/release-management/tasks.md)
 
 <!-- blueprint:commit 71dfc7849aaddce5fddd715b5e57f31e4417777b -->
@@ -509,9 +649,20 @@ Un module optionnel distribué par Copier donne à Codex et Hermes un accès MCP
 
 ### Références et traçabilité
 
-- [Changement OpenSpec](openspec/changes/add-remote-workspace/proposal.md)
-- [Guide](docs/guides/guide-011-espace-developpement-distant.md)
+**🔍 Audits et revues :**
+
 - [Revue indépendante](docs/reviews/rev-007-espaces-developpement-distants.md)
+
+**📋 Spécifications :**
+
+- [Changement OpenSpec](openspec/changes/add-remote-workspace/proposal.md)
+
+**📚 Documentation :**
+
+- [Guide](docs/guides/guide-011-espace-developpement-distant.md)
+
+**🔗 Autres références :**
+
 - [Commit d’implémentation sur la branche distante](https://github.com/darkelle24/DevBlueprint/commit/9e46b0313eb023fdfbd1d6a997f48523f95463a0)
 
 <!-- blueprint:commit 7f53ede235051128dc7d0b58c577b06abe498be9 -->
@@ -579,9 +730,14 @@ depuis un registre YAML qui conserve les entrées et les archives éditoriales.
 
 ### Références et traçabilité
 
+**📋 Spécifications :**
+
+- [OpenSpec — Gestion des releases](openspec/changes/release-management/specs/release-management/spec.md)
+
+**📚 Documentation :**
+
 - [GUIDE-010 — Gestion des versions et des releases](docs/guides/guide-010-gestion-des-versions.md)
 - [REF-003 — Bilan de la gestion des releases](docs/reference/ref-003-bilan-gestion-des-versions.md)
-- [OpenSpec — Gestion des releases](openspec/changes/release-management/specs/release-management/spec.md)
 
 <!-- blueprint:commit ee3d74d101dbf300d72fe865f11a2ac17188e253 -->
 ## ✨ feat(socle): Intégrer les fondations adaptatives V0.1
@@ -623,8 +779,13 @@ profils et le contexte des agents à partir des données locales du projet.
 
 ### Références et traçabilité
 
-- [Spécification des fondations adaptatives](openspec/specs/adaptive-foundations/spec.md)
+**🔍 Audits et revues :**
+
 - [REV-006 — Validation des fondations adaptatives V0.1](docs/reviews/rev-006-validation-des-fondations-adaptatives-v0-1.md)
+
+**📋 Spécifications :**
+
+- [Spécification des fondations adaptatives](openspec/specs/adaptive-foundations/spec.md)
 
 <!-- blueprint:commit 6bba5311b5d2bb5986fa9b7bc6cc90435b3a42c6 -->
 ## 📝 docs(roadmap): Consolider les jalons et la clôture V0.1
@@ -691,9 +852,17 @@ les documents et de parcourir leurs relations sans appel à un fournisseur IA.
 
 ### Références et traçabilité
 
+**🔍 Audits et revues :**
+
 - [REV-005 — Validation du réseau documentaire](docs/reviews/documentation-network.md)
-- [DEC-005 — Automatisation déterministe](docs/decisions/deterministic-automation.md)
+
+**📋 Spécifications :**
+
 - [OpenSpec — Réseau documentaire](openspec/specs/documentation-network/spec.md)
+
+**📐 Décisions techniques :**
+
+- [DEC-005 — Automatisation déterministe](docs/decisions/deterministic-automation.md)
 
 <!-- blueprint:commit 44b023a42780ad6ffff1d07d4cd11397e4162880 -->
 ## ✨ feat(git, release): Stabiliser le changelog et la préparation des releases
@@ -739,9 +908,17 @@ Les prompts aident à rattraper et à revoir le changelog depuis les diffs.
 
 ### Références et traçabilité
 
+**🔍 Audits et revues :**
+
 - [REV-004 — Validation de la stabilisation](docs/reviews/git-standard-stabilization.md)
-- [DEC-003 — Décisions techniques](docs/decisions/git-standard.md)
+
+**📋 Spécifications :**
+
 - [OpenSpec — Standard Git](openspec/specs/git-standard/spec.md)
+
+**📐 Décisions techniques :**
+
+- [DEC-003 — Décisions techniques](docs/decisions/git-standard.md)
 
 <!-- markdownlint-disable-next-line MD033 -->
 <a id="version-0.1.2"></a>
@@ -795,8 +972,16 @@ CLI et leurs propres configurations.
 
 ### Références et traçabilité
 
+**🔍 Audits et revues :**
+
 - [REV-003 — Validation de l'implémentation initiale](docs/reviews/git-standard.md)
+
+**🏗️ Conception et architecture :**
+
 - [ARC-001 — Architecture](docs/architecture/architecture.md)
+
+**📋 Spécifications :**
+
 - [OpenSpec — Standard Git](openspec/specs/git-standard/spec.md)
 
 <!-- blueprint:end -->

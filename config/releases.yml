@@ -899,6 +899,93 @@ entries:
       - [Référence 1](<docs/design/des-110-cycle-de-d-veloppement-natif.md>)
     references:
     - docs/design/des-110-cycle-de-d-veloppement-natif.md
+  c0dedc9dabd9761aa1015b8bcbcfa29195ce2b57:
+    markdown: |
+      ### ✨ feat(roadmap): structurer les documents du cycle natif
+
+      Date : 2026-12-04
+      Commit : [`c0dedc9dabd9`](https://github.com/darkelle24/DevBlueprint/commit/c0dedc9dabd9761aa1015b8bcbcfa29195ce2b57)
+
+      #### Résumé
+
+      Structure les documents du cycle natif dans la roadmap et prépare le retrait progressif d’OpenSpec.
+
+      #### ✨ Fonctionnalités
+
+      - ✨ feat(roadmap): Créer, résoudre, mettre à jour et exporter les documents du cycle avec des identifiants, des modèles et des schémas versionnés.
+      - ✨ feat(roadmap): Inventorier les sources OpenSpec historiques et prévisualiser leur import explicite en conservant les originaux.
+      - ✨ feat(roadmap): Valider les catégories, les composants et les dépendances des documents natifs dans le réseau documentaire.
+
+      #### 📝 Documentation
+
+      - 📝 docs(roadmap): Mettre à jour le design, les jalons et les consignes distribuées pour le parcours natif.
+
+      #### ✅ Tests
+
+      - ✅ test(roadmap): Couvrir les opérations documentaires, les contrats et la préservation des sources lors de l’import.
+
+      #### Références et traçabilité
+
+      **🧪 Tests et rapports de tests :**
+
+      - [test\_lifecycle.py](<code/tests/integration/test_lifecycle.py>)
+
+      **🏗️ Conception et architecture :**
+
+      - [des-110-cycle-de-d-veloppement-natif.md](<docs/design/des-110-cycle-de-d-veloppement-natif.md>)
+      - [m02.md](<docs/roadmap/m02.md>)
+      - [m05.md](<docs/roadmap/m05.md>)
+    references:
+    - docs/design/des-110-cycle-de-d-veloppement-natif.md
+    - docs/roadmap/m02.md
+    - docs/roadmap/m05.md
+    - code/tests/integration/test_lifecycle.py
+  b449df5aa03d275a5498b31679d673b74e61e58a:
+    markdown: |
+      ### ✨ feat(changelog): classer et migrer les références documentaires
+
+      Date : 2026-12-04
+      Commit : [`b449df5aa03d`](https://github.com/darkelle24/DevBlueprint/commit/b449df5aa03d275a5498b31679d673b74e61e58a)
+
+      #### Résumé
+
+      Classe les liens documentaires du changelog et fournit une migration reproductible du journal historique.
+
+      #### ✨ Fonctionnalités
+
+      - ✨ feat(changelog): Résoudre les noms, catégories et identifiants documentaires, distinguer les fichiers homonymes et exposer les références structurées par SHA.
+      - ✨ feat(changelog): Prévisualiser et appliquer une normalisation idempotente qui préserve les destinations, les intitulés personnalisés et les preuves de provenance.
+
+      #### 📝 Documentation
+
+      - 📝 docs(changelog): Documenter la commande et consigner le prompt, les résultats des tests et l’auto-relecture de la migration des 46 références historiques.
+
+      #### ✅ Tests
+
+      - ✅ test(changelog): Vérifier la saisie, le merge et la publication, ainsi que l’installation du schéma dans un projet Copier jetable.
+
+      #### Références et traçabilité
+
+      **🚀 Fonctionnalités :**
+
+      - [F10.md](<docs/roadmap/M04/F10/F10.md>)
+
+      **🔍 Audits et revues :**
+
+      - [AUD-D189337DBD2D4986.md](<docs/roadmap/M04/F10/audits/AUD-D189337DBD2D4986.md>)
+
+      **🧪 Tests et rapports de tests :**
+
+      - [TEST-09733E4660944063.md](<docs/roadmap/M04/F10/tests/TEST-09733E4660944063.md>)
+
+      **📚 Documentation :**
+
+      - [git-standard.md](<docs/guides/git-standard.md#classer-et-migrer-les-références>)
+    references:
+    - docs/guides/git-standard.md#classer-et-migrer-les-références
+    - docs/roadmap/M04/F10/F10.md
+    - docs/roadmap/M04/F10/tests/TEST-09733E4660944063.md
+    - docs/roadmap/M04/F10/audits/AUD-D189337DBD2D4986.md
 deployments:
   1.0.0:
   - environment: Dépôt DevBlueprint auto-hébergé
@@ -1016,3 +1103,182 @@ changes:
     references:
     - docs/design/roadmap.md
 timeline: true
+reference_display:
+  4effaa3e8dd050aa2ead490cd16bc18f5b50c25633920f076691765dd276b929: |-
+    **🏗️ Conception et architecture :**
+
+    - [des-110-cycle-de-d-veloppement-natif.md](<docs/design/des-110-cycle-de-d-veloppement-natif.md>)
+  2f6339ae1c4e15a408daa7c7d4ac1023d71d8e9fe880c69def4f7f0357d80ad8: |-
+    **🏗️ Conception et architecture :**
+
+    - [des-109-moteur-universel-de-tests.md](<docs/design/des-109-moteur-universel-de-tests.md>)
+
+    **📋 Spécifications :**
+
+    - [proposal.md](<openspec/changes/universal-testing/proposal.md>)
+  82e613073baa395f0f444fe94fb10926f4f12c44358a7320505dc05d46e25d16: |-
+    **📋 Spécifications :**
+
+    - [spec.md](<openspec/changes/roadmap-generations/specs/git-standard/spec.md>)
+
+    **📚 Documentation :**
+
+    - [git-standard.md](<docs/guides/git-standard.md#rattrapage-revue-et-traçabilité>)
+  d66729f1cd52c6c23d8e667a70eab93da2adab6c9e6e833a9f0002eeda48f6c2: |-
+    **📚 Documentation :**
+
+    - [git-standard.md](<docs/guides/git-standard.md#intégrer-une-branche-documentée>)
+  db0b8f7b1de627032f8fefe18846c6924fe4648d0b13c0fd52091c500acb3c71: |-
+    **📚 Documentation :**
+
+    - [Guide de gestion des versions](docs/guides/guide-010-gestion-des-versions.md)
+  fdea835aca0c6c49de08985dd36f002cee49ff54cf9c89fb9d35bdfcb330ebc3: |-
+    **📚 Documentation :**
+
+    - [Tutoriel documentaire](docs/guides/documentation.md#ajouter-et-relier-un-document)
+    - [Guide du premier projet](docs/guides/guide-012-premier-projet.md)
+  4c45bd5a8812f39f42f8d85bd01ba71fe4effa8520fbeef49ce917b04304de8a: |-
+    **📚 Documentation :**
+
+    - [Guide de bootstrap](docs/guides/bootstrap.md#vérifications-sous-windows)
+  36ee209902213fc9963f7ed0a471ce9f3c07d1959697248144baeb75d0e3de45: |-
+    **📚 Documentation :**
+
+    - [Guide de bootstrap](docs/guides/bootstrap.md)
+  15438079e1a6010a9649c9a72896d2df9d77912eac91f40a01e4c7a13ebe8971: |-
+    **🔍 Audits et revues :**
+
+    - [Contre-audit REV-010](docs/reviews/rev-010-contre-audit-devblueprint-1-0-0.md)
+  a4731a0b67ff549660e197b194bbe7e17d91a7e13b4039bf73fdcf2914d7288e: |-
+    **📚 Documentation :**
+
+    - [Guide de migration](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
+  6ba0f75f7c598cf6dcb1da610ced40afd433254e8c5d6cff7af6b73c325d346f: |-
+    **📚 Documentation :**
+
+    - [Transition Copier](docs/guides/bootstrap.md#transition-du-socle-012-vers-100)
+
+    **🔗 Autres références :**
+
+    - [Manifeste de la roadmap](config/roadmap.yml)
+  e6ae9793b7638a1fc393ef399584a6c825f4b03ead9a070983df03723b86943c: |-
+    **🏗️ Conception et architecture :**
+
+    - [Roadmap](docs/design/roadmap.md)
+  cf7a66fb30b4ecefef7e4bc90e906387a6d465c88391f28c71f35c06518f8306: |-
+    **🔍 Audits et revues :**
+
+    - [REV-009 — Audit de clôture V0.1](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md)
+
+    **🏗️ Conception et architecture :**
+
+    - [Roadmap](docs/design/roadmap.md)
+  72ca2936a62db1b12d128d58f3975e6e9f5b66bfe5f90fb0ae08a5fe3df97050: |-
+    **🔍 Audits et revues :**
+
+    - [REV-009 — Audit de clôture V0.1](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md)
+  a57f8f6795af93f1dff647ec7ec47820115a5b1ea4e2c5562f816d4000b351b0: |-
+    **🔍 Audits et revues :**
+
+    - [REV-009 — Audit de clôture V0.1](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md)
+
+    **🏗️ Conception et architecture :**
+
+    - [Roadmap](docs/design/roadmap.md)
+
+    **📋 Spécifications :**
+
+    - [Tâches OpenSpec de qualification](openspec/changes/release-management/tasks.md)
+  77624025917404af82cb4b6ff772231c406f069671bcb59d788950714e1a30eb: |-
+    **🏗️ Conception et architecture :**
+
+    - [Architecture de la distribution](docs/architecture/architecture.md)
+
+    **📋 Spécifications :**
+
+    - [Spécification OpenSpec d’auto-hébergement](openspec/specs/self-hosting/spec.md)
+  21e29cbaf3953f476288361417b513893da118a0a48ea09af69791895cabd9e3: |-
+    **📋 Spécifications :**
+
+    - [Tâches OpenSpec du workspace distant](openspec/changes/add-remote-workspace/tasks.md)
+
+    **📚 Documentation :**
+
+    - [Guide du workspace distant](docs/guides/guide-011-espace-developpement-distant.md)
+  8a404987b05d8861f18d66d6fdf4418128d72cf3ff1a8b525b20b53a0c4cae7b: |-
+    **🔍 Audits et revues :**
+
+    - [REV-008 — Audit global DevBlueprint 0.1.2](docs/reviews/rev-008-audit-global-devblueprint-0-1-2.md)
+
+    **📋 Spécifications :**
+
+    - [Tâches OpenSpec de qualification](openspec/changes/release-management/tasks.md)
+  d7ee4be5469650ab1a09bf226fd1a14707f2847dfdb008c014f876e8102a84a7: |-
+    **🔍 Audits et revues :**
+
+    - [Revue indépendante](docs/reviews/rev-007-espaces-developpement-distants.md)
+
+    **📋 Spécifications :**
+
+    - [Changement OpenSpec](openspec/changes/add-remote-workspace/proposal.md)
+
+    **📚 Documentation :**
+
+    - [Guide](docs/guides/guide-011-espace-developpement-distant.md)
+
+    **🔗 Autres références :**
+
+    - [Commit d’implémentation sur la branche distante](https://github.com/darkelle24/DevBlueprint/commit/9e46b0313eb023fdfbd1d6a997f48523f95463a0)
+  79d48a9b21f939c68a9b9e25c083a72e38e315ceabe313bd4d64f3026e3d99d2: |-
+    **📋 Spécifications :**
+
+    - [OpenSpec — Gestion des releases](openspec/changes/release-management/specs/release-management/spec.md)
+
+    **📚 Documentation :**
+
+    - [GUIDE-010 — Gestion des versions et des releases](docs/guides/guide-010-gestion-des-versions.md)
+    - [REF-003 — Bilan de la gestion des releases](docs/reference/ref-003-bilan-gestion-des-versions.md)
+  509aa2527fca4949645c0bf66da0dc3ef0863b3b0d98f83d60faf809be4e2b36: |-
+    **🔍 Audits et revues :**
+
+    - [REV-006 — Validation des fondations adaptatives V0.1](docs/reviews/rev-006-validation-des-fondations-adaptatives-v0-1.md)
+
+    **📋 Spécifications :**
+
+    - [Spécification des fondations adaptatives](openspec/specs/adaptive-foundations/spec.md)
+  a7773f9792b1dde99151078a8c3b826ea05f926e15e954673dfe04d00f51de89: |-
+    **🔍 Audits et revues :**
+
+    - [REV-005 — Validation du réseau documentaire](docs/reviews/documentation-network.md)
+
+    **📋 Spécifications :**
+
+    - [OpenSpec — Réseau documentaire](openspec/specs/documentation-network/spec.md)
+
+    **📐 Décisions techniques :**
+
+    - [DEC-005 — Automatisation déterministe](docs/decisions/deterministic-automation.md)
+  d6ce3101a4615292db4fe6e5aa9b47f0b6b6a6dda6112035a02fca592824d090: |-
+    **🔍 Audits et revues :**
+
+    - [REV-004 — Validation de la stabilisation](docs/reviews/git-standard-stabilization.md)
+
+    **📋 Spécifications :**
+
+    - [OpenSpec — Standard Git](openspec/specs/git-standard/spec.md)
+
+    **📐 Décisions techniques :**
+
+    - [DEC-003 — Décisions techniques](docs/decisions/git-standard.md)
+  e9a31703c583785d72a751965809cdce3b0fab5264e92fb1cb8ebd03c7d9a5e2: |-
+    **🔍 Audits et revues :**
+
+    - [REV-003 — Validation de l'implémentation initiale](docs/reviews/git-standard.md)
+
+    **🏗️ Conception et architecture :**
+
+    - [ARC-001 — Architecture](docs/architecture/architecture.md)
+
+    **📋 Spécifications :**
+
+    - [OpenSpec — Standard Git](openspec/specs/git-standard/spec.md)
