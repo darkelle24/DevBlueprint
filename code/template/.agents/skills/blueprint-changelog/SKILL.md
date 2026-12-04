@@ -18,9 +18,10 @@ Pour un vrai merge, prévisualisez avec `blueprint changelog merge --source
 <branche> --target <cible> --compact --json`, puis finalisez avec `--commit
 <SHA> --apply --compact --json`. Ne résumez pas de nouveau les entrées intégrées.
 
-Pour normaliser les références historiques, utilisez `blueprint changelog
-normalize-references --dry-run --details --json`, puis `--apply` après
-contrôle. Traitez uniquement les exceptions signalées.
+Pour normaliser références, navigation et traçabilité, utilisez `blueprint
+changelog normalize --dry-run --json`, puis `--apply` après contrôle. Ajoutez
+`--details` seulement si le diff est utile. Ne réécrivez pas à la main les
+ancres, les références ni les associations de publication.
 
 Pour adopter le mode continu, reprendre une opération ou traiter une rupture,
 consultez le [standard](../../../.blueprint/instructions/git/changelog.md).

@@ -1,13 +1,56 @@
 """Documentary reference formatting and reference-only migrations."""
 
-from devblueprint import changelog, changelog_references as refs
-from devblueprint.core import Project
+from hashlib import sha256
+
+import pytest
+from test_git_standard import commit
+
+from devblueprint import changelog, changelog_references as refs, lifecycle
+from devblueprint.core import Project, yaml_text
 
 
 def write(root, path, text="# Document\n"):
     file = root / path
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(text, encoding="utf-8")
+
+
+@pytest.mark.parametrize("structured", [False, True])
+def test_normalize_recovers_only_a_verified_native_import(generated, invoke, structured):
+    original = "openspec/changes/old/design.md"
+    contents = "# Ancienne conception\n"
+    write(generated, original, contents)
+    commit(generated, "📝 docs(roadmap): add original design")
+    (generated / original).unlink()
+    commit(generated, "📝 docs(roadmap): remove legacy design")
+    project = Project.load(generated)
+    owner = "M01-F01"
+    key, destination = lifecycle.location(project, "technical_design", owner)
+    payload = contents.encode("utf-8")
+    meta = lifecycle.draft("technical_design", owner, key, "Conception", legacy_source={
+        "path": original, "sha256": sha256(payload).hexdigest(), "byte_length": len(payload), "mapped_title": "Conception",
+    })
+    target = generated / destination
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(("---\n" + yaml_text(meta) + "---\n\n").encode("utf-8") + payload)
+    view = generated / "CHANGELOG.md"
+    write(generated, "CHANGELOG.md", f"# Journal\n\n## Références et traçabilité\n\n- [Référence 1](<{original}#ancienne-conception>)\n")
+    if structured:
+        invoke("--project", generated, "changelog", "migrate", "--apply")
+
+    report = invoke("--project", generated, "changelog", "normalize", "--apply")
+    assert report["redirects_added"] == 1
+    assert f"[DESIGN.md](<{destination}#ancienne-conception>)" in view.read_text(encoding="utf-8")
+    assert not invoke("--project", generated, "changelog", "normalize", "--apply")["changed"]
+    if structured:
+        index = invoke("--project", generated, "changelog", "index")
+        assert index["reference_redirects"] == {original + "#ancienne-conception": destination + "#ancienne-conception"}
+        before = view.read_bytes()
+        with target.open("ab") as stream:
+            stream.write(b"\nUnverified change.\n")
+        failure = invoke("--project", generated, "changelog", "generate", "--apply", code=1)
+        assert {"code": "unverified-reference-redirect", "reference": original + "#ancienne-conception"} in failure["details"]["issues"]
+        assert view.read_bytes() == before
 
 
 def test_classification_names_collisions_and_relative_links(generated):

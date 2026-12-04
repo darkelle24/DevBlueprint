@@ -130,13 +130,15 @@ def test_reconcile_deployment_without_publication(generated, invoke):
     assert rendered.count(f"<!-- blueprint:commit {sha} -->") == 1
 
 
-@pytest.mark.parametrize(("later_commit", "legacy_view"), [(False, False), (True, False), (True, True)])
-def test_record_publication_uses_exact_qualified_tag(generated, invoke, later_commit, legacy_view):
+@pytest.mark.parametrize(("later_commit", "legacy_view", "value"), [
+    (False, False, "0.0.1"), (True, False, "0.0.1"), (True, True, "0.0.1"), (False, False, "0.1.0"),
+])
+def test_record_publication_uses_exact_qualified_tag(generated, invoke, later_commit, legacy_view, value):
     def run(*args, **kwargs):
         return invoke("--project", generated, *args, **kwargs)
 
     configure(generated, version={"format": "text", "path": "VERSION"})
-    (generated / "VERSION").write_text("0.0.1\n", encoding="utf-8")
+    (generated / "VERSION").write_text(value + "\n", encoding="utf-8")
     initial = commit(generated, "🐛 fix(core): initial correction")
     write_log(generated, run("changelog", "scan", code=1))
     run("changelog", "migrate", "--apply")
@@ -145,13 +147,14 @@ def test_record_publication_uses_exact_qualified_tag(generated, invoke, later_co
     if legacy_view:
         del data["policy"]
     data["entries"][initial]["markdown"] += "\n#### Références et traçabilité\n\n- [Référence 1](<VERSION>)\n"
-    data["target"] = "0.0.1"
-    data["versions"]["0.0.1"] = {"status": "in-development", "through": initial,
+    data["target"] = value
+    data["versions"][value] = {"status": "in-development", "through": initial,
                                  "summary": ["Correction initiale."], "compatibility": "compatible"}
     path.write_text(release_ledger.serialize(data), encoding="utf-8")
     run("changelog", "generate", "--apply")
     candidate = commit(generated, "📝 docs(changelog): prepare the candidate")
-    audit_fixture(generated, "REV-001", candidate, current="0.0.1", target="0.0.1")
+    audit_fixture(generated, "REV-001", candidate, current=value, target=value,
+                  scope="global" if value == "0.1.0" else "release")
     commit(generated, "📝 docs(audit): record qualification")
     data = read_yaml(path)
     audit_commit = run("changelog", "missing", code=1)["missing"][0]
@@ -164,15 +167,15 @@ def test_record_publication_uses_exact_qualified_tag(generated, invoke, later_co
                                                                   "Non publié — UNRELEASED"), encoding="utf-8")
     tag_sha = commit(generated, "📝 docs(changelog): cover qualification evidence")
     acks = ("--ack", "tests", "--ack", "migrations", "--ack", "notes", "--ack", "approval", "--ack", "roadmap")
-    args = ("release", "record-publication", "--version", "0.0.1", "--date", "2026-12-03",
-            "--url", "https://example.invalid/releases/v0.0.1", *acks)
+    args = ("release", "record-publication", "--version", value, "--date", "2026-12-03",
+            "--url", f"https://example.invalid/releases/v{value}", *acks)
     assert not run(*args, "--apply", code=1)["ok"]
     if legacy_view:
-        git(generated, "tag", "v0.0.1", tag_sha)
+        git(generated, "tag", f"v{value}", tag_sha)
     else:
-        assert run("release", "reconcile", "--version", "0.0.1", *acks)["qualification"]["validated"]
-        assert run("release", "finalize", "--version", "0.0.1", "--create-tag", *acks)["tag_created"]
-    assert run("release", "reconcile", "--version", "0.0.1", *acks)["qualification"]["validated"]
+        assert run("release", "reconcile", "--version", value, *acks)["qualification"]["validated"]
+        assert run("release", "finalize", "--version", value, "--create-tag", *acks)["tag_created"]
+    assert run("release", "reconcile", "--version", value, *acks)["qualification"]["validated"]
     if later_commit:
         (generated / "VERSION").write_text("0.0.2\n", encoding="utf-8")
         configure(generated, scopes=["core", "audit", "changelog", "fixture", "tests"], scope_required=True)
@@ -187,18 +190,23 @@ def test_record_publication_uses_exact_qualified_tag(generated, invoke, later_co
     result = run(*args, "--apply")
     assert result["record"]["through"] == tag_sha and result["changed"]
     assert result["validated"] and "Correction initiale." in result["notes"]
+    if value == "0.1.0":
+        trace = read_yaml(path)["roadmap_publications"][value]
+        assert trace == {"milestones": {}, "features": {}, "issues": [{"code": "roadmap-snapshot-unavailable"}]}
+        assert "Jalons validés" not in result["notes"]
+        assert run("changelog", "index")["roadmap_publications"][value] == trace
     assert not run(*args, "--apply")["changed"]
     assert "target" not in read_yaml(path)
     assert run("changelog", "validate")["ok"]
     rendered = (generated / "CHANGELOG.md").read_text(encoding="utf-8")
-    published = rendered.index("v0.0.1 — PATCH — Publiée")
+    published = rendered.index(f"v{value} — {'MINOR' if value == '0.1.0' else 'PATCH'} — Publiée")
     assert rendered.index(initial) > published
     if later_commit:
         assert rendered.index(later) < published
     else:
         assert "Aucune modification documentée." in rendered
     commit(generated, "📝 docs(changelog): record publication")
-    assert run("release", "versions")["latest_published"] == "0.0.1"
+    assert run("release", "versions")["latest_published"] == value
     qualified = read_yaml(path)
     assert run("changelog", "normalize-references", "--apply")["references_migrated"] == 1
     assert {key: value for key, value in read_yaml(path).items() if key != "reference_display"} == qualified
@@ -206,18 +214,18 @@ def test_record_publication_uses_exact_qualified_tag(generated, invoke, later_co
     assert not run("changelog", "generate", "--apply")["changed"]
     original = path.read_text(encoding="utf-8")
     edited = read_yaml(path)
-    edited["versions"]["0.0.1"]["summary"] = ["Résumé non qualifié."]
+    edited["versions"][value]["summary"] = ["Résumé non qualifié."]
     path.write_text(release_ledger.serialize(edited), encoding="utf-8")
-    assert {"code": "publication-candidate-mismatch", "version": "0.0.1"} in run("release", "reconcile", code=1)["issues"]
+    assert {"code": "publication-candidate-mismatch", "version": value} in run("release", "reconcile", code=1)["issues"]
     path.write_text(original, encoding="utf-8")
     edited = read_yaml(path)
     edited["entries"][initial]["modules"] = ["unqualified"]
     path.write_text(release_ledger.serialize(edited), encoding="utf-8")
-    assert {"code": "publication-scope-mismatch", "version": "0.0.1"} in run("release", "reconcile", code=1)["issues"]
+    assert {"code": "publication-scope-mismatch", "version": value} in run("release", "reconcile", code=1)["issues"]
     path.write_text(original, encoding="utf-8")
-    git(generated, "tag", "--delete", "v0.0.1")
+    git(generated, "tag", "--delete", f"v{value}")
     assert run("release", "reconcile", code=1)["issues"] == [
-        {"code": "publication-evidence-mismatch", "version": "0.0.1"}]
+        {"code": "publication-evidence-mismatch", "version": value}]
     assert not run("changelog", "generate", "--apply", code=1)["ok"]
 
 

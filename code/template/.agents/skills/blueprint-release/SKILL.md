@@ -22,6 +22,9 @@ Enregistrez un déploiement avec `blueprint release record-deployment`.
 Après publication officielle, utilisez `blueprint release record-publication`
 avec la preuve vérifiée et les attestations du candidat. Simulez avant
 `--apply`. La commande ne publie pas et ne pousse aucun tag.
+Elle fige les validations attestées par la roadmap au tag des majeures et
+mineures. Consultez `blueprint changelog index --json`. Ne déduisez pas
+d’association d’un titre de commit ou de la roadmap actuelle.
 
 Consultez `blueprint roadmap versions`, vérifiez la politique du registre, la valeur de génération et les preuves de migration.
 

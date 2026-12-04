@@ -8,8 +8,8 @@ from functools import lru_cache
 
 import yaml
 
-from . import changelog, changelog_references, git_standard as git, versions
-from .core import Error, Project, atomic_write, bundled, check, parse_yaml, read_yaml
+from . import changelog, changelog_redirects, changelog_references, git_standard as git, release_roadmap, versions
+from .core import Error, Project, atomic_write, bundled, check, parse_yaml, portable, read_yaml
 
 
 DEFAULTS = ".blueprint/git/release-defaults.yml"
@@ -124,6 +124,18 @@ def validate(data: dict) -> None:
                           or data["versions"][published]["status"] != "published"
                           or change not in data["versions"][published].get("openspec", [])):
             raise Error(f"Invalid release association for OpenSpec change {change}")
+    for value, trace in data.get("roadmap_publications", {}).items():
+        if data["versions"].get(value, {}).get("status") != "published" or not release_roadmap.eligible(value):
+            raise Error(f"Roadmap trace requires a stable major or minor publication: {value}")
+        for item in trace["milestones"].values():
+            portable(item["path"])
+            if item["progress"]["validated"] > item["progress"]["total"]:
+                raise Error(f"Invalid milestone progress in release {value}")
+        for key, item in trace["features"].items():
+            for path in [item["path"], item["parent"]["path"], *item["evidence"]]:
+                portable(path)
+            if item["parent"]["id"] != key.rsplit("-", 1)[0]:
+                raise Error(f"Roadmap parent mismatch in release {value}: {key}")
     for sha, entry in data["entries"].items():
         content = entry["markdown"]
         if "<!-- blueprint:" in content:
@@ -174,6 +186,9 @@ def preserves_adoption(before: str, data: dict, index: dict[str, int], *, allow_
 
 
 def preserves_published(before: dict, after: dict, *, allow_correction: bool = False) -> bool:
+    if any(after.get("roadmap_publications", {}).get(value) != trace
+           for value, trace in before.get("roadmap_publications", {}).items()):
+        return False
     closed = before.get("editorial_cycles", {}).get("closed")
     replacement_cycle = after.get("editorial_cycles", {}).get("closed", {})
     if closed and (closed["through"] != replacement_cycle.get("through")
@@ -287,7 +302,7 @@ def disclosure_lines(item: dict) -> list[str]:
     return ["", *notes] if notes else []
 
 
-def version_section(value: str, item: dict, policy: dict) -> list[str]:
+def version_section(value: str, item: dict, policy: dict, *, trace=None, path="CHANGELOG.md") -> list[str]:
     version = versions.require(value)
     previous = versions.parse(item.get("previous"))
     kind = versions.kind(version, previous)
@@ -297,6 +312,8 @@ def version_section(value: str, item: dict, policy: dict) -> list[str]:
     lines = [f"### {policy['emoji'][kind]} v{value} — {kind}{status}"]
     if item.get("summary"):
         lines += ["", "#### Résumé", "", *item["summary"]]
+    if trace:
+        lines += release_roadmap.section(trace, path)
     lines += compatibility_lines(item)
     for key, label in (("major_justification", "Justification de l’évolution majeure"),
                        ("generation_changes", "Depuis la génération précédente"),
@@ -346,7 +363,46 @@ def compatibility_lines(item: dict) -> list[str]:
     return lines
 
 
-def render(data: dict, index: dict[str, int]) -> str:
+def native_navigation(data, periods):
+    editorial = [f"# {data.get('title', 'Journal des changements')}", data.get("prefix", ""),
+                 data.get("legacy_archive", ""), *data.get("series", {}).values()]
+    cycles = data.get("editorial_cycles", {})
+    editorial.extend((cycles.get("current", ""), *[value for key, value in cycles.get("closed", {}).items()
+                                                     if key in {"heading", "overview"}]))
+    editorial.extend(entry["markdown"] for entry in data["entries"].values())
+    for record in data.get("versions", {}).values():
+        editorial.extend(record.get("summary", []))
+        editorial.append(record.get("major_justification", ""))
+    used = changelog.markdown_anchors("\n\n".join(editorial)) | {row["anchor"] for row in periods}
+    for row in periods:
+        title = f"Version {row['value']}"
+        if changelog.markdown_slug(title) in used:
+            title += f" (cycle {row['number'] + 1})"
+        while (anchor := changelog.markdown_slug(title)) in used:
+            title += " x"
+        used.add(anchor)
+        row.update(legacy_anchor=row["anchor"], anchor=anchor, title=title)
+
+
+def version_link(period, text="V{}"):
+    return f"[{text.format(period['value'])}](#{period['anchor']})"
+
+
+def neighbors(periods, period, current):
+    i = period["number"]
+    links = [version_link(periods[i - 1], "← Version précédente : V{}")] if i else []
+    if i + 1 < len(periods):
+        links.append(version_link(periods[i + 1], "Version suivante : V{} →"))
+    elif period is current:
+        links.append("**Version actuelle**")
+    return " · ".join(links)
+
+
+def contents(periods):
+    return ["", "## Sommaire des versions", "", *[f"- {version_link(row)}" for row in reversed(periods)]]
+
+
+def render(data: dict, index: dict[str, int], *, path="CHANGELOG.md") -> str:
     policy = settings(data)
     emoji = policy["emoji"]
     title = data.get("title", "Journal des changements")
@@ -389,6 +445,13 @@ def render(data: dict, index: dict[str, int]) -> str:
         lines += ["", "Aucune modification documentée."]
     remainder, archive = archive_sections(data)
     available = [(value, item) for value, item in data["versions"].items() if item["status"] in RELEASE_STATES]
+    ordered = sorted(available, key=lambda pair: versions.require(pair[0]), reverse=True)
+    periods = []
+    if data.get("native_navigation") and ordered:
+        periods = [{"value": value, "anchor": "", "number": i} for i, (value, _) in enumerate(reversed(ordered))]
+        native_navigation(data, periods)
+        lines += contents(periods)
+    by_version = {row["value"]: row for row in periods}
     current_series = None
     generation = None
 
@@ -405,14 +468,17 @@ def render(data: dict, index: dict[str, int]) -> str:
             if description := data.get("series", {}).get(family):
                 lines.extend(["", description])
             current_series = family
-        lines.extend(["", *("#" + line if line.startswith("#") else line for line in version_section(value, item, policy))])
+        section = version_section(value, item, policy, trace=data.get("roadmap_publications", {}).get(value), path=path)
+        if period := by_version.get(value):
+            section[:1] = [f"### {period['title']}", "", section[0][4:], "",
+                           neighbors(periods, period, periods[-1])]
+        lines.extend(["", *("#" + line if line.startswith("#") else line for line in section)])
         if value in archive:
             lines.extend(["", archive[value].lstrip("\n")])
         if groups.get(value):
             lines.extend(["", "**Modifications détaillées**"])
             append_entries(groups[value], level=5)
 
-    ordered = sorted(available, key=lambda pair: versions.require(pair[0]), reverse=True)
     for value, item in ordered:
         if not cycles or item["status"] == "published":
             append_version(value, item)
@@ -464,47 +530,54 @@ def version_navigation(data: dict, index: dict[str, int], read_version):
     return versions_at, periods
 
 
-def render_history(project: Project, rules: git.Policy, data: dict, index: dict[str, int], *, read_version=None) -> str:
-    return changelog_references.apply_display(
-        render_history_source(project, rules, data, index, read_version=read_version),
-        data.get("reference_display", {}),
-    )
+def render_history(project: Project, rules: git.Policy, data: dict, index: dict[str, int], *, read_version=None, at=None) -> str:
+    text = render_history_source(project, rules, data, index, read_version=read_version)
+    redirects = changelog_redirects.verified(project, rules.data["changelog"]["path"], text,
+                                             data.get("reference_redirects", {}), at)
+    return changelog_references.apply_display(text, data.get("reference_display", {}), redirects)
 
 
 def render_history_source(project: Project, rules: git.Policy, data: dict, index: dict[str, int], *, read_version=None) -> str:
+    path = rules.data["changelog"]["path"]
     if not data.get("timeline"):
-        return render(data, index)
+        return render(data, index, path=path)
     lookup = read_version or (lambda sha: changelog.version(project.root, rules, sha))
     head = next(reversed(index), None)
     versions_at, periods = version_navigation(data, index, lookup)
+    if data.get("native_navigation"):
+        native_navigation(data, periods)
     by_entry = {p["entry"]: p for p in periods if p["entry"] is not None}
     current = versions_at.get(head)
-
-    def link(period, text="V{}"):
-        return f"[{text.format(period['value'])}](#{period['anchor']})"
-
-    def navigation(period):
-        i = period["number"]
-        links = [link(periods[i - 1], "← Version précédente : V{}")] if i else []
-        if i + 1 < len(periods):
-            links.append(link(periods[i + 1], "Version suivante : V{} →"))
-        elif period is current:
-            links.append("**Version actuelle**")
-        return " · ".join(links)
+    publications = {}
+    for value, trace in data.get("roadmap_publications", {}).items():
+        record = data["versions"][value]
+        period = versions_at.get(record["commit"])
+        if period and period["value"] == value and any(trace[group] for group in release_roadmap.GROUPS):
+            publications[period["number"]] = (record, trace)
 
     def heading(period, title):
-        nav = navigation(period)
-        return ["<!-- markdownlint-disable-next-line MD033 -->", f'<a id="{period["anchor"]}"></a>',
-                "", title, *(["", nav] if nav else [])]
+        nav = neighbors(periods, period, current)
+        if "title" in period:
+            title = f"## {period['title']}"
+        alias = period.get("legacy_anchor", period["anchor"])
+        lines = ["<!-- markdownlint-disable-next-line MD033 -->", f'<a id="{alias}"></a>',
+                 "", title, *(["", nav] if nav else [])]
+        if published := publications.get(period["number"]):
+            record, trace = published
+            lines += ["", "### Résumé de publication", "", *record["summary"]]
+            lines += release_roadmap.section(trace, path, level=3)
+        return lines
 
     lines = [f"# {data.get('title', 'Journal des changements')}", "", "<!-- markdownlint-disable MD024 -->"]
     if current:
-        title = f"**Version actuelle : {link(current)}**"
+        title = f"**Version actuelle : {version_link(current)}**"
         if current["number"]:
-            title += " · " + link(periods[current["number"] - 1], "← Version précédente : V{}")
+            title += " · " + version_link(periods[current["number"] - 1], "← Version précédente : V{}")
         lines += ["", "<!-- markdownlint-disable-next-line MD036 -->", title]
     elif rules.data["version"]["format"] != "none":
         lines += ["", "<!-- markdownlint-disable-next-line MD036 -->", "**Version actuelle : inconnue**"]
+    if data.get("native_navigation") and periods:
+        lines += contents(periods)
     lines += ["", "---"]
     empty_periods = {period["start"]: period for period in periods if period["entry"] is None}
     for sha in reversed(index):
@@ -528,7 +601,7 @@ def render_history_source(project: Project, rules: git.Policy, data: dict, index
             if line.startswith("Date : "):
                 period = versions_at.get(sha)
                 if period or rules.data["version"]["format"] != "none":
-                    block[i] += " · Version : " + (link(period) if period else "inconnue")
+                    block[i] += " · Version : " + (version_link(period) if period else "inconnue")
                 break
         lines += ["", f"<!-- blueprint:commit {sha} -->", *block]
     lines += ["", changelog.END]

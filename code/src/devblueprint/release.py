@@ -8,7 +8,7 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from . import audit, changelog, changelog_merge, modules, release_ledger, release_manager, roadmap, versions
+from . import audit, changelog, changelog_merge, modules, release_ledger, release_manager, release_roadmap, roadmap, versions
 from .core import Error, Project, atomic_write, bundled, json_text, linked, read_json, scoped
 from .git_standard import (
     SHA, Policy, boundary, changed, commit, committed_message, empty_main, history, message_result, output, repo, require_full_history,
@@ -476,6 +476,9 @@ def record_publication(project: Project, rules: Policy, value: str, acknowledgem
                 return review | {"ok": False, "dry_run": not apply, "changed": False}
             record = existing | receipt
             data["versions"][value] = record
+            if release_roadmap.eligible(value):
+                boundary = release_roadmap.previous_boundary(previous)
+                data.setdefault("roadmap_publications", {})[value] = release_roadmap.roadmap_trace(project, boundary, sha)
             for name in record.get("openspec", []):
                 change = data.setdefault("changes", {}).setdefault(name, {"targets": [value]})
                 if change.get("released_in") or change["targets"][-1] != value:
@@ -489,13 +492,14 @@ def record_publication(project: Project, rules: Policy, value: str, acknowledgem
         if issues:
             raise Error(f"Release reconciliation failed: {issues}")
         rendered = release_ledger.render_history(project, rules, data, index)
-        notes = release_manager.render_notes(data, index, value)
+        notes = release_manager.render_notes(data, index, value, path=rules.data["changelog"]["path"])
         if apply and (revision(project.root, f"refs/tags/{tag}") != sha
                       or release_manager.sequence(project, rules) != sequence):
             raise Error("The tag or first-parent history changed during reconciliation; retry")
         changed = release_manager.write_views(project, rules, before, data, rendered) if apply else False
         return {"ok": True, "dry_run": not apply, "changed": changed, "validated": True,
-                "version": value, "record": record, "notes": notes}
+                "version": value, "record": record, "notes": notes,
+                **({"roadmap": trace} if (trace := data.get("roadmap_publications", {}).get(value)) else {})}
 
 
 def prompt(project: Project, rules: Policy, target: str, agent: str) -> str:

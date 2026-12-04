@@ -22,6 +22,11 @@
    avec le journal généré. L’inventaire et la roadmap n’attestent la
    publication qu’une fois le registre intégré au premier parent.
 
+Pour les majeures et mineures stables, la CLI dérive les validations du
+premier parent jusqu’au tag, sans attribuer ni changer un numéro de version.
+Le registre fige les événements et les preuves. Consulter les diagnostics au
+lieu d’ajouter une association d’après la roadmap courante ou un message Git.
+
 Un déploiement constaté se consigne avec `blueprint release record-deployment`
 et les options `--version`, `--environment` et `--evidence`. Omettre
 `--commit` ou `--date` s’ils sont inconnus. Ne pas utiliser un déploiement

@@ -365,6 +365,12 @@ def validate_entry(lines: list[str], item: dict, rules: Policy, *, resolve_prefi
     return failures
 
 
+def markdown_slug(heading: str) -> str:
+    heading = LINK.sub(lambda m: m[1], heading.lower())
+    return "".join("-" if char == " " else char for char in heading
+                   if char in "-_ " or unicodedata.category(char)[0] in "LMN")
+
+
 def markdown_anchors(content: str) -> set[str]:
     anchors = set(re.findall(r'''<a\s+(?:id|name)=["']([^"']+)["']''', content, re.IGNORECASE))
     counts: dict[str, int] = {}
@@ -384,11 +390,7 @@ def markdown_anchors(content: str) -> set[str]:
         heading = match[1] if match else previous.strip() if re.fullmatch(r" {0,3}(?:=+|-+)\s*", line) else ""
         previous = line
         if heading:
-            heading = LINK.sub(lambda m: m[1], heading.lower())
-            slug = "".join(
-                "-" if char == " " else char for char in heading
-                if char in "-_ " or unicodedata.category(char)[0] in "LMN"
-            )
+            slug = markdown_slug(heading)
             counter = counts.get(slug, 0)
             anchor = slug if counter == 0 else f"{slug}-{counter}"
             while anchor in anchors:
@@ -487,14 +489,17 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
 
     data = ledger.load(project, at)
     rendered = content
+    redirects = {}
     read_version = lru_cache(maxsize=None)(lambda sha: version(root, rules, sha))
     if data is not None:
         index = ledger.positions(sequence)
-        rendered = ledger.render_history(project, rules, data, index, read_version=read_version)
+        rendered = ledger.render_history(project, rules, data, index, read_version=read_version, at=at)
         previous = content
         content = ledger.projection(data, index)
+        redirects = data.get("reference_redirects", {})
         metadata = release_manager.metadata_issues(project, rules, data, sequence, at=at,
-                                                   release_checks=not data.get("timeline"), rendered=rendered)
+                                                   release_checks=not data.get("timeline") or bool(data.get("roadmap_publications")),
+                                                   rendered=rendered)
         if previous != rendered:
             blocks, view_issues = entries(previous)
             # Legacy renderers may use different section headings and omit END.
@@ -506,7 +511,10 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
         metadata = []
     existing, issues = entries(content.lstrip("\ufeff"))
     issues.extend(metadata)
-    valid_reference = reference_checker(project, path, rendered, at)
+    valid = reference_checker(project, path, rendered, at)
+
+    def valid_reference(destination, review_id=None):
+        return valid(redirects.get(destination, destination), review_id)
 
     def resolve_prefix(prefix, sha):
         objects = output(root, "rev-parse", f"--disambiguate={prefix}").splitlines()

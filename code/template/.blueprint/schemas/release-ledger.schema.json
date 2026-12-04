@@ -17,11 +17,41 @@
       "type": "string"
     },
     "timeline": {"type": "boolean"},
+    "native_navigation": {"type": "boolean"},
+    "roadmap_publications": {
+      "description": "Validation events snapshotted from Git, keyed by the attested publication version.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object", "required": ["milestones", "features", "issues"], "additionalProperties": false,
+        "properties": {
+          "milestones": {
+            "type": "object", "propertyNames": {"pattern": "^M[0-9]{2,}$"},
+            "additionalProperties": {"allOf": [{"$ref": "#/$defs/roadmap_acceptance"}, {"required": ["progress"]}]}
+          },
+          "features": {
+            "type": "object", "propertyNames": {"pattern": "^M[0-9]{2,}-F[0-9]{2,}$"},
+            "additionalProperties": {"allOf": [{"$ref": "#/$defs/roadmap_acceptance"}, {"required": ["parent", "evidence"]}]}
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object", "required": ["code"], "additionalProperties": false,
+              "properties": {"code": {"type": "string"}, "id": {"type": "string"}}
+            }
+          }
+        }
+      }
+    },
     "reference_display": {
       "description": "Normalized presentation of historical reference blocks, keyed by SHA-256 of their source body.",
       "type": "object",
       "propertyNames": {"pattern": "^[0-9a-f]{64}$"},
       "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "reference_redirects": {
+      "description": "Exact changelog destinations verified against a native import and the original Git blob.",
+      "type": "object",
+      "additionalProperties": {"type": "string", "pattern": "^[^<>\\r\\n]+$"}
     },
     "deployments": {
       "type": "object",
@@ -662,6 +692,34 @@
     }
   },
   "$defs": {
+    "roadmap_title": {"type": "string", "pattern": "^[^\\r\\n]+$"},
+    "roadmap_acceptance": {
+      "type": "object", "additionalProperties": false,
+      "required": ["title", "path", "state", "event", "validated_at"],
+      "properties": {
+        "title": {"$ref": "#/$defs/roadmap_title"},
+        "path": {"$ref": "#/$defs/roadmap_title"},
+        "state": {"enum": ["validated", "integrated"]},
+        "event": {"enum": ["validated", "revalidated"]},
+        "validated_at": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+        "parent": {
+          "type": "object", "required": ["id", "path", "title"], "additionalProperties": false,
+          "properties": {
+            "id": {"type": "string", "pattern": "^M[0-9]{2,}$"},
+            "path": {"$ref": "#/$defs/roadmap_title"},
+            "title": {"$ref": "#/$defs/roadmap_title"}
+          }
+        },
+        "evidence": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/roadmap_title"}},
+        "progress": {
+          "type": "object", "required": ["validated", "total"], "additionalProperties": false,
+          "properties": {
+            "validated": {"type": "integer", "minimum": 0},
+            "total": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    },
     "consolidation": {
       "type": "object", "required": ["changes"], "additionalProperties": false,
       "properties": {

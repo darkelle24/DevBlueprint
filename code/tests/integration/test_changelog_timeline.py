@@ -254,6 +254,42 @@ def test_undocumented_old_period_keeps_its_place(generated):
     assert rendered.index('<a id="version-2.0.0">') < rendered.index('<a id="version-1.0.0">')
 
 
+def test_navigation_does_not_target_the_document_title(generated):
+    project = Project.load(generated)
+    rules = git_standard.policy(project)
+    sha = "1" * 40
+    data = {"timeline": True, "native_navigation": True, "title": "Version 1.2.0", "entries": {}}
+    text = release_ledger.render_history(project, rules, data, {sha: 0}, read_version=lambda _: ("1.2.0", "known"))
+    assert text.startswith("# Version 1.2.0\n")
+    assert "- [V1.2.0](#version-120-cycle-1)" in text
+    assert "## Version 1.2.0 (cycle 1)" in text
+
+
+def test_normalize_adds_native_navigation_and_preserves_legacy_aliases(generated, invoke):
+    def run(*args, **kwargs):
+        return invoke("--project", generated, "changelog", *args, **kwargs)
+
+    configure(generated, version={"format": "text", "path": "VERSION"})
+    for version in ("1.1.11", "1.11.1"):
+        (generated / "VERSION").write_text(version + "\n", encoding="utf-8")
+        commit(generated, "✨ feat(core): establish version " + version)
+    run("migrate", "--timeline", "--apply")
+    view = generated / "CHANGELOG.md"
+    original = view.read_bytes()
+    assert run("normalize", "--dry-run")["would_change"]
+    assert view.read_bytes() == original
+    assert run("normalize", "--apply")["changed"]
+    text = view.read_text(encoding="utf-8")
+    native = changelog.markdown_anchors(text.replace('<a id=', '<span id='))
+    assert "[← Version précédente : V1.1.11](#version-1111)" in text
+    assert "[Version suivante : V1.11.1 →](#version-1111-cycle-2)" in text
+    assert "[V1.11.1](#version-1111-cycle-2)" in text
+    assert {"version-1111", "version-1111-cycle-2"} <= native
+    assert '<a id="version-1.11.1">' in text
+    assert not run("normalize", "--apply")["changed"]
+    assert not run("generate", "--apply")["changed"]
+
+
 def test_push_rejects_ledger_only_merge_of_uncovered_changes(generated, invoke):
     configure(generated, version={"format": "text", "path": "VERSION"})
     (generated / "VERSION").write_text("1.0.0\n", encoding="utf-8")

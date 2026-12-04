@@ -28,14 +28,12 @@ les métadonnées, valide les liens, déduplique et affiche les noms de fichier
 par catégorie. `blueprint changelog index --json` expose les données
 structurées dans `reference_details`, indexées par SHA.
 
-Pour les anciens blocs, utiliser `blueprint changelog normalize-references
---dry-run --details --json`, examiner le diff et les exceptions, puis relancer
-avec `--apply`. La commande sans `--details` retourne les compteurs et les
-emplacements des exceptions. Les intitulés personnalisés et les destinations
-sont conservés. Une rubrique ambiguë ou contenant un lien cassé est signalée
-et reste intacte. Lorsque le projet utilise le registre, celui-ci garde la
-présentation normalisée et les preuves de publication dans leurs champs
-respectifs. Dans un journal Markdown sans registre, suivre la convention
+Pour l’historique, utiliser `blueprint changelog normalize --dry-run --json`,
+examiner les compteurs et les exceptions, puis appliquer avec `--apply`.
+`--details` fournit le diff. La CLI génère le sommaire et les ancres natives
+depuis le registre. Elle conserve les intitulés personnalisés et ne répare un
+lien supprimé qu’avec une preuve d’import. `normalize-references` ne change
+que la présentation. Dans un journal Markdown sans registre, suivre
 `Changelog-Correction` pour enregistrer la migration dans Git.
 
 Rattacher le registre et sa vue générée dans un commit

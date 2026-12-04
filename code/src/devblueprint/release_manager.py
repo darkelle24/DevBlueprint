@@ -9,7 +9,7 @@ from io import StringIO
 from shlex import split
 from urllib.parse import unquote
 
-from . import audit, changelog, changelog_references, git_standard as git, modules, release_ledger as ledger, versions
+from . import audit, changelog, changelog_redirects, changelog_references, git_standard as git, modules, release_ledger as ledger, release_roadmap, versions
 from .core import Error, Project, atomic_write, portable
 
 
@@ -45,11 +45,13 @@ def publication_evidence(data: dict, shas: list[str], tags: list[dict]) -> tuple
     ordered, invalid = ledger.publication_boundaries(data, index)
     by_tag = {row["tag"]: row for row in tags if row["on_main"] and row["version_matches"]}
     verified = {}
+    last_tag = -1
     for value, item in ordered.items():
         tag = by_tag.get(item["tag"])
         if (tag and tag["version"] == value and tag["commit"] == item["commit"]
-                and index[item["commit"]] >= index[item["through"]]):
+                and index[item["commit"]] >= index[item["through"]] and index[item["commit"]] > last_tag):
             verified[value] = item
+            last_tag = index[item["commit"]]
         else:
             invalid.append(value)
     return verified, invalid
@@ -117,6 +119,8 @@ def lifecycle_issues(project: Project, rules: git.Policy, data: dict, shas: list
         issues.extend({"code": "publication-evidence-mismatch", "version": value} for value in invalid)
         index = ledger.positions(shas)
         start = ledger.editorial_cutoff(data, index)
+        prior_roadmap = None
+        traces = data.get("roadmap_publications", {})
         for value, item in verified.items():
             for name in item.get("openspec", []):
                 if data.get("changes", {}).get(name, {}).get("released_in") != value:
@@ -137,6 +141,12 @@ def lifecycle_issues(project: Project, rules: git.Policy, data: dict, shas: list
 
                     if scope(candidate) != scope(data):
                         issues.append({"code": "publication-scope-mismatch", "version": value})
+            if value in traces:
+                expected = release_roadmap.roadmap_trace(project, prior_roadmap, item["commit"])
+                if item["commit"] != item["through"] or traces[value] != expected:
+                    issues.append({"code": "publication-roadmap-mismatch", "version": value})
+            if release_roadmap.eligible(value):
+                prior_roadmap = item["commit"]
             start = max(start, end)
     return issues
 
@@ -144,6 +154,39 @@ def lifecycle_issues(project: Project, rules: git.Policy, data: dict, shas: list
 def checked_ledger(project: Project, rules: git.Policy, data: dict, shas: list[str]) -> None:
     if issues := lifecycle_issues(project, rules, data, shas):
         raise Error(f"Release reconciliation failed: {issues}")
+
+
+def historical_roadmap(project, rules, data, shas):
+    known = data.get("roadmap_publications", {})
+    added, issues = {}, []
+    tag_records = tags(project, rules, shas)
+    publications, invalid = publication_evidence(data, shas, tag_records)
+    invalid = set(invalid) | {row["version"] for row in lifecycle_issues(project, rules, data, shas, records=tag_records)
+                              if row["code"].startswith("publication-")}
+    boundary = None
+    for value, record in sorted(data["versions"].items(), key=lambda pair: versions.require(pair[0])):
+        if record["status"] == "historical":
+            issues.append({"version": value, "code": "historical-publication-unattested"})
+        if not release_roadmap.eligible(value) or record["status"] != "published":
+            continue
+        if value in invalid or value not in publications:
+            issues.append({"version": value, "code": "historical-publication-boundary-unverified"})
+            boundary = False
+            continue
+        if record["commit"] != record["through"]:
+            issues.append({"version": value, "code": "historical-publication-cutoff-differs-from-tag"})
+        elif boundary is False:
+            issues.append({"version": value, "code": "historical-previous-boundary-unverified"})
+        elif value not in known:
+            trace = release_roadmap.roadmap_trace(project, boundary, record["commit"])
+            issues.extend({"version": value, **row} for row in trace["issues"])
+            if any(trace[group] for group in release_roadmap.GROUPS):
+                added[value] = trace
+        boundary = record["commit"]
+    for value in data.get("deployments", {}):
+        if value not in publications:
+            issues.append({"version": value, "code": "deployment-is-not-publication"})
+    return added, issues
 
 
 def write_views(project: Project, rules: git.Policy, before: dict, data: dict, rendered: str) -> bool:
@@ -211,13 +254,16 @@ def changelog_view(project: Project, rules: git.Policy, *, apply: bool = False, 
     if index_only:
         path = rules.data["changelog"]["path"]
         resolver = changelog_references.Resolver(project, path, "")
+        redirects = changelog_redirects.verified(project, path, "", data.get("reference_redirects", {}))
         references = {
             sha: found for sha, entry in data["entries"].items()
-            if (found := changelog_references.describe(entry["markdown"], resolver))
+            if (found := changelog_references.describe(changelog_references.apply_display(
+                entry["markdown"], data.get("reference_display", {}), redirects), resolver))
         }
         return {"ok": True, "schema_version": 1, "versions": data["versions"], "target": data.get("target"),
                 "changes": data.get("changes", {}), "entries": entry_rows(data, index),
-                "reference_details": references}
+                "reference_details": references, "reference_redirects": data.get("reference_redirects", {}),
+                "roadmap_publications": data.get("roadmap_publications", {})}
     target = project.path(rules.data["changelog"]["path"])
     rendered = ledger.render_history(project, rules, data, index)
     previous = target.read_text(encoding="utf-8-sig") if target.is_file() else None
@@ -384,13 +430,17 @@ def metadata_issues(project: Project, rules: git.Policy, data: dict, shas: list[
     path = rules.data["changelog"]["path"]
     index = ledger.positions(shas)
     history_commits = {}
-    text = rendered if rendered is not None else ledger.render_history(project, rules, data, index)
+    text = rendered if rendered is not None else ledger.render_history(project, rules, data, index, at=at)
     valid = changelog.reference_checker(project, path, text, at)
+    redirects = data.get("reference_redirects", {})
 
     def linked_source(reference: str) -> bool:
         try:
+            href = changelog.project_reference_href(reference, path)
+            if href in redirects:
+                return valid(redirects[href])
             if "://" in reference or "#" in reference or "?" in reference:
-                return valid(changelog.project_reference_href(reference, path))
+                return valid(href)
             for candidate in dict.fromkeys((reference, unquote(reference))):
                 relative = portable(candidate)
                 if at:
@@ -802,10 +852,12 @@ def notes(project: Project, rules: git.Policy, value: str, *, consolidated: bool
     data = require_ledger(project)
     shas = sequence(project, rules)
     checked_ledger(project, rules, data, shas)
-    return render_notes(data, ledger.positions(shas), value, consolidated=consolidated)
+    return render_notes(data, ledger.positions(shas), value, consolidated=consolidated,
+                        path=rules.data["changelog"]["path"])
 
 
-def render_notes(data: dict, index: dict[str, int], value: str, *, consolidated: bool = False) -> str:
+def render_notes(data: dict, index: dict[str, int], value: str, *, consolidated: bool = False,
+                 path="CHANGELOG.md") -> str:
     policy = ledger.settings(data)
     version = ledger.target_version(value, policy)
     if value not in data["versions"]:
@@ -820,7 +872,7 @@ def render_notes(data: dict, index: dict[str, int], value: str, *, consolidated:
                    and versions.require(other).truncate() == version}
     if record["status"] in {"planned", "in-development"}:
         groups.add(None)
-    lines = ledger.version_section(value, record, policy)
+    lines = ledger.version_section(value, record, policy, trace=data.get("roadmap_publications", {}).get(value), path=path)
     grouped = {}
     cutoff = ledger.editorial_cutoff(data, index)
     for row in entry_rows(data, index):

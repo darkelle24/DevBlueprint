@@ -224,6 +224,24 @@ Commiter la source et le journal généré ensemble après revue. Les vues de
 roadmap sont calculées depuis le registre intégré et Git ; aucun numéro
 futur ni état de tâche n’est ajouté à la roadmap par cette opération.
 
+### Tracer les validations livrées
+
+Pour une stable majeure ou mineure, `record-publication` compare les états
+de la roadmap sur le premier parent, jusqu’au SHA tagué et depuis la dernière
+publication majeure ou mineure pertinente. Une transition vers `validated`
+ou `integrated` est retenue si l’état est toujours accepté au tag et si les
+documents probants sont présents. Un nouvel état `tested`, une mention dans
+un commit, une cible prévisionnelle et un déploiement ne sont pas des preuves
+de validation. Un retour observé vers un état non accepté, puis vers un état
+accepté, est une revalidation. Des transitions internes à une branche qui
+ne sont pas observables au premier parent ne sont pas déduites.
+
+Le registre fige le titre, le chemin, l’état, le parent, le SHA de la
+transition et les références probantes. Le changelog et les notes rendent
+uniquement les sections non vides. Les archives éditoriales sans tag et
+preuve de publication sont signalées par `blueprint changelog normalize`.
+Cette commande ne lit pas la roadmap de travail pour enrichir l’historique.
+
 ### Décrire la compatibilité
 
 Ajouter `compatibility_notes` aux entrées ou à la fiche de release pour

@@ -303,20 +303,35 @@ def describe(markdown, resolver):
     return list(references.values())
 
 
-def apply_display(text, replacements):
-    if not replacements:
+def redirect_link(line, redirects):
+    try:
+        label, angled, plain = link_parts(line)
+    except ValueError:
+        return line
+    if not (destination := redirects.get(angled or plain)):
+        return line
+    return f"{line[:2]}[{label}](<{destination}>)"
+
+
+def apply_display(text, replacements, redirects=None):
+    redirects = redirects or {}
+    if not replacements and not redirects:
         return text
     lines = text.splitlines(keepends=True)
     for start, end, _, body in reversed(list(blocks(text))):
+        effective = [redirect_link(line, redirects) for line in body] if redirects else body
+        rendered = effective
         if replacement := replacements.get(fingerprint(body)):
             try:
-                if not body or destinations(body) != destinations(replacement.split("\n")):
+                rendered = [redirect_link(line, redirects) for line in replacement.split("\n")]
+                if not body or destinations(effective) != destinations(rendered):
                     raise ValueError
             except ValueError:
                 raise Error("Invalid changelog reference display replacement") from None
+        if rendered != body:
             first = lines[start]
             newline = first[len(first.rstrip("\r\n")):] or "\n"
             last = lines[end - 1]
             ending = last[len(last.rstrip("\r\n")):]
-            lines[start:end] = [replacement.replace("\n", newline) + ending]
+            lines[start:end] = [newline.join(rendered) + ending]
     return "".join(lines)

@@ -91,23 +91,31 @@ sont classées avec les spécifications. Les fichiers `design.md` de ces
 archives rejoignent la conception.
 
 ~~~shell
-blueprint changelog normalize-references --dry-run --details --json
-blueprint changelog normalize-references --apply --json
+blueprint changelog normalize --dry-run --json
+blueprint changelog normalize --apply --json
 blueprint changelog validate
 ~~~
 
-La simulation montre uniquement le diff des rubriques de références. Les
-rubriques contenant un lien cassé ou une syntaxe ambiguë sont signalées et
-préservées. Les intitulés personnalisés pertinents et les destinations
-historiques sont conservés. Dans le journal généré, le registre mémorise
-la présentation par empreinte de rubrique afin que la vue puisse être
-régénérée et que les preuves de publication conservent leurs entrées
-sources. Dans un journal Markdown sans registre, documentez la
-normalisation avec le trailer `Changelog-Correction` lors du commit.
+Ajoutez `--details` pour le diff. `normalize-references` reste disponible
+pour ne traiter que la présentation et conserver toutes les destinations.
+`normalize` redirige une référence supprimée uniquement si un import natif
+unique reproduit le blob Git original et si le fragment est encore valide.
+Les rubriques ambiguës et les liens sans correspondance restent signalés.
+Le registre conserve les entrées originales, les intitulés personnalisés et
+la présentation par empreinte. Sans registre, la normalisation ne reconstruit
+pas la navigation ni les publications ; documentez la correction dans Git
+avec le trailer `Changelog-Correction`.
 
 `blueprint changelog index --json` fournit `reference_details` par SHA, avec
-le chemin, le nom, la catégorie, et les identifiants documentaires, de
-jalon ou de fonctionnalité lorsqu’ils sont disponibles.
+le chemin, le nom, la catégorie et les identifiants documentaires disponibles.
+Il expose aussi `reference_redirects` et `roadmap_publications`, joints à
+`versions` par numéro de version pour la date et le SHA de publication.
+
+En mode continu, la navigation et le sommaire de `normalize` ciblent les
+ancres natives des titres `Version …`. Deux périodes qui produisent la même
+ancre reçoivent des titres distincts. Les ancres HTML à points restent des
+alias pour les anciens liens. Les archives éditoriales non attestées ne sont
+pas assimilées à des périodes de publication.
 
 ### Intégrer une branche documentée
 
