@@ -7,6 +7,32 @@
 
 ---
 
+<!-- blueprint:commit ed410df9ff42908fb973d921c9b0035b6ad8d901 -->
+## ✨ feat(roadmap): introduire le contexte natif de développement
+
+Date : 2026-12-04 · Version : [V1.0.0](#version-1.0.0)
+Commit : [`ed410df9ff42`](https://github.com/darkelle24/DevBlueprint/commit/ed410df9ff42908fb973d921c9b0035b6ad8d901)
+
+### Résumé
+
+La roadmap prépare le cycle de développement natif et la CLI fournit un premier contexte ciblé sans lancer OpenSpec.
+
+### ✨ Fonctionnalités
+
+- ✨ feat(roadmap): Lire les documents utiles au démarrage ou à la reprise et signaler les fichiers absents et les textes tronqués.
+
+### 📝 Documentation
+
+- 📝 docs(roadmap): Planifier des dossiers natifs, la reprise et une transition non destructive qui préserve les contrôles OpenSpec jusqu’à qualification.
+
+### ✅ Tests
+
+- ✅ test(roadmap): Vérifier la résolution des identifiants, les limites UTF-8 et la conservation des prompts des projets enfants lors d’une mise à jour Copier.
+
+### Références et traçabilité
+
+- [Référence 1](<docs/design/des-110-cycle-de-d-veloppement-natif.md>)
+
 <!-- blueprint:commit bfb30d565b6490984d5fe0fd41015cbfb9b7123b -->
 ## 📝 docs(roadmap): planifier le moteur universel de tests
 
