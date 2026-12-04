@@ -9,12 +9,18 @@ Après un commit ordinaire, appelez `blueprint changelog record --input
 <fichier.json> --json` (`-` pour stdin, `HEAD` par défaut). Fournissez `summary`
 et `changes` (objets `type`, `description`, `scopes` facultatifs). Ajoutez
 `references`, `migrations`, `compatibility` ou `version_summary` au besoin.
+Pour les références, fournissez les chemins depuis la racine, avec les
+ancres utiles. La CLI valide, classe et formate les liens.
 Ne fournissez ni Markdown ni métadonnées Git. Si `ok` vaut `true`, ne relancez
 pas la génération. Sinon, corrigez les champs de `issues` et réessayez.
 
 Pour un vrai merge, prévisualisez avec `blueprint changelog merge --source
 <branche> --target <cible> --compact --json`, puis finalisez avec `--commit
 <SHA> --apply --compact --json`. Ne résumez pas de nouveau les entrées intégrées.
+
+Pour normaliser les références historiques, utilisez `blueprint changelog
+normalize-references --dry-run --details --json`, puis `--apply` après
+contrôle. Traitez uniquement les exceptions signalées.
 
 Pour adopter le mode continu, reprendre une opération ou traiter une rupture,
 consultez le [standard](../../../.blueprint/instructions/git/changelog.md).

@@ -66,6 +66,8 @@ def test_no_ff_merge_keeps_target_and_each_origin(generated, invoke, bump, neste
         data = read_yaml(path)
         for item in run("missing", code=1)["missing"]:
             markdown = entry(item).split("\n", 1)[1]
+            if item["sha"] in {a, b}:
+                markdown += "\n#### Références et traçabilité\n\n- [Référence 1](<feature.txt>)\n"
             if nested and item["sha"] == b:
                 markdown += "\n#### 📝 Documentation\n\n" + "".join(
                     f"- 📝 docs(fixture): Document item {i}.\n" for i in range(50))
@@ -147,6 +149,11 @@ def test_no_ff_merge_keeps_target_and_each_origin(generated, invoke, bump, neste
     assert not run("merge", "--commit", sha, "--apply")["changed"]
     assert run("validate")["ok"]
     result = rendered.read_text(encoding="utf-8")
+    assert result.count("- [feature.txt](<feature.txt>)") == 1
+    migrated = run("normalize-references", "--apply")
+    assert migrated["references_migrated"] == 2
+    assert not run("generate", "--apply")["changed"]
+    assert not run("normalize-references")["would_change"]
     assert result.index(sha) < result.index(direct)
     if bump:
         assert f"**Version actuelle : [V{bump}](#version-{bump})**" in result
@@ -199,8 +206,8 @@ def test_record_needs_only_semantics_and_is_atomic_on_error(generated, invoke, t
     invalid = run("record", "--input", payload, code=1)
     assert invalid["issues"][0]["field"] == "summary"
     assert (ledger_path.read_bytes(), view.read_bytes()) == before
-    (generated / "guide.md").write_text("# Étape finale\n", encoding="utf-8")
-    contents["references"] = ["guide.md#étape-finale"]
+    (generated / "guide [été] (2)#1.md").write_text("# Étape finale\n", encoding="utf-8")
+    contents["references"] = ["guide [été] (2)%231.md#étape-finale"] * 2
     payload.write_text(json.dumps(contents), encoding="utf-8")
     assert run("record", "--input", payload, "--commit", "absent-ref", code=1)["issues"] == [
         {"code": "commit-unavailable", "field": "commit"}]
@@ -213,6 +220,10 @@ def test_record_needs_only_semantics_and_is_atomic_on_error(generated, invoke, t
     text = view.read_text(encoding="utf-8")
     assert "✨ feat(core): establish the product" in text
     assert "✅ test(core): Vérifier le catalogue." in text
+    assert text.count(
+        r"- [guide \[été\] (2)#1.md](<guide%20%5B%C3%A9t%C3%A9%5D%20%282%29%231.md#étape-finale>)"
+    ) == 1
+    assert run("index")["reference_details"][oid][0]["path"] == "guide [été] (2)#1.md"
     assert "· Version : [V1.2.0](#version-1.2.0)" in text
     assert run("validate")["ok"]
 

@@ -17,6 +17,12 @@
       "type": "string"
     },
     "timeline": {"type": "boolean"},
+    "reference_display": {
+      "description": "Normalized presentation of historical reference blocks, keyed by SHA-256 of their source body.",
+      "type": "object",
+      "propertyNames": {"pattern": "^[0-9a-f]{64}$"},
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
     "deployments": {
       "type": "object",
       "additionalProperties": {

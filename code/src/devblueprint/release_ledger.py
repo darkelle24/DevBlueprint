@@ -8,7 +8,7 @@ from functools import lru_cache
 
 import yaml
 
-from . import changelog, git_standard as git, versions
+from . import changelog, changelog_references, git_standard as git, versions
 from .core import Error, Project, atomic_write, bundled, check, parse_yaml, read_yaml
 
 
@@ -465,6 +465,13 @@ def version_navigation(data: dict, index: dict[str, int], read_version):
 
 
 def render_history(project: Project, rules: git.Policy, data: dict, index: dict[str, int], *, read_version=None) -> str:
+    return changelog_references.apply_display(
+        render_history_source(project, rules, data, index, read_version=read_version),
+        data.get("reference_display", {}),
+    )
+
+
+def render_history_source(project: Project, rules: git.Policy, data: dict, index: dict[str, int], *, read_version=None) -> str:
     if not data.get("timeline"):
         return render(data, index)
     lookup = read_version or (lambda sha: changelog.version(project.root, rules, sha))

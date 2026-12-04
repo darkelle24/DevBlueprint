@@ -1,0 +1,322 @@
+"""Classify documentary references and render their changelog presentation."""
+
+import re
+from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass
+from functools import lru_cache
+from hashlib import sha256
+from pathlib import PurePosixPath
+from posixpath import dirname, join, normpath
+from urllib.parse import unquote, urlsplit
+
+from . import changelog, documentation
+from .core import Error, portable
+
+
+CATEGORIES = {
+    "milestone": "🎯 Jalons",
+    "feature": "🚀 Fonctionnalités",
+    "prompt": "📝 Prompts",
+    "audit": "🔍 Audits et revues",
+    "test": "🧪 Tests et rapports de tests",
+    "design": "🏗️ Conception et architecture",
+    "specification": "📋 Spécifications",
+    "documentation": "📚 Documentation",
+    "decision": "📐 Décisions techniques",
+    "migration": "🔄 Guides de migration",
+    "other": "🔗 Autres références",
+}
+DOCUMENT_TYPES = {
+    "decision": "decision", "design": "design", "architecture": "design",
+    "review": "audit", "guide": "documentation", "discussion": "documentation",
+    "reference": "documentation",
+    "milestone": "milestone", "feature": "feature", "prompt": "prompt", "specification": "specification",
+    "technical_design": "design", "audit": "audit", "tests": "test", "validation": "test",
+    "migration_report": "migration", "request": "documentation", "progress": "documentation",
+}
+DIRECTORIES = {
+    "prompts": "prompt", "audits": "audit", "reviews": "audit", "tests": "test",
+    "test-reports": "test", "design": "design", "architecture": "design",
+    "specs": "specification", "specifications": "specification", "decisions": "decision",
+    "migration": "migration", "migrations": "migration", "guides": "documentation",
+    "reference": "documentation", "discussions": "documentation", "tags": "documentation",
+}
+STEMS = {
+    "prompt": "prompt", "audit": "audit", "tests": "test", "test": "test", "design": "design",
+    "architecture": "design", "spec": "specification", "specs": "specification", "specification": "specification",
+    "decision": "decision", "migration": "migration", "requests": "documentation",
+    "progress": "documentation",
+}
+ROADMAP_PATH = re.compile(r"(M[0-9]+)(?:/(F[0-9]+))?/", re.IGNORECASE)
+GENERIC = re.compile(r"R[ée]f[ée]rence\s+[0-9]+", re.IGNORECASE)
+GROUPS = {f"**{label} :**" for label in CATEGORIES.values()}
+GROUP_HEADING = re.compile(r"^\*\*[^*]+ :\*\*$")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+BOUNDARY = re.compile(r"^ {0,3}(?:#{1,6}(?:\s|$)|<!--|(?:[-*_][ \t]*){3,}$|\*\*.+\*\*[ \t]*$)")
+ESCAPE_LABEL = re.compile(r"[\\\[\]`*_&<>!]|[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
+
+@dataclass(frozen=True)
+class Reference:
+    destination: str
+    path: str | None
+    name: str
+    category: str
+    document_id: str | None = None
+    milestone: str | None = None
+    feature: str | None = None
+
+
+@dataclass(frozen=True)
+class Link:
+    reference: Reference
+    destination: str
+    label: str | None = None
+
+
+def classify(path, metadata, roadmap_ids, documentation_path):
+    stem = path.stem.casefold()
+    milestone, feature = roadmap_ids
+    if metadata:
+        # A registered guide can declare its subject through the existing tags.
+        if metadata["type"] == "guide" and ("migration" in metadata["tags"]
+                                              or re.search(r"(?:^|[-_])(?:migration|migrer)(?:[-_]|$)", stem)):
+            return "migration"
+        if category := DOCUMENT_TYPES.get(metadata["type"]):
+            return category
+    if feature and stem in {feature.casefold(), feature.rsplit("-", 1)[-1].casefold()}:
+        return "feature"
+    if milestone and stem == milestone.casefold():
+        return "milestone"
+    if path.parts and path.parts[0].casefold() == "openspec":
+        if stem == "design":
+            return "design"
+        if stem in {"proposal", "tasks", "spec"} or "specs" in path.parts:
+            return "specification"
+    for folder in reversed(path.parts[:-1]):
+        if folder.casefold() in DIRECTORIES:
+            return DIRECTORIES[folder.casefold()]
+    if stem in STEMS:
+        return STEMS[stem]
+    for prefix, category in (("test_", "test"), ("test-", "test"), ("audit-", "audit"),
+                             ("prompt-", "prompt"), ("migration-", "migration")):
+        if stem.startswith(prefix):
+            return category
+    return "documentation" if milestone or path.is_relative_to(documentation_path) else "other"
+
+
+class Resolver:
+    def __init__(self, project, changelog_path, content, at=None):
+        self.project = project
+        self.changelog_path = changelog_path
+        self.at = at
+        self.valid = changelog.reference_checker(project, changelog_path, content, at)
+        self.resolve = lru_cache(maxsize=None)(self.resolve)
+        self.metadata = lru_cache(maxsize=None)(self.metadata)
+
+    def metadata(self, relative):
+        try:
+            if self.at:
+                text = changelog.snapshot(self.project.root, self.at, relative)
+                return documentation.parse_markdown_metadata(text) if text is not None else None
+            local = self.project.path(relative)
+            return documentation.markdown_metadata(local) if local.is_file() else None
+        except (Error, OSError, UnicodeError):
+            return None
+
+    def resolve(self, destination):
+        parsed = urlsplit(destination)
+        if parsed.scheme or parsed.netloc:
+            return Reference(destination, None, PurePosixPath(unquote(parsed.path)).name or parsed.hostname or destination,
+                             "other")
+        relative = normpath(join(dirname(self.changelog_path), unquote(parsed.path))) if parsed.path else self.changelog_path
+        if relative != ".":
+            relative = portable(relative)
+        path = PurePosixPath(relative)
+        metadata = self.metadata(relative) if path.suffix.casefold() == ".md" else None
+        doc_path = self.project.logical("documentation")
+        prefix = doc_path + "/roadmap/"
+        milestone = feature = None
+        if relative.startswith(prefix):
+            if match := ROADMAP_PATH.match(relative[len(prefix):]):
+                milestone = match[1].upper()
+                feature = f"{milestone}-{match[2].upper()}" if match[2] else None
+            elif re.fullmatch(r"M[0-9]+", path.stem, re.IGNORECASE):
+                milestone = path.stem.upper()
+        if metadata and (owner := metadata.get("owner")):
+            milestone = owner.split("-", 1)[0]
+            feature = owner if owner != milestone else None
+        return Reference(destination, relative, path.name or self.project.root.name,
+                         classify(path, metadata, (milestone, feature), doc_path), metadata["id"] if metadata else None,
+                         milestone, feature)
+
+    def from_path(self, path):
+        if any(ord(char) < 32 for char in path):
+            raise ValueError("Invalid reference")
+        href = changelog.project_reference_href(path, self.changelog_path)
+        if any(c in href for c in "<> ") or not self.valid(href):
+            raise ValueError("Invalid reference")
+        return Link(self.resolve(href), f"<{href}>")
+
+
+def escape_label(value):
+    return ESCAPE_LABEL.sub(
+        lambda match: "\\" + match[0] if match[0].isascii() and match[0].isprintable()
+        else f"&#{ord(match[0])};", value,
+    )
+
+
+def link_parts(line):
+    match = re.fullmatch(r"[-*+] (.+)", line)
+    if match is None or (link := changelog.LINK.fullmatch(match[1])) is None or match[1].startswith("!"):
+        raise ValueError("unsupported-reference")
+    return link.groups()
+
+
+def read_link(line, resolver, *, validate=True):
+    label, angled, plain = link_parts(line)
+    href = angled or plain
+    review = re.match(r"REV-[0-9]{3,}(?=\s|$)", label)
+    if validate and not resolver.valid(href, review[0] if review else None):
+        raise ValueError("broken-reference")
+    ref = resolver.resolve(href)
+    display = escape_label(ref.name)
+    if GENERIC.fullmatch(label) or label == display or (
+        ref.path and label.startswith(display + " — ") and any(
+            label == display + " — " + escape_label("/".join(PurePosixPath(ref.path).parts[i:-1]) or ".")
+            for i in range(len(PurePosixPath(ref.path).parts))
+        )
+    ):
+        label = None
+    return Link(ref, f"<{href}>" if angled else href, label)
+
+
+def labels(links):
+    paths = defaultdict(set)
+    for link in links:
+        ref = link.reference
+        if ref.path:
+            paths[ref.name.casefold()].add(ref.path)
+
+    for link in links:
+        ref = link.reference
+        label = link.label or escape_label(ref.name)
+        candidates = paths[ref.name.casefold()]
+        if ref.path and len(candidates) > 1:
+            parents = PurePosixPath(ref.path).parts[:-1]
+            depth = 1
+            while parents and depth < len(parents) and any(
+                PurePosixPath(other).parts[:-1][-depth:] == parents[-depth:] for other in candidates - {ref.path}
+            ):
+                depth += 1
+            location = "/".join(parents[-depth:]) or "."
+            suffix = f" — {escape_label(location)}"
+            if not label.endswith(suffix):
+                label += suffix
+        yield label
+
+
+def render(links, *, annotated=()):
+    groups = defaultdict(list)
+    links = list(links)
+    ordered = sorted(zip(links, labels(links)), key=lambda row: (
+        row[0].reference.name.casefold(), row[0].reference.path or "", row[0].destination, row[1]
+    ))
+    for link, label in ordered:
+        line = f"- [{label}]({link.destination})"
+        groups[link.reference.category].append(line)
+    if annotated:
+        groups["other"].extend(sorted(annotated))
+    lines = []
+    for category, title in CATEGORIES.items():
+        if category in groups:
+            lines.extend([f"**{title} :**", "", *groups[category], ""])
+    return lines[:-1]
+
+
+def blocks(text):
+    """Yield spans of reference bodies, excluding their surrounding blank lines."""
+    lines = text.splitlines(keepends=True)
+    tokens = [line.rstrip("\r\n") for line in lines]
+    if tokens:
+        tokens[0] = tokens[0].removeprefix("\ufeff")
+    fence = None
+    comment = False
+    start = None
+    subject = None
+    for i, line in enumerate([*tokens, "##"]):
+        if comment and i < len(tokens):
+            comment = "-->" not in line
+            continue
+        if fence and i < len(tokens):
+            token = FENCE.match(line)
+            if token and token[1].startswith(fence) and not token[2].strip():
+                fence = None
+            continue
+        if start is not None and BOUNDARY.match(line) and not line.endswith(" :**"):
+            end = i
+            while end > start and not tokens[end - 1].strip():
+                end -= 1
+            yield start, end, subject, tokens[start:end]
+            start = None
+        if token := FENCE.match(line):
+            fence = token[1]
+        elif line.lstrip().startswith("<!--") and "-->" not in line:
+            comment = True
+        elif marker := changelog.MARKER.fullmatch(line):
+            subject = marker[1]
+        elif line == changelog.END:
+            subject = None
+        elif line in changelog.REFERENCE_HEADINGS:
+            start = i + 1
+            while start < len(tokens) and not tokens[start].strip():
+                start += 1
+
+
+def fingerprint(lines):
+    return sha256("\n".join(lines).encode("utf-8")).hexdigest()
+
+
+def destinations(lines):
+    return Counter(link_parts(line)[1:] for line in dict.fromkeys(lines) if line.strip() and not GROUP_HEADING.fullmatch(line))
+
+
+def presentation_signature(markdown):
+    """Keep the original links and prose while ignoring category presentation."""
+    lines = markdown.splitlines(keepends=True)
+    references = []
+    for start, end, _, body in reversed(list(blocks(markdown))):
+        references.append(Counter(line for line in body if line.strip() and not GROUP_HEADING.fullmatch(line)))
+        del lines[start:end]
+    return "".join(lines), references
+
+
+def describe(markdown, resolver):
+    references = {}
+    for _, _, _, body in blocks(markdown):
+        for line in body:
+            try:
+                reference = read_link(line, resolver, validate=False).reference
+            except (ValueError, Error):
+                continue
+            references.setdefault(reference.destination, asdict(reference))
+    return list(references.values())
+
+
+def apply_display(text, replacements):
+    if not replacements:
+        return text
+    lines = text.splitlines(keepends=True)
+    for start, end, _, body in reversed(list(blocks(text))):
+        if replacement := replacements.get(fingerprint(body)):
+            try:
+                if not body or destinations(body) != destinations(replacement.split("\n")):
+                    raise ValueError
+            except ValueError:
+                raise Error("Invalid changelog reference display replacement") from None
+            first = lines[start]
+            newline = first[len(first.rstrip("\r\n")):] or "\n"
+            last = lines[end - 1]
+            ending = last[len(last.rstrip("\r\n")):]
+            lines[start:end] = [replacement.replace("\n", newline) + ending]
+    return "".join(lines)

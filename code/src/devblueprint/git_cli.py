@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import audit, changelog, changelog_merge, changelog_record, git_standard as git, release, release_ledger, release_manager, versions
+from . import audit, changelog, changelog_merge, changelog_migration, changelog_record, git_standard as git, release, release_ledger, release_manager, versions
 from .core import Error, Project, portable
 
 
@@ -52,6 +52,11 @@ def register(commands, action):
     migrate = action(group, "migrate", "preview or adopt the structured changelog")
     migrate.add_argument("--apply", action="store_true")
     migrate.add_argument("--timeline", action="store_true", help="adopt continuous, branch-local history")
+    normalize = action(group, "normalize-references", "normalize historical changelog references")
+    effect = normalize.add_mutually_exclusive_group()
+    effect.add_argument("--apply", action="store_true", help="write the validated migration")
+    effect.add_argument("--dry-run", action="store_true", help="preview without writing (default)")
+    normalize.add_argument("--details", action="store_true", help="include a reference-only diff and diagnostics")
     generate = action(group, "generate", "render the changelog deterministically")
     generate.add_argument("--apply", action="store_true")
     merge = action(group, "merge", "preview or finalize consolidation without changing Git history")
@@ -238,6 +243,9 @@ def execute(arguments, project: Project) -> dict | str:
         if operation == "migrate":
             return release_ledger.migrate(project, rules, release_manager.sequence(project, rules, worktree=True),
                                           apply=arguments.apply, timeline=arguments.timeline)
+        if operation == "normalize-references":
+            return changelog_migration.normalize_references(project, rules, apply=arguments.apply,
+                                                            details=arguments.details)
         if operation in {"generate", "index"}:
             return release_manager.changelog_view(project, rules, apply=getattr(arguments, "apply", False),
                                                   index_only=operation == "index")

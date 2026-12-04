@@ -9,7 +9,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from . import changelog, changelog_merge, git_standard as git, release_ledger as ledger, release_manager
+from . import changelog, changelog_merge, changelog_references, git_standard as git, release_ledger as ledger, release_manager
 from .core import Error, bundled, read_json
 
 
@@ -76,7 +76,7 @@ def semantic_issues(payload):
             or "<!--" in value or "-->" in value or (field == "summary" and BLOCK_START.match(value))]
 
 
-def format_entry(project, rules, item, details, payload, current_view):
+def format_entry(project, rules, item, details, payload, current_view, *, legacy_references=False):
     parsed = git.SUBJECT.fullmatch(item.message.splitlines()[0]) if item.message else None
     if not parsed or not git.committed_message(project.root, rules, item)["ok"]:
         return None, [issue("invalid-commit-subject", "commit")]
@@ -107,19 +107,16 @@ def format_entry(project, rules, item, details, payload, current_view):
         category = "Ruptures de compatibilité" if line_break else CATEGORIES.get(kind, kind)
         line = f"{glyph} {kind}({scopes}){'!' if line_break else ''}: {change['description'].strip()}"
         categories.setdefault(f"{glyph} {category}", {}).setdefault(line, None)
-    valid = changelog.reference_checker(project, rules.data["changelog"]["path"], current_view, None)
+    resolver = changelog_references.Resolver(project, rules.data["changelog"]["path"], current_view)
     links = {}
     for key in ("references", "migrations"):
         for i, path in enumerate(payload.get(key, [])):
             try:
-                href = changelog.project_reference_href(path, rules.data["changelog"]["path"])
-                allowed = not any(c in href for c in "<>\r\n\t ") and valid(href)
-                if not allowed:
-                    raise ValueError
+                link = resolver.from_path(path)
             except (ValueError, Error):
                 issues.append(issue("invalid-reference", f"{key}[{i}]"))
                 continue
-            links.setdefault(href, f"- [Référence {len(links) + 1}](<{href}>)")
+            links.setdefault(link.reference.destination, link)
     if issues:
         return None, issues
     lines = [f"### {item.message.splitlines()[0]}"]
@@ -141,7 +138,10 @@ def format_entry(project, rules, item, details, payload, current_view):
             lines += ["**BREAKING CHANGE**", ""]
         lines += [f"> {line.strip()}" for line in warn]
     if links:
-        lines += ["", f"#### {changelog.REFERENCE_SECTION}", "", *links.values()]
+        rows = [f"- [Référence {i}](<{href}>)" for i, href in enumerate(links, 1)] if legacy_references else (
+            changelog_references.render(links.values())
+        )
+        lines += ["", f"#### {changelog.REFERENCE_SECTION}", "", *rows]
     entry = {"markdown": "\n".join(lines) + "\n"}
     for key in ("references", "migrations"):
         if payload.get(key):
@@ -184,8 +184,12 @@ def record(project, rules, *, input_path, commit_ref, preview, details):
             entry, issues = format_entry(project, rules, item, metadata, payload, current_view)
             if issues:
                 return fail(*issues)
-            if before["entries"].get(sha, entry) != entry:
-                return fail(issue("entry-already-exists", "commit"))
+            existing = before["entries"].get(sha)
+            if existing is not None and existing != entry:
+                legacy, _ = format_entry(project, rules, item, metadata, payload, current_view, legacy_references=True)
+                if existing != legacy:
+                    return fail(issue("entry-already-exists", "commit"))
+                entry = existing
             after = before | {"entries": before["entries"] | {sha: entry}}
             ledger.validate(after)
             rendered = ledger.render_history(project, rules, after, index, read_version=read_version)

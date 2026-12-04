@@ -22,6 +22,22 @@ indique si les fichiers ont changé. En cas d’interruption, relancer avec
 n’est pas remplacée. Sans JSON, `missing`, `draft` et `validate` restent des
 outils de diagnostic, notamment pour le format historique.
 
+Pour `references` et `migrations`, fournir les chemins et les ancres utiles.
+Encoder `#` en `%23` lorsqu’il appartient au nom du fichier. La CLI résout
+les métadonnées, valide les liens, déduplique et affiche les noms de fichier
+par catégorie. `blueprint changelog index --json` expose les données
+structurées dans `reference_details`, indexées par SHA.
+
+Pour les anciens blocs, utiliser `blueprint changelog normalize-references
+--dry-run --details --json`, examiner le diff et les exceptions, puis relancer
+avec `--apply`. La commande sans `--details` retourne les compteurs et les
+emplacements des exceptions. Les intitulés personnalisés et les destinations
+sont conservés. Une rubrique ambiguë ou contenant un lien cassé est signalée
+et reste intacte. Lorsque le projet utilise le registre, celui-ci garde la
+présentation normalisée et les preuves de publication dans leurs champs
+respectifs. Dans un journal Markdown sans registre, suivre la convention
+`Changelog-Correction` pour enregistrer la migration dans Git.
+
 Rattacher le registre et sa vue générée dans un commit
 `docs(changelog)` réservé aux fichiers du journal. Le crochet de message
 ne connaît pas le SHA avant la création du commit ; CI contrôle la couverture.

@@ -7,8 +7,9 @@ from contextlib import nullcontext, redirect_stderr
 from copy import deepcopy
 from io import StringIO
 from shlex import split
+from urllib.parse import unquote
 
-from . import audit, changelog, git_standard as git, modules, release_ledger as ledger, versions
+from . import audit, changelog, changelog_references, git_standard as git, modules, release_ledger as ledger, versions
 from .core import Error, Project, atomic_write, portable
 
 
@@ -208,8 +209,15 @@ def changelog_view(project: Project, rules: git.Policy, *, apply: bool = False, 
         checked_ledger(project, rules, data, shas)
     index = ledger.positions(shas)
     if index_only:
+        path = rules.data["changelog"]["path"]
+        resolver = changelog_references.Resolver(project, path, "")
+        references = {
+            sha: found for sha, entry in data["entries"].items()
+            if (found := changelog_references.describe(entry["markdown"], resolver))
+        }
         return {"ok": True, "schema_version": 1, "versions": data["versions"], "target": data.get("target"),
-                "changes": data.get("changes", {}), "entries": entry_rows(data, index)}
+                "changes": data.get("changes", {}), "entries": entry_rows(data, index),
+                "reference_details": references}
     target = project.path(rules.data["changelog"]["path"])
     rendered = ledger.render_history(project, rules, data, index)
     previous = target.read_text(encoding="utf-8-sig") if target.is_file() else None
@@ -381,10 +389,16 @@ def metadata_issues(project: Project, rules: git.Policy, data: dict, shas: list[
 
     def linked_source(reference: str) -> bool:
         try:
-            if "://" in reference or "#" in reference:
+            if "://" in reference or "#" in reference or "?" in reference:
                 return valid(changelog.project_reference_href(reference, path))
-            reference = portable(reference)
-            return bool(changelog.snapshot_bytes(project.root, at, reference) is not None) if at else project.path(reference).is_file()
+            for candidate in dict.fromkeys((reference, unquote(reference))):
+                relative = portable(candidate)
+                if at:
+                    if changelog.snapshot_bytes(project.root, at, relative) is not None:
+                        return True
+                elif project.path(relative).is_file():
+                    return True
+            return False
         except (Error, ValueError):
             return False
 

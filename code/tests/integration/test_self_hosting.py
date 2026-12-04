@@ -11,8 +11,9 @@ from zipfile import ZipFile
 import pytest
 
 from conftest import commit
-from devblueprint.core import TEMPLATE_DIRECTORY, Project, atomic_write, git, read_yaml
+from devblueprint.core import TEMPLATE_DIRECTORY, Project, atomic_write, git, json_text, read_yaml
 from devblueprint.distribution import files, manifest, owner, read_base
+from devblueprint.modules import text_hash
 
 
 CHECKOUT = Path(__file__).resolve().parents[3]
@@ -35,6 +36,16 @@ def self_host(tmp_path):
             shutil.copytree(source, destination, ignore=EXCLUDED)
         else:
             shutil.copyfile(source, destination)
+    # Model a clean installed release in the disposable checkout. A newer
+    # template can change a managed file that was previously patched in the
+    # real checkout. Keep shared baselines so their conflicts are exercised.
+    project = Project.load(root)
+    installed = read_base(project)
+    for relative, record in installed["files"].items():
+        path = project.path(relative)
+        if record["owner"] == "managed" and path.is_file():
+            record["sha256"] = text_hash(path.read_bytes())
+    atomic_write(root / ".blueprint/base.json", json_text(installed))
     git(root, "init", "--quiet")
     commit(root, "Self-hosted checkout with installed stable blueprint")
     return root
@@ -115,6 +126,8 @@ def test_self_update_from_own_git_commit_preserves_all_project_code(self_host, t
         assert (path.read_bytes() if path.exists() else None) == previous
     assert (self_host / version_file).read_text(encoding="utf-8").strip() == candidate
     assert record_schema in read_base(Project.load(self_host))["files"]
+    release_schema = ".blueprint/schemas/release-ledger.schema.json"
+    assert (self_host / release_schema).read_bytes() == (child / release_schema).read_bytes()
     assert {name: file.read_bytes() for name, file in files(self_host / "code").items()} == before
     assert invoke("--project", self_host, "validate", "--contracts-only")["ok"]
     assert git(self_host, "rev-parse", "HEAD") == backup

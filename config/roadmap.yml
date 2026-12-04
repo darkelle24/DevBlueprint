@@ -1100,6 +1100,24 @@ features:
     - M04-F05
     - M04-F08
     - M01-F05
+  M04-F10:
+    name: Références documentaires du changelog
+    objective: Classer les références et normaliser l’historique par la CLI.
+    scope:
+    - Génération, consolidation et migration des rubriques de références.
+    - Résolution des métadonnées et export de références structurées.
+    state: tested
+    targets: []
+    priority: important
+    compatibility: Préserver les destinations et les preuves Git de commit, de merge et de publication.
+    criteria:
+    - Vérifier une migration idempotente et limitée aux références.
+    - Classer les documents natifs et les références historiques OpenSpec.
+    audit: functional
+    documents:
+    - docs/roadmap/M04/F10/F10.md
+    depends_on:
+    - M02-F17
   M04-F99:
     name: Automatisation intelligente et audits — aboutissement
     objective: Exécuter un parcours traçable du design à la release, avec revues et reprises.

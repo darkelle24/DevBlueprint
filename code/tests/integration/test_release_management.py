@@ -144,6 +144,7 @@ def test_record_publication_uses_exact_qualified_tag(generated, invoke, later_co
     data = read_yaml(path)
     if legacy_view:
         del data["policy"]
+    data["entries"][initial]["markdown"] += "\n#### Références et traçabilité\n\n- [Référence 1](<VERSION>)\n"
     data["target"] = "0.0.1"
     data["versions"]["0.0.1"] = {"status": "in-development", "through": initial,
                                  "summary": ["Correction initiale."], "compatibility": "compatible"}
@@ -198,6 +199,11 @@ def test_record_publication_uses_exact_qualified_tag(generated, invoke, later_co
         assert "Aucune modification documentée." in rendered
     commit(generated, "📝 docs(changelog): record publication")
     assert run("release", "versions")["latest_published"] == "0.0.1"
+    qualified = read_yaml(path)
+    assert run("changelog", "normalize-references", "--apply")["references_migrated"] == 1
+    assert {key: value for key, value in read_yaml(path).items() if key != "reference_display"} == qualified
+    assert run("release", "reconcile")["ok"]
+    assert not run("changelog", "generate", "--apply")["changed"]
     original = path.read_text(encoding="utf-8")
     edited = read_yaml(path)
     edited["versions"]["0.0.1"]["summary"] = ["Résumé non qualifié."]

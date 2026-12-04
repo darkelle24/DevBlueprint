@@ -5,7 +5,7 @@ from contextlib import nullcontext
 from copy import deepcopy
 from hashlib import sha256
 
-from . import changelog, git_standard as git, release_ledger as ledger, release_manager
+from . import changelog, changelog_references, git_standard as git, release_ledger as ledger, release_manager
 from .core import Error
 
 
@@ -141,7 +141,7 @@ def collect(project, rules, target, parents):
             "context": context, "references": references, "warnings": warnings}, known
 
 
-def merge_entry(project, rules, item, report, *, link_base):
+def merge_entry(project, rules, item, report, *, link_base, legacy_references=False):
     root = project.root
     details = changelog.details(project, rules, item)
     title = item.message.splitlines()[0] if item.message else "Intégrer les changements documentés"
@@ -193,15 +193,52 @@ def merge_entry(project, rules, item, report, *, link_base):
         for context in compatibility:
             lines += ["", link(context["sha"]), "", *[f"> {line}" for line in context["text"].splitlines()]]
     if report["references"]:
-        refs = []
-        for ref in report["references"]:
-            if not changelog.LINK.search(ref):
-                href = changelog.project_reference_href(ref, rules.data["changelog"]["path"])
-                ref = f"[Référence {len(refs) + 1}](<{href}>)"
-            refs.append(ref)
-        lines += ["", f"#### {changelog.REFERENCE_SECTION}", "", *[f"- {ref}" for ref in refs]]
+        refs = merge_references(project, rules, item, report["references"], legacy_references)
+        lines += ["", f"#### {changelog.REFERENCE_SECTION}", "", *refs]
     return {"markdown": "\n".join(lines).rstrip() + "\n", "commits": report["commits"],
             "consolidation": {"changes": report["changes"], **({"link_base": link_base} if link_base else {})}}
+
+
+def merge_references(project, rules, item, references, legacy):
+    path = rules.data["changelog"]["path"]
+    if legacy:
+        return [
+            f"- {ref}" if changelog.LINK.search(ref) else
+            f"- [Référence {i}](<{changelog.project_reference_href(ref, path)}>)"
+            for i, ref in enumerate(references, 1)
+        ]
+    content = changelog.snapshot(project.root, item.sha, path) or ""
+    resolver = changelog_references.Resolver(project, path, content, at=item.sha)
+    links, annotated = {}, []
+    try:
+        for value in references:
+            if changelog.LINK.search(value) and not changelog.LINK.fullmatch(value):
+                annotated.append(f"- {value}")
+                continue
+            link = (changelog_references.read_link(f"- {value}", resolver) if changelog.LINK.fullmatch(value)
+                    else resolver.from_path(value))
+            names = links.setdefault(link.reference.destination, {})
+            names.setdefault(link.label, link)
+    except ValueError:
+        raise Error("An integrated reference needs review") from None
+    for names in links.values():
+        if len(names) > 1:
+            names.pop(None, None)
+    return changelog_references.render(
+        (link for names in links.values() for link in names.values()), annotated=annotated
+    )
+
+
+def existing_merge_entry(project, rules, item, report, link_base, existing):
+    if existing is not None and existing == merge_entry(project, rules, item, report,
+                                                        link_base=link_base, legacy_references=True):
+        return existing
+    rendered = merge_entry(project, rules, item, report, link_base=link_base)
+    if existing is not None and (existing | {"markdown": rendered["markdown"]}) == rendered:
+        signature = changelog_references.presentation_signature
+        if signature(existing["markdown"]) == signature(rendered["markdown"]):
+            return existing
+    return rendered
 
 
 def provenance_matches(project, rules, sha, entry, entries):
@@ -213,7 +250,7 @@ def provenance_matches(project, rules, sha, entry, entries):
     if not report["ok"] or any(entries.get(oid) != row for oid, row in original.items()):
         return False
     try:
-        return merge_entry(project, rules, item, report, link_base=entry["consolidation"].get("link_base")) == entry
+        return existing_merge_entry(project, rules, item, report, entry["consolidation"].get("link_base"), entry) == entry
     except Error:
         return False
 
@@ -223,7 +260,7 @@ def preserves_target(base, current):
         return False
     if any(current.get(key) != base.get(key) for key in ("prefix", "legacy_archive", "editorial_cycles")):
         return False
-    for key in ("versions", "changes"):
+    for key in ("versions", "changes", "reference_display"):
         if any(current.get(key, {}).get(name) != item for name, item in base.get(key, {}).items()):
             return False
     return (base.get("target", current.get("target")) == current.get("target")
@@ -297,7 +334,7 @@ def consolidate(project, rules, *, source=None, target=None, commit=None, apply=
         existing = before["entries"].get(item.sha, {}).get("consolidation")
         url = changelog.commit_link(root, item.sha)
         link_base = existing.get("link_base") if existing is not None else url.removesuffix(item.sha) if url else None
-        merged = merge_entry(project, rules, item, report, link_base=link_base)
+        merged = existing_merge_entry(project, rules, item, report, link_base, before["entries"].get(item.sha))
         details = changelog.details(project, rules, item)
         failures = entry_issues(project, rules, merged, details, shas[-1])
         if failures:

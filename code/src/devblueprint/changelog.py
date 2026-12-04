@@ -23,8 +23,11 @@ from .git_standard import (
 MARKER = re.compile(r"^<!-- blueprint:commit(?: |=)([a-f0-9]+) -->$")
 END = "<!-- blueprint:end -->"
 QUALIFIED = re.compile(QUALIFIER)
-LINK = re.compile(r"!?\[([^\]\n]+)\]\((?:<([^<>\n]+)>|([^()\s]+))\)")
+LINK = re.compile(r"!?\[((?:\\[^\n]|[^\\\]\n])+)\]\((?:<([^<>\n]+)>|([^()\s]+))\)")
 REFERENCE_SECTION = "Références et traçabilité"
+REFERENCE_HEADINGS = {f"{'#' * level} {REFERENCE_SECTION}" for level in range(2, 7)} | {
+    f"**{REFERENCE_SECTION}**"
+}
 
 
 def snapshot_bytes(root, sha: str, path: str) -> bytes | None:
@@ -257,6 +260,8 @@ def editorial_qualifications(text: str, rules: Policy, *, multiple: bool, breaki
 
 
 def detailed_failures(lines: list[str], heading: str, item: dict, rules: Policy) -> list[str]:
+    from .changelog_references import GROUP_HEADING
+
     failures = []
     if not item["version_changed"] and (
         not heading.startswith("### ") or not editorial_qualifications(heading[4:], rules, multiple=False,
@@ -272,6 +277,8 @@ def detailed_failures(lines: list[str], heading: str, item: dict, rules: Policy)
     category = None
     changes = summary = section_items = 0
     for line in [*lines, "#### " + REFERENCE_SECTION]:
+        if section == f"#### {REFERENCE_SECTION}" and GROUP_HEADING.fullmatch(line):
+            continue
         if line.startswith(("## ", "### ", "#### ", "**")):
             if category is not None and not section_items:
                 failures.append("empty-change-category")
@@ -397,7 +404,8 @@ def project_reference_href(reference: str, changelog_path: str) -> str:
     if parsed.scheme or parsed.netloc or not parsed.path:
         return reference
     target = relpath(portable(unquote(parsed.path)), dirname(changelog_path) or ".")
-    return quote(target, safe="-._~/") + ("#" + parsed.fragment if parsed.fragment else "")
+    return (quote(target, safe="-._~/") + ("?" + parsed.query if parsed.query else "")
+            + ("#" + parsed.fragment if parsed.fragment else ""))
 
 
 def reference_checker(project: Project, changelog_path: str, content: str, at: str | None):
@@ -449,7 +457,7 @@ def reference_issues(lines: list[str], valid) -> list[str]:
         if line.startswith("#") or line == f"**{REFERENCE_SECTION}**":
             if in_references and empty:
                 failures.append("empty-reference-section")
-            in_references = line in {f"### {REFERENCE_SECTION}", f"#### {REFERENCE_SECTION}", f"**{REFERENCE_SECTION}**"}
+            in_references = line in REFERENCE_HEADINGS
             empty = in_references
         links = list(LINK.finditer(line))
         if in_references and line.strip() and not line.startswith(("#", "**")):
@@ -457,7 +465,7 @@ def reference_issues(lines: list[str], valid) -> list[str]:
             if not links:
                 failures.append("invalid-reference")
         for link in links:
-            review = re.match(r"REV-[0-9]{3,}\b", link[1]) if in_references else None
+            review = re.match(r"REV-[0-9]{3,}(?=\s|$)", link[1]) if in_references else None
             if not valid(link[2] or link[3], review[0] if review else None):
                 failures.append("invalid-reference")
     return failures

@@ -74,6 +74,41 @@ Un clone shallow exige l'historique complet. En cas de divergence, examinez
 les SHA et les bornes avant de reprendre le rattrapage. La date inscrite dans
 l'entrée est celle du commit Git. Les événements push fournissent leurs bornes.
 
+### Classer et migrer les références
+
+Dans le JSON de `record`, indiquez les chemins depuis la racine dans
+`references` et `migrations`. Conservez l’ancre utile et encodez un
+`#` qui appartient au nom du fichier en `%23`. La CLI produit les liens
+relatifs, nomme les fichiers avec leur extension et ajoute le dossier
+parent lorsque plusieurs fichiers portent le même nom. Le classement
+utilise les métadonnées documentaires reconnues, puis l’emplacement, le
+nom du fichier et enfin la catégorie « Autres références ».
+Dans la roadmap native, les définitions de jalon et de fonctionnalité
+ont leurs propres catégories. Les prompts, audits, rapports de tests,
+conceptions et spécifications sont classés selon leur rôle dans le
+dossier. Les propositions, tâches et spécifications OpenSpec historiques
+sont classées avec les spécifications. Les fichiers `design.md` de ces
+archives rejoignent la conception.
+
+~~~shell
+blueprint changelog normalize-references --dry-run --details --json
+blueprint changelog normalize-references --apply --json
+blueprint changelog validate
+~~~
+
+La simulation montre uniquement le diff des rubriques de références. Les
+rubriques contenant un lien cassé ou une syntaxe ambiguë sont signalées et
+préservées. Les intitulés personnalisés pertinents et les destinations
+historiques sont conservés. Dans le journal généré, le registre mémorise
+la présentation par empreinte de rubrique afin que la vue puisse être
+régénérée et que les preuves de publication conservent leurs entrées
+sources. Dans un journal Markdown sans registre, documentez la
+normalisation avec le trailer `Changelog-Correction` lors du commit.
+
+`blueprint changelog index --json` fournit `reference_details` par SHA, avec
+le chemin, le nom, la catégorie, et les identifiants documentaires, de
+jalon ou de fonctionnalité lorsqu’ils sont disponibles.
+
 ### Intégrer une branche documentée
 
 Prévisualiser depuis des refs locales à jour, puis intégrer en gardant les
