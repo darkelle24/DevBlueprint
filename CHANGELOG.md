@@ -12,6 +12,60 @@
 
 ---
 
+<!-- blueprint:commit 0e1537f4ac40d87ecb32f6e474e2d718035c1983 -->
+## 💥 feat(roadmap,modules)!: adopter le cycle natif sans OpenSpec
+
+Date : 2026-12-04 · Version : [V1.0.0](#version-100)
+Commit : [`0e1537f4ac40`](https://github.com/darkelle24/DevBlueprint/commit/0e1537f4ac40d87ecb32f6e474e2d718035c1983)
+
+### Résumé
+
+Adopte une roadmap documentaire canonique et retire OpenSpec après archivage vérifié des sources et de leurs références.
+
+### 💥 Ruptures de compatibilité
+
+- 💥 feat(roadmap, modules)!: Retirer le module, ses commandes et ses contrôles OpenSpec du socle et du template distribués.
+
+### ✨ Fonctionnalités
+
+- ✨ feat(roadmap): Porter les définitions de jalon, fonctionnalité et sous-tâche dans la documentation, enregistrer les demandes originales et retrouver leurs preuves par périmètre.
+
+### 🐛 Corrections
+
+- 🐛 fix(roadmap, distribution): Vérifier et restaurer les écritures de migration, préserver les fichiers gérés par les projets enfants et conserver les octets et les liens des archives.
+- 🐛 fix(release, changelog): Résoudre les identifiants historiques, préserver les références publiées et exiger les preuves et l’acceptation pour la livraison native.
+- 🐛 fix(documentation): Contrôler les documents Markdown tout en préservant les demandes originales et les imports dont l’empreinte est attestée.
+
+### ✅ Tests
+
+- ✅ test(roadmap, distribution, release): Rejouer les migrations depuis la CLI 0.1.2 et couvrir le retour arrière, les liens, l’intégrité des imports Git et la qualification des releases.
+
+### 📝 Documentation
+
+- 📝 docs(roadmap, modules): Actualiser la roadmap du projet, les guides, les workflows et la procédure de retrait d’OpenSpec.
+
+### Compatibilité et migration
+
+**BREAKING CHANGE**
+
+> Les commandes DevBlueprint dédiées au module OpenSpec sont retirées. Les consultations et les vérifications de publication continuent à résoudre les anciens identifiants de roadmap.
+> Prévisualiser la migration de structure et le retrait des sources. Le plan Copier annonce les archives à créer et le commit de sauvegarde. Les projets qui gèrent OpenSpec séparément utilisent la migration explicite.
+
+### Références et traçabilité
+
+**🚀 Fonctionnalités :**
+
+- [M005-F011.md](<docs/roadmap/M005/F011/M005-F011.md>)
+- [M005-F012.md](<docs/roadmap/M005/F012/M005-F012.md>)
+
+**🏗️ Conception et architecture :**
+
+- [des-110-cycle-de-d-veloppement-natif.md](<docs/design/des-110-cycle-de-d-veloppement-natif.md>)
+
+**📚 Documentation :**
+
+- [bootstrap.md](<docs/guides/bootstrap.md>)
+
 <!-- blueprint:commit fb1f5a1ce3e4829e65a68cc5723df459df903be6 -->
 ## ✨ feat(changelog): tracer les validations publiées et normaliser la navigation
 
