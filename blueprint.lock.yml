@@ -37,18 +37,3 @@ modules:
       package.json: a455f0509caf454e9cad5e7e1fdc14058f8dcf2b8f7bd000b095514971b26f6b
       smoke.md: 4eb8e5eb93765a9ec5a4f452412539fdf6b194a8b0174e7ccbfd55be8675394e
     docker_recipe: .blueprint/modules/markdownlint/docker/Dockerfile
-  openspec:
-    module_version: 0.1.0
-    tool_version: 2.2.0
-    dependencies: []
-    platforms:
-      windows: &id003
-      - x64
-      - arm64
-      linux: *id003
-      docker: *id003
-    integrity:
-      config/config.schema.json: d9ffe5a80b2527e721e20febb06ab204b571f34d916600b97283c65df2d616be
-      config/defaults.yml: 089064ac99c4584e4126d515711566eff66428065df6721568556f7616564a6d
-      package-lock.json: f1b0e9abf2f172afca15599f366eae2ecf0aa47840329f26b45d4261e686041d
-      package.json: 88500813b7789f8f36e83be0422bc619f4274c9b7348b2e16f998b013fafb96a

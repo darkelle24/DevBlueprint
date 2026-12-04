@@ -1,9 +1,11 @@
-"""Roadmap contracts through the CLI, Copier and the pinned OpenSpec tool."""
+"""Roadmap contracts through the CLI and Copier."""
 
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 
@@ -15,6 +17,31 @@ from devblueprint.core import atomic_write, git, read_yaml, yaml_text
 ROOT = Path(__file__).resolve().parents[3]
 LEGACY_TEMPLATE = "c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf"
 COMPATIBILITY = "Preserve the documented interface."
+
+
+def init_legacy_child(child):
+    """Use the historical CLI, not a version spoof of the retirement-aware CLI."""
+    bundle = child.parent / "legacy-blueprint"
+    archive = child.parent / "legacy-blueprint.zip"
+    subprocess.run(["git", "-C", str(ROOT), "archive", "--format=zip", "--output", str(archive),
+                    LEGACY_TEMPLATE, "code/src", "code/template", "copier.yml", "distribution.yml",
+                    "pyproject.toml", "README.md"],
+                   check=True, timeout=60)
+    with ZipFile(archive) as source:
+        source.extractall(bundle)
+    installed = child.parent / "legacy-install"
+    subprocess.run([sys.executable, "-m", "pip", "install", "--no-index", "--no-deps", "--no-build-isolation",
+                    "--disable-pip-version-check", "--no-compile", "--target", str(installed), str(bundle)],
+                   check=True, timeout=120)
+    env = os.environ | {"PYTHONPATH": str(installed)}
+
+    def run(*arguments):
+        result = subprocess.run([sys.executable, "-m", "devblueprint", *map(str, arguments)],
+                                cwd=bundle, env=env, capture_output=True, encoding="utf-8", timeout=60)
+        assert result.returncode == 0, result.stdout + result.stderr
+
+    run("init", child, "--template", ROOT, "--ref", LEGACY_TEMPLATE)
+    return run
 
 
 def fixture_roadmap(project):
@@ -95,73 +122,12 @@ def test_native_context_bounds_output_and_rejects_ambiguous_feature_ids(generate
     assert doc["truncated"] and len(doc["text"].encode()) <= 8192
 
 
-@pytest.mark.parametrize("change", ["roadmap-generations", "2026-12-01-roadmap-generations"])
-def test_native_openspec_archive_preserves_multiple_associations(generated, invoke, monkeypatch, change):
-    script = os.environ.get("DEVBLUEPRINT_TEST_OPENSPEC")
-    binary = [shutil.which("node"), script] if script else [shutil.which("openspec")]
-    if not all(binary):
-        pytest.skip("OpenSpec 2.2.0 is not available")
-    monkeypatch.setenv("OPENSPEC_TELEMETRY", "0")
-
-    def openspec(*args):
-        return subprocess.run([*binary, *args], cwd=generated, check=True, text=True,
-                              capture_output=True, timeout=30).stdout
-
-    assert openspec("--version").strip() == "2.2.0"
-    (generated / "openspec").mkdir(exist_ok=True)
-    atomic_write(generated / "openspec/config.yaml", "schema: spec-driven\n")
-    file, data = fixture_roadmap(generated)
-    overview = "docs/roadmap.md"
-    atomic_write(generated / overview, "---\nschema_version: 1\nid: DES-002\ntype: design\n"
-                 "title: Planning\nsummary: Show the plan.\nstatus: proposed\ntags: []\nrelations: []\n---\n\n# Planning\n")
-    data["milestones"]["M01"].update(documents=[overview], overview=overview)
-    for row in data["features"].values():
-        row["changes"] = [change]
-    atomic_write(file, yaml_text(data))
-
-    def associations(*args, **kwargs):
-        return invoke("--project", generated, "roadmap", "changes", *args, **kwargs)
-
-    assert "missing" in associations("M01-F01", code=1)["issues"][0]["message"]
-    openspec("new", "change", change)
-    source = ROOT / "openspec/changes/roadmap-generations"
-    active = generated / "openspec/changes" / change
-    shutil.copytree(source, active, dirs_exist_ok=True)
-    tasks = active / "tasks.md"
-    atomic_write(tasks, tasks.read_text(encoding="utf-8").replace("- [ ]", "- [x]"))
-    openspec("validate", change, "--strict")
-    result = associations("M01-F01")["changes"][0]
-    assert result["state"] == "active" and result["features"] == ["M01-F01", "M01-F02"]
-    invoke("--project", generated, "doc", "sync")
-    overview_path = generated / overview
-    assert f"/changes/{change}/proposal.md" in overview_path.read_text(encoding="utf-8")
-    openspec("archive", change, "--yes", "--skip-specs")
-    archived = associations("M01-F02")["changes"][0]
-    assert archived["state"] == "archived" and "/archive/" in archived["path"]
-    invoke("--project", generated, "doc", "sync")
-    assert "/changes/archive/" in overview_path.read_text(encoding="utf-8")
-    assert not invoke("--project", generated, "roadmap", "show", "M01-F02")["published_in"]
-    if change != "roadmap-generations":
-        data["features"]["M01-F02"]["changes"] = ["roadmap-generations"]
-        atomic_write(file, yaml_text(data))
-        assert all("ambiguous" in item["message"] for item in associations("M01-F01", code=1)["issues"])
-        data["features"]["M01-F02"]["changes"] = [change]
-        atomic_write(file, yaml_text(data))
-    openspec("new", "change", change)
-    atomic_write(active / "proposal.md", "# Collision\n")
-    assert "ambiguous" in associations("M01-F01", code=1)["issues"][0]["message"]
-
-
 def test_copier_update_preserves_child_roadmap_and_policy(tmp_path, invoke, monkeypatch):
-    from devblueprint import modules
-
     monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
     monkeypatch.setenv("GIT_CONFIG_KEY_0", "safe.directory")
     monkeypatch.setenv("GIT_CONFIG_VALUE_0", ROOT.as_posix())
     child = tmp_path / "ExistingChild"
-    with monkeypatch.context() as legacy:
-        legacy.setattr(modules, "__version__", "0.1.2")
-        invoke("init", child, "--template", ROOT, "--ref", LEGACY_TEMPLATE)
+    init_legacy_child(child)
     assert not (child / "config/roadmap.yml").exists()
     file, data = fixture_roadmap(child)
     policy = child / "config/releases.yml"
@@ -194,7 +160,7 @@ def test_copier_update_preserves_child_roadmap_and_policy(tmp_path, invoke, monk
     assert not (child / "docs/roadmap/m01.md").exists()
     assert (child / ".agents/skills/blueprint-roadmap/SKILL.md").is_file()
     assert (child / ".blueprint/templates/roadmap.yml").is_file()
-    assert not read_yaml(child / ".blueprint/templates/roadmap.yml")["milestones"]
+    assert not read_yaml(child / ".blueprint/templates/roadmap.yml")["definitions"]
     assert invoke("--project", child, "skill", "validate")["ok"]
     assert invoke("--project", child, "roadmap", "validate")["ok"]
     assert invoke("--project", child, "validate", "--contracts-only")["ok"]
@@ -327,7 +293,7 @@ def test_prerelease_suggestion_inherits_breaking_final_record(generated, invoke,
     assert run("suggest", "--channel", "rc")["suggested"] == "2.0.0-rc.1"
 
 
-def test_release_honors_roadmap_dependencies_scope_and_final_openspec(generated, invoke):
+def test_release_honors_roadmap_dependencies_and_scope(generated, invoke):
     version_source(generated, "0.9.0")
     file, data = fixture_roadmap(generated)
     data["versions"]["0.10.0"]["depends_on"] = ["0.9.0"]
@@ -336,10 +302,7 @@ def test_release_honors_roadmap_dependencies_scope_and_final_openspec(generated,
     version = "0.10.0-rc.1"
     candidate = {"status": "planned", "milestone": "M01", "summary": ["Targeted work"],
                  "compatibility": "compatible", "final": "0.10.0"}
-    stable = {"status": "planned", "openspec": ["final-tasks"]}
-    atomic_write(generated / "openspec/changes/final-tasks/proposal.md", "# Final delivery\n")
-    tasks = generated / "openspec/changes/final-tasks/tasks.md"
-    atomic_write(tasks, "- [ ] Verify the final delivery\n")
+    stable = {"status": "planned"}
     commit(generated, "🔧 chore: Prepare a phased release")
     head = git(generated, "rev-parse", "HEAD")
 
@@ -354,7 +317,6 @@ def test_release_honors_roadmap_dependencies_scope_and_final_openspec(generated,
     assert invalid["roadmap-traceability"]["pending_versions"] == ["0.9.0"]
     assert invalid["roadmap-traceability"]["missing_features"] == ["M01-F02"]
     assert invalid["roadmap-traceability"]["blocked_features"]["M01-F02"]["features"] == ["M01-F01"]
-    assert invalid["openspec-tasks"]["pending"] == ["final-tasks"]
 
     git(generated, "tag", "v0.9.0", head)
     published = {"status": "published", "date": "2026-12-01", "tag": "v0.9.0", "commit": head,
@@ -363,11 +325,10 @@ def test_release_honors_roadmap_dependencies_scope_and_final_openspec(generated,
     for row in data["features"].values():
         row["state"] = "tested"
     atomic_write(file, yaml_text(data))
-    atomic_write(tasks, "- [x] Verify the final delivery\n")
     write_ledger(generated, {"0.9.0": published, version: candidate, "0.10.0": stable})
     commit(generated, "🔧 chore: Record release evidence")
     valid = checks()
-    assert valid["roadmap"]["ok"] and valid["roadmap-traceability"]["ok"] and valid["openspec-tasks"]["ok"]
+    assert valid["roadmap"]["ok"] and valid["roadmap-traceability"]["ok"]
 
 
 def test_publication_requires_committed_ledger_and_first_parent_boundary(generated, invoke):
@@ -408,9 +369,7 @@ def test_update_012_to_100_keeps_roadmap_optional(tmp_path, invoke, monkeypatch)
     monkeypatch.setenv("GIT_CONFIG_KEY_0", "safe.directory")
     monkeypatch.setenv("GIT_CONFIG_VALUE_0", ROOT.as_posix())
     child = tmp_path / "Child"
-    with monkeypatch.context() as legacy:
-        legacy.setattr(modules, "__version__", "0.1.2")
-        invoke("init", child, "--template", ROOT, "--ref", LEGACY_TEMPLATE)
+    legacy = init_legacy_child(child)
     assert (child / ".blueprint/VERSION").read_text(encoding="utf-8").strip() == "0.1.2"
     commit(child, "🔧 chore: Preserve the installed socle")
     candidate = tmp_path / "Template100"
@@ -421,7 +380,7 @@ def test_update_012_to_100_keeps_roadmap_optional(tmp_path, invoke, monkeypatch)
     git(candidate, "init", "--quiet")
     commit(candidate, "🔧 chore: Package the 1.0.0 template")
     monkeypatch.setattr(modules, "__version__", "0.1.2")
-    invoke("--project", child, "validate", "--contracts-only")
+    legacy("--project", child, "validate", "--contracts-only")
     args = ("--project", child, "update", "--template", candidate, "--ref", "HEAD")
     assert "CLI is incompatible" in invoke(*args, "--plan", code=1)["error"]
     # A Git hook can leave the child's repository context in the environment.
@@ -488,20 +447,15 @@ def test_number_ready_features_after_audit_and_approval(generated, invoke):
     assert "M01-F01" in blocked["error"]
     for feature in data["features"].values():
         feature["state"] = "validated"
-    data["features"]["M01-F01"]["changes"] = ["dynamic-delivery"]
     atomic_write(path, yaml_text(data))
-    change = generated / "openspec/changes/dynamic-delivery"
-    atomic_write(change / "proposal.md", "# Dynamic delivery\n")
-    atomic_write(change / "tasks.md", "- [ ] Verify the delivery\n")
     commit(generated, "🔧 chore: Qualify both features")
     assert "independent audit" in run("release", "suggest", *first, code=1)["error"]
     head = git(generated, "rev-parse", "HEAD")
     git(generated, "tag", "v1.1.0-rc.1", head)
     audit_fixture(generated, "REV-001", head, current="1.0.0", target=None)
     commit(generated, "📝 docs(audit): Record approval of the unnumbered candidate")
-    assert "dynamic-delivery" in run("release", "suggest", *first, code=1)["error"]
-    atomic_write(change / "tasks.md", "- [x] Verify the delivery\n")
-    commit(generated, "🔧 chore: Complete OpenSpec verification")
+    atomic_write(generated / "code/new-candidate.txt", "Changed after audit.\n")
+    commit(generated, "🔧 chore: Change the candidate after audit")
     assert "independent audit" in run("release", "suggest", *second, code=1)["error"]
     audit_fixture(generated, "REV-002", git(generated, "rev-parse", "HEAD"), current="1.0.0", target=None)
     commit(generated, "📝 docs(audit): Approve the corrected unnumbered candidate")
@@ -532,7 +486,6 @@ def test_number_ready_features_after_audit_and_approval(generated, invoke):
     planned = run("release", "plan", "--version", "1.2.0")
     checks = {row["check"]: row for row in planned["checks"]}
     assert checks["roadmap-allocation"]["ok"] and checks["roadmap-traceability"]["ok"]
-    assert "missing" not in repr(checks["openspec-tasks"])
     git(generated, "tag", "v1.2.0+collision", head)
     planned = run("release", "plan", "--version", "1.2.0")
     assert not next(row for row in planned["checks"] if row["check"] == "unused-semver-precedence")["ok"]

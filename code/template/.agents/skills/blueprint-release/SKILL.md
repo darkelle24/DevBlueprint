@@ -7,7 +7,7 @@ description: Préparer une release DevBlueprint à partir du changelog et des pr
 
 Lancez `blueprint release reconcile --json`, `blueprint release suggest --json`
 et `blueprint workflow plan release`. Vérifiez la cible, les changements
-OpenSpec, les modules et les migrations. Consultez les
+de la roadmap, les modules et les migrations. Consultez les
 [instructions](../../../.blueprint/instructions/git/release.md).
 
 Pour une cible approuvée, lancez `blueprint release prepare --version <version> --dry-run`.

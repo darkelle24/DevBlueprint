@@ -14,14 +14,14 @@ summary: ''
 Préparation, contrôle et validation des versions de DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=42f770c97eb521427e54822da5cf1bd5ccdbe101ff72e1e60a2a12220d300f4a -->
+<!-- blueprint:generated sha256=e56cf5ca15cdffa42996ba50be03296f24f32e36aea369cb215b2b96b250e277 -->
 
 ## Documents associés
 
 ### Design
 
 - [DES-001 — Roadmap globale de DevBlueprint](../design/roadmap.md)
-  Vision, générations M01 à M08 et correspondance avec les cycles historiques.
+  Vision, générations M001 à M008 et correspondance avec les cycles historiques.
 - [DES-109 — Moteur universel de tests](../design/des-109-moteur-universel-de-tests.md)
   Architecture et qualification du futur module testing.
 - [DES-110 — Cycle de développement natif](../design/des-110-cycle-de-d-veloppement-natif.md)

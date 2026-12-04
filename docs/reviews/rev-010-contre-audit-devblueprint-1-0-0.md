@@ -5,15 +5,19 @@ type: review
 title: Contre-audit Elephant Goldfish de DevBlueprint 1.0.0
 status: draft
 summary: Quatre P1 et preuves encore requises pour clôturer M01.
-tags: [release]
+tags:
+- release
 relations:
-  - {type: relates_to, target: REV-009}
-  - {type: relates_to, target: DES-101}
-  - {type: relates_to, target: DEC-010}
+- type: relates_to
+  target: REV-009
+- type: relates_to
+  target: M001
+- type: relates_to
+  target: DEC-010
 evidence:
-  - config/releases.yml
-  - config/roadmap.yml
-  - openspec/changes/release-management/tasks.md
+- config/releases.yml
+- config/roadmap.yml
+- openspec/changes/release-management/tasks.md
 created_on: '2026-12-01'
 ---
 
@@ -63,14 +67,14 @@ Avant et après la revue, `git diff --check` est passé. Les vérifications nouv
 <!-- blueprint:tags:end -->
 
 <!-- blueprint:relations:start -->
-<!-- blueprint:generated sha256=3e7cff2777ab9b25518b20db8558b18ed05676b575fb5d808b5cfcb2b8ef35e9 -->
+<!-- blueprint:generated sha256=e69e1568f0ab2e715efbf87c9e236ed658ba2ab7988afc03908c18ce5a8e4f5e -->
 
 ## Relations documentaires
 
 | Relation | Document |
 | --- | --- |
 | Associé à | [REV-009 — Audit de clôture V0.1 et passage vers V0.2.0](rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md) |
-| Associé à | [DES-101 — M01 — Fondations et stabilisation](../roadmap/m01.md) |
+| Associé à | [M001 — M01 — Fondations et stabilisation](../roadmap/M001/M001.md) |
 | Associé à | [DEC-010 — Versionner DevBlueprint par générations fonctionnelles](../decisions/dec-010-versionnement-produit.md) |
 
 <!-- blueprint:relations:end -->

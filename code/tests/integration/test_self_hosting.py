@@ -27,7 +27,7 @@ def self_host(tmp_path):
     for name in (
         ".agents", ".blueprint", ".copier-answers.yml", ".devcontainer", ".dockerignore", ".gitattributes",
         ".github", ".gitignore", ".vscode", "AGENTS.md", "CHANGELOG.md", "README.md", "blueprint.lock.yml",
-        "code", "config", "copier.yml", "distribution.yml", "docker", "docs", "openspec", "project.yml",
+        "code", "config", "copier.yml", "distribution.yml", "docker", "docs", "project.yml",
         "pyproject.toml",
     ):
         source = CHECKOUT / name
@@ -73,7 +73,7 @@ def test_self_update_from_own_git_commit_preserves_all_project_code(self_host, t
     version_file = ".blueprint/VERSION"
     installed = (self_host / version_file).read_text(encoding="utf-8").strip()
     candidate = (self_host / TEMPLATE_DIRECTORY / version_file).read_text(encoding="utf-8").strip()
-    shared = (".vscode/settings.json", ".vscode/tasks.json")
+    shared = (".vscode/settings.json", ".vscode/tasks.json", ".agents/README.md", "AGENTS.md")
     if candidate == installed:
         major, minor, patch = installed.split(".")
         candidate = f"{major}.{minor}.{int(patch) + 1}"
@@ -108,8 +108,8 @@ def test_self_update_from_own_git_commit_preserves_all_project_code(self_host, t
     # Keep the shared files already customized by the self-hosted checkout.
     result = invoke(*update, "--plan", code=1)
     assert {item["path"] for item in result["conflicts"]} == set(shared)
-    update = (*update, "--preserve", shared[0], "--preserve", shared[1])
-    customized = (".agents/README.md", "AGENTS.md", *shared)
+    update = (*update, *(arg for name in shared for arg in ("--preserve", name)))
+    customized = shared
     root_configuration = {name: (self_host / name).read_bytes() if (self_host / name).exists() else None
                           for name in customized}
     plan = invoke(*update, "--plan")

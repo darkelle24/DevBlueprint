@@ -14,14 +14,14 @@ summary: ''
 Règles et commandes du réseau de documents Markdown de DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=c62c198a0f8b95626c132ecd040b9ef7324e1b9abf417a3fd8d2301f3e2a6fa8 -->
+<!-- blueprint:generated sha256=bd342df57137c3e942e72f0a1b51697e7858ffe6321dbb9a36199abaa9849c0b -->
 
 ## Documents associés
 
 ### Design
 
 - [DES-001 — Roadmap globale de DevBlueprint](../design/roadmap.md)
-  Vision, générations M01 à M08 et correspondance avec les cycles historiques.
+  Vision, générations M001 à M008 et correspondance avec les cycles historiques.
 - [DES-002 — Architecture cible des extensions](../design/des-002-architecture-cible-des-extensions.md)
   Contrats proposés pour les modules, les agents, les workflows et la
   maintenance.

@@ -322,20 +322,27 @@ def updates(project: Project, source: Path | None, ref: str | None, *, plan: boo
     if source is None and old["revision"] != "bundled":
         raise Error("A Git-based project update requires explicit --template and --ref")
     data = {key: answers[key] for key in FIXED_ANSWERS}
-    current_catalog = discover(project)
+    retired = "openspec"
+    active_project = Project(project.root, project.data | {"modules": {
+        name: value for name, value in project.data["modules"].items() if name != retired}})
+    current_catalog = discover(active_project, retirement_update=True)
     with tempfile.TemporaryDirectory() as temporary:
         staging = Path(temporary)
         output = staging / "rendered"
         inventory, revision = render(staging / "source", output, data, source, ref)
-        target = Project(output, project.data)
+        target = Project(output, active_project.data)
         replacement = baseline(target, inventory, revision, project)
         target_policy = manifest(target)
         if versions.require(target.version()) < versions.require(project.version()):
             raise Error("Blueprint downgrades are unsupported")
         target_catalog = discover(target)
         target_lock = expected_lock(target, target_catalog, read_lock(target)["cli_version_range"])
-        current_lock = lock_check(project, current_catalog, updating_to=target.version())
-        before_modules, after_modules = current_lock["modules"], target_lock["modules"]
+        current_lock = read_lock(project, updating_to=target.version())
+        current_active = current_lock | {"modules": {
+            name: value for name, value in current_lock["modules"].items() if name != retired}}
+        if current_active != expected_lock(active_project, current_catalog, current_lock["cli_version_range"]):
+            raise Error("Lockfile differs from the active catalog. Review the existing installation before updating.")
+        before_modules, after_modules = current_active["modules"], target_lock["modules"]
         promoted = set(after_modules) - set(before_modules)
         if (any(after_modules.get(name) != entry for name, entry in before_modules.items())
                 or any(target_catalog[name].get("activation", {}).get("policy") != "required" for name in promoted)):
@@ -379,6 +386,30 @@ def updates(project: Project, source: Path | None, ref: str | None, *, plan: boo
             actions.append({"path": name, "action": action})
         if requested - resolved:
             raise Error("--preserve accepts only paths in an active shared-file conflict")
+        retired_assets = project.path(f".blueprint/modules/{retired}")
+        if retired_assets.is_dir():
+            for path in retired_assets.rglob("*"):
+                if path.is_file() or linked(path):
+                    relative = path.relative_to(project.root).as_posix()
+                    if relative not in pending and not any(row["path"] == relative for row in conflicts):
+                        conflicts.append({"path": relative, "reason": "retired asset is not an unchanged managed file"})
+        if active_project.data != project.data:
+            pending["project.yml"] = (current_bytes(project, "project.yml"), yaml_text(active_project.data).encode("utf-8"))
+            actions.append({"path": "project.yml", "action": "remove retired module configuration"})
+        from . import lifecycle_migration, roadmap
+
+        documents = []
+        retired_manifest = f".blueprint/modules/{retired}/module.yml"
+        retiring = retired in current_lock["modules"] or (
+            retired_manifest in pending and pending[retired_manifest][1] is None
+        )
+        if retiring and not conflicts:
+            generated = lifecycle_migration.retire_generated(project)
+            if pending.keys() & generated.keys():
+                raise Error("Generated cleanup overlaps a managed update action")
+            pending.update(generated)
+            documents = lifecycle_migration.plan_retirement(roadmap.Roadmap(project), pending)["items"]
+            actions.extend({"path": name, "action": "remove verified legacy generated file"} for name in generated)
         for name, after in {
             ANSWERS: (output / ANSWERS).read_bytes() if revision != old["revision"] else None,
             LOCK: yaml_text(target_lock).encode("utf-8") if target_lock != current_lock else None,
@@ -392,6 +423,7 @@ def updates(project: Project, source: Path | None, ref: str | None, *, plan: boo
             "to_version": target.version(), "target_revision": revision, "git_backup": head,
             "actions": actions, "preserved": preserved, "conflicts": conflicts,
             "required_modules_added": sorted(promoted),
+            "retired_documents": documents,
         }
         if not plan and not conflicts:
             if git(project.root, "rev-parse", "--verify", "HEAD") != head or git(
@@ -402,7 +434,7 @@ def updates(project: Project, source: Path | None, ref: str | None, *, plan: boo
         return result
 
 
-def apply_changes(project: Project, pending: dict) -> None:
+def apply_changes(project: Project, pending: dict, *, verify=None) -> None:
     for name, (before, _) in pending.items():
         if current_bytes(project, name) != before:
             raise Error(f"File changed during update planning: {name}")
@@ -415,7 +447,11 @@ def apply_changes(project: Project, pending: dict) -> None:
             else:
                 atomic_write(path, after)
             completed.append(name)
-    except (Error, OSError):
+            if after is not None and current_bytes(project, name) != after:
+                raise Error(f"Written file could not be verified: {name}")
+        if verify is not None:
+            verify()
+    except Exception:
         for name in reversed(completed):
             before, _ = pending[name]
             path = project.path(name)

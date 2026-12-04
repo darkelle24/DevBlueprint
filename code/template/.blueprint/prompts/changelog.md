@@ -10,7 +10,7 @@ Pour un merge dans le journal continu, essaie d’abord `blueprint changelog
 merge --commit <SHA>`. Ne réécris pas les entrées déjà qualifiées. Pour chaque
 SHA encore manquant, ouvre le message, les chemins et le diff réel.
 Examine les sources, configurations, dépendances, tests, documents, renommages,
-suppressions et références OpenSpec pertinentes.
+suppressions et références documentaires pertinentes.
 
 Résume les effets observables, l'impact et, le cas échéant, les ruptures ou
 migrations. Regroupe les changements pertinents par catégorie. Indique les

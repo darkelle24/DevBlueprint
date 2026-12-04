@@ -32,8 +32,7 @@ rules:
   - {pattern: ".agents/skills/blueprint-testing/**", owner: managed}
   - {pattern: ".local/**", owner: generated}
   - {pattern: "artifacts/**", owner: generated}
-  - {pattern: "openspec/**", owner: tool_managed, tool: openspec}
-  - {pattern: ".agents/skills/.openspec-target", owner: tool_managed, tool: openspec}
+
   - {pattern: "project.yml", owner: project}
   - {pattern: "README.md", owner: project}
   - {pattern: "CHANGELOG.md", owner: project}

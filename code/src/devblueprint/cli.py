@@ -117,9 +117,7 @@ def parser() -> argparse.ArgumentParser:
     action(group, "versions", "show independent module, tool and locked versions")
     action(group, "compatibility", "validate active module compatibility and the lockfile")
     action(group, "status", "show available, active, installed and configured states").add_argument("name", nargs="?")
-    action(group, "path", "show the executable directory for a configured OpenSpec CLI").add_argument(
-        "name", choices=("openspec",),
-    )
+
     for operation in ("enable", "disable", "install", "configure", "uninstall", "update", "doctor", "config", "run"):
         sub = action(group, operation, f"{operation} a module", plan=operation in (
             "enable", "disable", "install", "configure", "uninstall", "update",
@@ -213,7 +211,6 @@ def parser() -> argparse.ArgumentParser:
             select.add_argument("--runtime", choices=agent_catalog.RUNTIMES)
             select.add_argument("--step")
             select.add_argument("--skill")
-            select.add_argument("--change")
         if name == "context":
             seed = select.add_mutually_exclusive_group()
             seed.add_argument("--document")
@@ -349,7 +346,7 @@ def validate(project: Project, *, diagnose=False, contracts_only=False, changelo
 
 
 def run_tool(context: modules.ModuleContext) -> dict:
-    return {"openspec": external_tools.validate_openspec, "lychee": external_tools.check_links,
+    return {"lychee": external_tools.check_links,
             "markdownlint": modules.lint, "remote-workspace": modules.diagnostics}[context.name](context)
 
 
@@ -366,8 +363,7 @@ def setup(project: Project, catalog: dict, *, plan: bool) -> dict:
     for context in contexts:
         installation = modules.install(context)
         configuration = modules.configure(project, catalog, context.name, None, plan=False)
-        if context.name == "openspec":
-            configuration.update(external_tools.setup_openspec(context))
+
         diagnostic = modules.diagnostics(context)
         results.append({"installation": installation, "configuration": configuration, "diagnostic": diagnostic})
     return {"ok": all(item["diagnostic"]["ok"] for item in results), "plan": False, "modules": results}
@@ -387,17 +383,11 @@ def run_module(arguments, project: Project, catalog: dict) -> dict:
     if operation == "config":
         return modules.effective(project, catalog, name, values)
     if operation == "configure":
-        result = modules.configure(project, catalog, name, values, plan=arguments.plan)
-        if name == "openspec" and not arguments.plan:
-            result.update(external_tools.setup_openspec(modules.context(project, catalog, name, values)))
-        return result
+        return modules.configure(project, catalog, name, values, plan=arguments.plan)
     if operation == "uninstall":
         return modules.uninstall(project, catalog, name, plan=arguments.plan)
     context = modules.context(project, catalog, name, values)
-    if operation == "path":
-        command = external_tools.available_command(context)
-        root = Path(command[1]).parents[4]
-        return {"path": str(root / "node_modules" / ".bin")}
+
     if operation in ("install", "update"):
         return modules.install(context, plan=arguments.plan)
     if operation == "doctor":
@@ -431,7 +421,7 @@ def run_catalog(arguments, project: Project, modules_catalog: dict) -> dict:
         return catalog.plan(workflow=arguments.name, runtime=runtime, step=arguments.step)
     return catalog.plan(
         profile=arguments.profile, workflow=arguments.workflow, runtime=runtime, mode=arguments.mode,
-        model=arguments.model, step=arguments.step, skill=arguments.skill, change=arguments.change,
+        model=arguments.model, step=arguments.step, skill=arguments.skill,
         context=operation == "context", document=getattr(arguments, "document", None),
         tag=getattr(arguments, "tag", None), query=getattr(arguments, "query", None),
     )

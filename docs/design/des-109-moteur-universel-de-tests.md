@@ -5,19 +5,33 @@ type: design
 title: Moteur universel de tests
 status: proposed
 summary: Architecture et qualification du futur module testing.
-tags: [automation, ai-agents, release]
+tags:
+- automation
+- ai-agents
+- release
 relations:
-  - {type: relates_to, target: DES-001}
-  - {type: relates_to, target: ARC-001}
-  - {type: relates_to, target: DEC-005}
-  - {type: relates_to, target: DEC-010}
-  - {type: relates_to, target: DES-102}
-  - {type: relates_to, target: DES-103}
-  - {type: relates_to, target: DES-104}
-  - {type: relates_to, target: DES-105}
-  - {type: relates_to, target: DES-106}
-  - {type: relates_to, target: DES-107}
-  - {type: relates_to, target: DES-108}
+- type: relates_to
+  target: DES-001
+- type: relates_to
+  target: ARC-001
+- type: relates_to
+  target: DEC-005
+- type: relates_to
+  target: DEC-010
+- type: relates_to
+  target: M002
+- type: relates_to
+  target: M003
+- type: relates_to
+  target: M004
+- type: relates_to
+  target: M005
+- type: relates_to
+  target: M006
+- type: relates_to
+  target: M007
+- type: relates_to
+  target: M008
 created_on: '2026-12-04'
 ---
 
@@ -139,7 +153,7 @@ environnement pertinent, sélection et tests réellement exécutés. Elle garde 
 Une preuve obsolète, non vérifiable ou incomplète ne valide rien. M04 réutilise
 le registre d’événements, les audits et Release Management avec les modes
 `disabled`, `manual`, `recommended`, `required` et les dérogations autorisées.
-OpenSpec, roadmap, documentation et changelog portent des relations ou résumés,
+Roadmap, documentation et changelog portent des relations ou résumés,
 pas une seconde source de résultats. L’activation de Graphify, RTK ou ccusage
 ne conditionne pas le fonctionnement ; RTK et ccusage peuvent aider à mesurer
 les sorties et le contexte quand la mesure est disponible.
@@ -185,7 +199,7 @@ framework de qualification, politique de démarrage du pool, critères de
 confiance et éventuelles signatures des preuves. Les identifiants, dépendances
 et clôtures sont dans le [manifeste](../../config/roadmap.yml) ; les exigences
 vérifiables et tâches restent dans la
-[proposition OpenSpec](../../openspec/changes/universal-testing/proposal.md).
+[proposition OpenSpec](../roadmap/archive/PROJECT-legacy-proposal-11bf5c03966f15c0.md).
 
 <!-- blueprint:tags:start -->
 <!-- blueprint:generated sha256=1dd6097b4ae0fe90087133ef49f9af8c4b554f61a2194e4ec713daea274915f5 -->
@@ -199,7 +213,7 @@ vérifiables et tâches restent dans la
 <!-- blueprint:tags:end -->
 
 <!-- blueprint:relations:start -->
-<!-- blueprint:generated sha256=3819f525972592001645b341fa7c60410af2b8c827373e85213db571f7cbca82 -->
+<!-- blueprint:generated sha256=faabef276efd604ed4dd8b0c4e1741a35aa3378a06999b31664400155f6a35a9 -->
 
 ## Relations documentaires
 
@@ -209,12 +223,12 @@ vérifiables et tâches restent dans la
 | Associé à | [ARC-001 — Architecture de DevBlueprint V0.1](../architecture/architecture.md) |
 | Associé à | [DEC-005 — Déléguer les opérations déterministes aux outils](../decisions/deterministic-automation.md) |
 | Associé à | [DEC-010 — Versionner DevBlueprint par générations fonctionnelles](../decisions/dec-010-versionnement-produit.md) |
-| Associé à | [DES-102 — M02 — Écosystème d’outils intégré](../roadmap/m02.md) |
-| Associé à | [DES-103 — M03 — Environnement IA adaptatif](../roadmap/m03.md) |
-| Associé à | [DES-104 — M04 — Automatisation intelligente et audits](../roadmap/m04.md) |
-| Associé à | [DES-105 — M05 — Industrialisation et maintenance](../roadmap/m05.md) |
-| Associé à | [DES-106 — M06 — Adoption et maturité opérationnelle](../roadmap/m06.md) |
-| Associé à | [DES-107 — M07 — DevBlueprint Studio](../roadmap/m07.md) |
-| Associé à | [DES-108 — M08 — Écosystème ouvert](../roadmap/m08.md) |
+| Associé à | [M002 — M02 — Écosystème d’outils intégré](../roadmap/M002/M002.md) |
+| Associé à | [M003 — M03 — Environnement IA adaptatif](../roadmap/M003/M003.md) |
+| Associé à | [M004 — M04 — Automatisation intelligente et audits](../roadmap/M004/M004.md) |
+| Associé à | [M005 — M05 — Industrialisation et maintenance](../roadmap/M005/M005.md) |
+| Associé à | [M006 — M06 — Adoption et maturité opérationnelle](../roadmap/M006/M006.md) |
+| Associé à | [M007 — M07 — DevBlueprint Studio](../roadmap/M007/M007.md) |
+| Associé à | [M008 — M08 — Écosystème ouvert](../roadmap/M008/M008.md) |
 
 <!-- blueprint:relations:end -->

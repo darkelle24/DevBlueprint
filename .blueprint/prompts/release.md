@@ -2,7 +2,7 @@
 
 Lis AGENTS.md, la politique Git et .blueprint/instructions/git/release.md.
 Établis la liste des critères de version et examine le périmètre Git depuis la
-dernière transition. Vérifie la roadmap, les tâches et spécifications OpenSpec,
+dernière transition. Vérifie la roadmap, les tâches et spécifications de la roadmap,
 les migrations, les tests, le changelog et les politiques de sécurité et de
 publication.
 

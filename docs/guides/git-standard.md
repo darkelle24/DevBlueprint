@@ -25,7 +25,7 @@ les scopes dans un même commit. La langue guide la rédaction et la revue.
 
 Pour une rupture, ajoutez `!` après le type ou le scope ou un pied
 `BREAKING CHANGE: ...` après une ligne vide. Ajoutez également le pied
-`OpenSpec: identifiant-du-changement` si la politique l’exige. Le mode
+la référence documentaire pertinente dans le changelog. Le mode
 `merge: native` accepte les sujets usuels de Git pour un vrai merge.
 Les exceptions automatiques associent un courriel d'auteur exact à des
 sujets précis. Activez-les seulement avec une politique d'identité Git.
@@ -189,7 +189,7 @@ Liez le SHA abrégé à l’URL canonique si l’origine GitHub est reconnue.
 Le glyphe de catégorie doit figurer dans au moins une qualification du point.
 Utilisez `#### Compatibilité et migration` pour décrire les ruptures.
 Ajoutez les liens vérifiés vers audits, roadmap, tâches, spécifications et
-changements OpenSpec. Actualisez les liens vers les changements archivés.
+documents de la roadmap. Conservez les liens vers les preuves historiques.
 La CLI vérifie les cibles et ancres locales. La revue vérifie leur pertinence.
 
 Copier conserve la politique et le changelog d'un projet existant. Le mode
@@ -260,7 +260,7 @@ l'audit relèvent de la procédure humaine du projet.
 Attestez les vérifications et l'accord avec `--ack` après les avoir obtenus.
 Ajoutez `--ack roadmap` si une roadmap est configurée. La commande contrôle
 également la branche, la propreté de Git, le tag local suggéré, la cohérence
-des sources et les tâches OpenSpec actives. La création du tag et la
+des sources et les preuves documentaires de la roadmap. La création du tag et la
 publication requièrent des décisions distinctes.
 
 ## VS Code et CI

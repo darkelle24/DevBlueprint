@@ -13,7 +13,6 @@ from . import audit, changelog, changelog_redirects, changelog_references, git_s
 from .core import Error, Project, atomic_write, portable
 
 
-TASK = re.compile(r"(?m)^\s*(?:[-*+]|\d+\.)\s+\[([ xX])\]\s+\S")
 DATED_CHANGE = re.compile(r"\d{4}-\d{2}-\d{2}-([a-z0-9]+(?:-[a-z0-9]+)*)\Z")
 
 
@@ -551,42 +550,6 @@ def openspec_locations(project: Project, folder: str, references, *, at: str | N
     return candidates
 
 
-def openspec_states(project: Project, rules: git.Policy, data: dict, target: str, *, at: str | None = None,
-                    active: bool, roadmap_changes=(), known_changes=()) -> dict:
-    folder = rules.data["release"]["openspec_changes"]
-    associations = data.get("changes", {})
-    targets = release_targets(target)
-    required = {name for name, item in associations.items() if item["targets"][-1] in targets
-                and item.get("required", True) and item.get("status") not in {"abandoned", "deferred"}}
-    required.update(roadmap_changes)
-    for value in targets:
-        required.update(data["versions"].get(value, {}).get("openspec", []))
-    if not active or not folder:
-        return {"check": "openspec-tasks", "ok": not required, "state": "not-applicable", "pending": sorted(required)}
-    reported = required | {key for key, row in associations.items() if targets.intersection(row["targets"])}
-    references = reported | set(known_changes) | associations.keys()
-    for item in data["versions"].values():
-        references.update(item.get("openspec", []))
-    candidates = openspec_locations(project, folder, references, at=at)
-    states = {}
-    for name in sorted(reported):
-        options = candidates.get(name, [])
-        if len(options) != 1:
-            states[name] = "ambiguous" if options else "missing"
-            continue
-        directory, state = options[0]
-        if state == "ambiguous":
-            states[name] = state
-            continue
-        path = directory + '/tasks.md'
-        local = project.path(path)
-        text = changelog.snapshot(project.root, at, path) if at else local.read_text(encoding="utf-8") if local.is_file() else None
-        tasks = TASK.findall(text or "")
-        states[name] = state if tasks and all(mark.lower() == "x" for mark in tasks) else "incomplete"
-    pending = sorted(name for name in required if states[name] not in {"active", "archived"})
-    return {"check": "openspec-tasks", "ok": not pending, "state": "checked", "pending": pending, "changes": states}
-
-
 def release_targets(target: str) -> set[str]:
     return {target, str(versions.require(target).truncate())}
 
@@ -666,7 +629,6 @@ def feature_allocation(project: Project, rules: git.Policy, data: dict, shas: li
                        kind: str | None = None) -> dict:
     from .roadmap import Roadmap
 
-    selected = sorted(set(features))
     head = shas[-1] if shas else None
     branch = git.query(project.root, "symbolic-ref", "-q", "HEAD").stdout.strip()
     if not head or branch != f"refs/heads/{rules.data['main_branch']}" or git.revision(project.root, "HEAD") != head:
@@ -674,6 +636,7 @@ def feature_allocation(project: Project, rules: git.Policy, data: dict, shas: li
     planning = Roadmap(project, at=head)
     if not planning.configured or planning.data != Roadmap(project).data or planning.issues():
         raise Error("Validate and commit the roadmap before allocating a release")
+    selected = sorted({planning.resolve_id(key) for key in features})
     if any(key not in planning.features or planning.features[key]["targets"] for key in selected):
         raise Error("Select roadmap features without a numbered delivery target")
     milestones = {key.rsplit("-", 1)[0] for key in selected}
@@ -685,11 +648,12 @@ def feature_allocation(project: Project, rules: git.Policy, data: dict, shas: li
     for value, item in data["versions"].items():
         if versions.require(value).prerelease and data["versions"].get(item["final"], {}).get("allocation"):
             continue
-        if not (set(selected) & set(item.get("features", []))):
+        assigned = {planning.resolve_id(key) for key in item.get("features", [])}
+        if not assigned.intersection(selected):
             continue
         if (active and versions.require(active).truncate() == versions.require(value) and item.get("allocation")
                 and item["status"] in {"planned", "in-development"}
-                and selected == sorted(item["features"]) and kind in {None, versions.kind(versions.require(value)).lower()}):
+                and assigned == set(selected) and kind in {None, versions.kind(versions.require(value)).lower()}):
             return result | {"suggested": value, "allocation": item["allocation"]}
         raise Error(f"These features already belong to release {value}")
     if data["versions"].get(active, {}).get("status") in {"planned", "in-development"}:
@@ -723,11 +687,6 @@ def feature_allocation(project: Project, rules: git.Policy, data: dict, shas: li
     target = getattr(base, increment)()
     while str(target) in occupied:
         target = getattr(target, increment)()
-    changes = {name for key in selected for name in planning.features[key].get("changes", [])}
-    tasks = openspec_states(project, rules, data, str(target), at=head, active=True,
-                            roadmap_changes=changes, known_changes=planning.associations)
-    if not tasks["ok"]:
-        raise Error("Complete the associated OpenSpec tasks: " + ", ".join(tasks["pending"]))
     return result | {"suggested": str(target), "base": str(base), "type": kind.upper(),
                      "allocation": {"candidate": head, "audit": review["latest"]},
                      "review_required": True}

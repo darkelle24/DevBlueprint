@@ -14,14 +14,14 @@ summary: ''
 Opérations fiables confiées aux commandes et scripts DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=de0f4a5148cc3bae446768b3c83d4e97ba8ec6ffa0e3fd1cd675f73f7579d1f8 -->
+<!-- blueprint:generated sha256=6e8beed381c35d676df089e9aa57f0c6c6dc282b8fd23c7dabffd4e8aa15d866 -->
 
 ## Documents associés
 
 ### Design
 
 - [DES-001 — Roadmap globale de DevBlueprint](../design/roadmap.md)
-  Vision, générations M01 à M08 et correspondance avec les cycles historiques.
+  Vision, générations M001 à M008 et correspondance avec les cycles historiques.
 - [DES-002 — Architecture cible des extensions](../design/des-002-architecture-cible-des-extensions.md)
   Contrats proposés pour les modules, les agents, les workflows et la
   maintenance.

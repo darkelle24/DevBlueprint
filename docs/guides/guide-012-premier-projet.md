@@ -72,7 +72,7 @@ blueprint validate
 ~~~
 
 Lychee contrôle les liens locaux, Markdownlint vérifie le Markdown et
-OpenSpec vérifie ses spécifications et changements. Une validation réussie
+La roadmap vérifie les définitions et leurs relations. Une validation réussie
 affiche `ok  yes`. Si un outil est indisponible, lancez `blueprint doctor`,
 corrigez le prérequis signalé, puis relancez `blueprint setup`.
 

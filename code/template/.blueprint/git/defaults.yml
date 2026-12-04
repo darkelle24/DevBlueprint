@@ -19,7 +19,6 @@ scopes: []
 scope_required: false
 multiple_scopes: false
 max_subject: 100
-openspec: optional
 merge: native
 automatic: []
 changelog:
@@ -34,7 +33,6 @@ version:
 release:
   tag_prefix: v
   roadmap: null
-  openspec_changes: openspec/changes
   monotonic_versions: true
   block_p2: false
 validate_pr_title: true

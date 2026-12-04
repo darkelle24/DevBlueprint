@@ -14,14 +14,14 @@ summary: ''
 Intégration des agents IA, choix des outils et gestion de leur contexte.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=3137893ab04aec15081896b8a958e0b41966cad108acfe2ebbc50183fc17f2ff -->
+<!-- blueprint:generated sha256=297631e4cc8c89ed3faae564cebcc54bf6f015be011fdaa7c43d30cd4a521912 -->
 
 ## Documents associés
 
 ### Design
 
 - [DES-001 — Roadmap globale de DevBlueprint](../design/roadmap.md)
-  Vision, générations M01 à M08 et correspondance avec les cycles historiques.
+  Vision, générations M001 à M008 et correspondance avec les cycles historiques.
 - [DES-002 — Architecture cible des extensions](../design/des-002-architecture-cible-des-extensions.md)
   Contrats proposés pour les modules, les agents, les workflows et la
   maintenance.

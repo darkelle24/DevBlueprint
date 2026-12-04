@@ -79,7 +79,7 @@ def test_unicode_breaks_and_bot_context(generated, invoke, tmp_path):
     run = run_for(invoke, generated)
     configure(generated, automatic=[{"email": "bot@example.invalid", "subjects": ["Automated update"]}])
     drafted = run("git", "commit-message", "--type", "feat", "--scope", "cli", "--emoji", "💥",
-                  "--description", "Gérer l’été", "--breaking-note", "Migrer", "--openspec", "git-standard")
+                  "--description", "Gérer l’été", "--breaking-note", "Migrer")
     assert drafted["ok"] and drafted["breaking"]
     assert drafted["message"].startswith("💥 feat(cli)!:")
     assert run("git", "commit-message", "--type", "build", "--emoji", "🐳", "--description",

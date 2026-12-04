@@ -16,3 +16,7 @@ N’invoquez jamais WSL dans la sandbox. Suivez les
 [règles d’exécution et de nettoyage](.blueprint/instructions/execution.md).
 
 Exécutez `blueprint validate`. Le [README](README.md) indique le bootstrap.
+
+Avant toute implémentation significative, enregistrez la demande originale
+expurgée avec `blueprint roadmap record-prompt` après avoir identifié son
+périmètre. Consultez les [instructions de la roadmap](.blueprint/instructions/roadmap.md).

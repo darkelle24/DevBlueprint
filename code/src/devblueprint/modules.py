@@ -26,7 +26,7 @@ from .core import (
 ASSETS = ("package.json", "package-lock.json", "install.py", "smoke.md", "docker/Dockerfile", ".dockerignore")
 MODULE_BASE = ".blueprint/modules"
 APPROVED = {
-    "markdownlint": "markdownlint-npm", "openspec": "openspec-npm", "lychee": "lychee-release",
+    "markdownlint": "markdownlint-npm", "lychee": "lychee-release",
     "remote-workspace": "remote-workspace-python",
 }
 ARCHITECTURES = {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}
@@ -40,7 +40,7 @@ def text_hash(content: bytes) -> str:
     return sha(content.replace(b"\r\n", b"\n"))
 
 
-def discover(project: Project) -> dict[str, dict]:
+def discover(project: Project, *, retirement_update: bool = False) -> dict[str, dict]:
     catalog = project.path(MODULE_BASE)
     if not catalog.is_dir():
         raise Error("Missing module catalog")
@@ -48,6 +48,12 @@ def discover(project: Project) -> dict[str, dict]:
     for folder in sorted(catalog.iterdir()):
         if folder.name.startswith("."):
             continue
+        if folder.name.casefold() == "openspec":
+            if not linked(folder) and folder.is_dir() and (
+                retirement_update or not any(item.is_file() or linked(item) for item in folder.rglob("*"))
+            ):
+                continue
+            raise Error("The retired module is still present; migrate the project before validating")
         if linked(folder) or not folder.is_dir():
             raise Error("Invalid entry in the module catalog")
         module = read_yaml(project.require(f"{MODULE_BASE}/{folder.name}/module.yml"))
@@ -165,8 +171,7 @@ def selected(project: Project, catalog: dict[str, dict]) -> list[str]:
 
 def artifact_hashes(project: Project, module_id: str, module: dict) -> dict:
     names = set(ASSETS if module_id == "markdownlint" else ())
-    if module_id == "openspec":
-        names.update(("package.json", "package-lock.json"))
+
     if module_id == "lychee":
         names.add("releases.yml")
     if module_id == "remote-workspace":
@@ -513,8 +518,7 @@ def runtime_for(context: ModuleContext) -> tuple:
     implementation = adapter()
     try:
         runtime = implementation["prerequisites"]()
-        if context.name == "openspec" and tuple(map(int, runtime[2][1:].split("."))) < (22, 20, 0):
-            raise Error("OpenSpec requires Node.js >=22.20")
+
         return runtime
     except implementation["InstallError"] as error:
         raise Error(str(error)) from None
@@ -699,8 +703,7 @@ def module_status(project: Project, catalog: dict, name: str | None = None) -> l
             if generated.is_file():
                 values = effective(project, catalog, key)["values"]
                 configured = read_yaml(generated) == generated_configuration(manifest, values)
-                if key == "openspec":
-                    configured = configured and project.path("openspec/config.yaml").is_file()
+
         result.append({
             "module": key, "available": True, "enabled": key in enabled, "mode": mode,
             "installed": installed_here, "configured": configured,
@@ -714,6 +717,8 @@ def module_status(project: Project, catalog: dict, name: str | None = None) -> l
 
 
 def lint(context: ModuleContext) -> dict:
+    from .documentation import has_verbatim_payload
+
     runtime = runtime_for(context)
     key, target = installation(context, runtime)
     entry = registry()["installations"].get(key)
@@ -721,14 +726,17 @@ def lint(context: ModuleContext) -> dict:
             or not installed(context, target, runtime)):
         raise Error("Markdownlint is unavailable. Run blueprint setup.")
     files = set()
+    verbatim = set()
     for pattern in context.configuration["globs"]:
         for file in context.project.root.glob(pattern):
             relative = file.relative_to(context.project.root).as_posix()
             if any(part.startswith(".") or part == "node_modules" for part in relative.split("/")):
                 continue
             if context.project.path(relative).is_file():
-                files.add(relative)
+                (verbatim if has_verbatim_payload(file, relative) else files).add(relative)
     if not files:
+        if verbatim:
+            return {"module": context.name, "ok": True, "files": 0, "exit_code": 0, "findings": []}
         raise Error("No Markdown files matched the effective configuration")
     with tempfile.TemporaryDirectory() as temporary:
         scope = Path(temporary)

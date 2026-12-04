@@ -34,7 +34,9 @@ def test_roadmap_publication_tracks_first_validation_and_revalidation(generated)
         roadmap.write_text(yaml_text(data), encoding="utf-8")
         return commit(generated, "📝 docs(roadmap): " + message)
 
+    data["milestones"]["M1000"] = milestone("Historical identifier", "in-progress")
     initial = checkpoint("record partial evidence")
+    del data["milestones"]["M1000"]
     first = data["features"]["M01-F01"]
     first["state"] = "validated"
     minor = checkpoint("accept first feature")
@@ -63,6 +65,16 @@ def test_roadmap_publication_tracks_first_validation_and_revalidation(generated)
     }
     assert trace["features"]["M02-F01"]["event"] == "validated"
     assert not release_roadmap.roadmap_trace(project, major, major)["features"]
+
+
+def test_invalid_roadmap_yaml_returns_validation_errors(generated, invoke):
+    roadmap = generated / "config/roadmap.yml"
+    roadmap.write_text("[]\n", encoding="utf-8")
+    sha = commit(generated, "📝 docs(roadmap): add invalid configuration")
+    result = invoke("--project", generated, "roadmap", "validate", code=1)
+    assert not result["ok"] and "roadmap" in result["error"]
+    trace = release_roadmap.roadmap_trace(Project.load(generated), None, sha)
+    assert trace["issues"] == [{"code": "roadmap-history-unreadable"}]
 
 
 def test_roadmap_window_starts_at_previous_tag_not_changelog_cutoff():

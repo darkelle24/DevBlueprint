@@ -29,7 +29,6 @@ def register(commands, action):
     draft.add_argument("--description", required=True)
     draft.add_argument("--breaking", action="store_true")
     draft.add_argument("--breaking-note")
-    draft.add_argument("--openspec")
     draft.add_argument("--conventional", action="store_true", help="omit the validated Gitmoji prefix for external tools")
     ci = action(group, "ci", "check a GitHub push or pull-request event")
     ci.add_argument("--event-file", type=Path, required=True)
@@ -305,7 +304,7 @@ def execute(arguments, project: Project) -> dict | str:
         if not allowed:
             raise Error("Unconfigured commit type")
         if any("\n" in value or "\r" in value for value in (
-            arguments.description, arguments.scope or "", arguments.breaking_note or "", arguments.openspec or "",
+            arguments.description, arguments.scope or "", arguments.breaking_note or "",
         )):
             raise Error("Commit message inputs must be single lines")
         scope = f"({arguments.scope})" if arguments.scope else ""
@@ -316,8 +315,6 @@ def execute(arguments, project: Project) -> dict | str:
         footer = []
         if arguments.breaking_note:
             footer.append(f"BREAKING CHANGE: {arguments.breaking_note}")
-        if arguments.openspec:
-            footer.append(f"OpenSpec: {arguments.openspec}")
         if footer:
             message += "\n\n" + "\n".join(footer)
         result = git.message_result(rules, message)

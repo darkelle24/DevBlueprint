@@ -6,6 +6,7 @@ import os
 import re
 import unicodedata
 from datetime import date
+from hashlib import sha256
 from pathlib import Path
 from typing import BinaryIO
 
@@ -52,6 +53,35 @@ def read_front_matter(file: BinaryIO) -> str | None:
 def markdown_metadata(path: Path) -> dict | None:
     header = front_matter(path)
     return None if header is None else document_metadata(header)
+
+
+def legacy_payload_size(body: bytes, origin: dict) -> int:
+    size = origin["byte_length"] + 1
+    content = body[:size]
+    if len(content) != size or not content.startswith(b"\n") or sha256(content[1:]).hexdigest() != origin["sha256"]:
+        raise Error("Legacy payload bytes differ from the recorded checksum")
+    return size
+
+
+def has_verbatim_payload(path: Path, relative: str) -> bool:
+    parts = relative.split("/")
+    legacy = "roadmap" in parts[:-1]
+    prompt = "prompts" in parts[:-1]
+    if not legacy and not prompt:
+        return False
+    try:
+        with path.open("rb") as stream:
+            header = read_front_matter(stream)
+            data = document_metadata(header) if header is not None else {}
+            if legacy and (origin := data.get("legacy_source")):
+                legacy_payload_size(stream.read(origin["byte_length"] + 1), origin)
+                return True
+            if prompt and data.get("prompt_role") == "original":
+                body = stream.read()
+                return body.startswith(b"\n") and sha256(body[1:]).hexdigest() == data["source_sha256"]
+    except (Error, OSError, UnicodeError):
+        return False
+    return False
 
 
 def parse_markdown_metadata(text: str) -> dict | None:

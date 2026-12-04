@@ -26,13 +26,13 @@ def test_child_distribution_and_read_only_validation(generated, invoke):
     assert not any((generated / name).exists() for name in ("development", "tests", "pyproject.toml", ".local"))
     assert invoke("--project", generated, "validate", "--contracts-only")["ok"]
     report = invoke("--project", generated, "validate", code=1)
-    assert {"run-lychee", "run-markdownlint", "run-openspec"} <= set(report["checks"])
+    assert {"run-lychee", "run-markdownlint"} <= set(report["checks"])
     assert not invoke("--project", generated, "docker", "plan", "--target", "production")["modules"]
-    assert len(invoke("--project", generated, "setup", "--plan")["modules"]) == 3
+    assert len(invoke("--project", generated, "setup", "--plan")["modules"]) == 2
     assert not (generated / ".local/tools").exists()
     assert not modules.registry_path().exists()
     catalog = invoke("--project", generated, "module", "list")["modules"]
-    assert {item["module"] for item in catalog if item["required"]} == {"lychee", "markdownlint", "openspec"}
+    assert {item["module"] for item in catalog if item["required"]} == {"lychee", "markdownlint"}
     assert all(not item["enabled"] and not item["installed"] for item in catalog if item["planned"])
 
 

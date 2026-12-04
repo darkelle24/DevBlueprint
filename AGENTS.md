@@ -21,3 +21,7 @@ depuis la sandbox Windows. Appliquez les
 
 Utilisez `blueprint validate` pour valider le projet. En cas de panne de la CLI,
 suivez le [guide de bootstrap](docs/guides/bootstrap.md).
+
+Avant toute implémentation significative, enregistrez la demande originale
+expurgée avec `blueprint roadmap record-prompt` après avoir identifié son
+périmètre. Consultez les [instructions de la roadmap](.blueprint/instructions/roadmap.md).

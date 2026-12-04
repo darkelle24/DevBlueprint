@@ -173,7 +173,7 @@ def agents(project: Project, catalog: dict, agent: str) -> dict:
                    for name, active in sorted(skills.skill_status(agent).items()) if active],
         "skill_discovery": {
             "codex": "project .agents/skills, explicit $skill-name",
-            "hermes": "trust .hermes/skills for OpenSpec and configure .agents/skills in skills.external_dirs",
+            "hermes": "configure .agents/skills in skills.external_dirs",
         }[agent],
     }
 

@@ -18,4 +18,4 @@ description manuelle d'une fiche de tag en dehors des marqueurs générés.
 Après un lot cohérent de modifications, lancez `blueprint doc sync`, examinez
 le rapport, corrigez les erreurs de contenu et lancez `blueprint doc validate`.
 En CI, utilisez `blueprint doc sync --check`.
-OpenSpec, s'il est adopté par le projet, porte les exigences et changements.
+Les définitions et preuves de la roadmap portent les exigences et changements.

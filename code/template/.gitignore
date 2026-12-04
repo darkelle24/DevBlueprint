@@ -10,9 +10,4 @@ __pycache__/
 *.pem
 *.key
 .npmrc
-/.agents/skills/.openspec-target
-/.agents/skills/openspec/
-/.agents/skills/openspec-*/
-/.hermes/skills/openspec/
-/.hermes/skills/openspec-*/
 coverage/

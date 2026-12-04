@@ -1,5 +1,4 @@
-schema_version: 1
+schema_version: 2
 vision: Décrire la finalité du projet et la valeur pour ses utilisateurs.
-milestones: {}
-features: {}
+definitions: []
 versions: {}

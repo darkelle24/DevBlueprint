@@ -10,4 +10,3 @@ values:
     - docs/**/*.md
     - code/AGENTS.md
     - code/development/README.md
-    - openspec/**/*.md

@@ -31,10 +31,10 @@ effectives par clone. Le projet garde son code, ses documents et sa configuratio
 
 Le dépôt principal suit le contrat `project.yml` comme tout projet enfant.
 `.blueprint/`, `.copier-answers.yml` et `blueprint.lock.yml` constituent
-le socle installé et consommé par le dépôt. `docs/`, `openspec/`,
+le socle installé et consommé par le dépôt. `docs/`,
 `config/` et `docker/` contiennent ses propres documents, spécifications,
 paramètres et recettes. Le catalogue applicable au développement et à la CI
-verrouille OpenSpec, Markdownlint et Lychee.
+verrouille Markdownlint et Lychee.
 
 `code/src/` contient le package Python, le SDK, la CLI et les migrations
 mécaniques. Les tests et outils internes résident sous `code/tests/` et
@@ -87,7 +87,7 @@ manuelle, voir le [guide de bootstrap](../guides/bootstrap.md).
 Le SDK résout et valide les paramètres, verrouille le registre et coordonne les
 opérations. Le code Python d'installation provient du package de confiance.
 Les adaptateurs V0.1 partagent le verrou, la configuration et le registre.
-OpenSpec et Markdownlint utilisent npm et des verrous de dépendances.
+Markdownlint utilise npm et des verrous de dépendances.
 Lychee utilise une archive officielle vérifiée par SHA-256. Le catalogue
 déclare les modules requis par usage et les outils planifiés. Les permissions
 du module décrivent ses besoins. Le diagnostic exécute les outils verrouillés.
@@ -150,7 +150,7 @@ cachés, caches, environnements et dossiers de sortie usuels sont exclus.
 Les autres Markdown avec métadonnées sont indexés, y compris sous
 `archive/`. Le statut `archived` signale aussi un document archivé.
 `tags/` est réservé aux fiches thématiques. Les sources Copier, le socle
-installé, les artefacts et OpenSpec restent hors de ce périmètre.
+installé et les artefacts restent hors de ce périmètre.
 Les liens et les JSON dérivent du front matter. Copier distribue les
 schémas, le modèle, les instructions et les intégrations. Les fiches et
 documents appartiennent au projet.
@@ -158,8 +158,7 @@ documents appartiennent au projet.
 
 ## Skills distribuées
 
-Copier distribue les Skills communes et leurs métadonnées. OpenSpec génère
-ses propres Skills pour les runtimes activés par le projet. Le catalogue
+Copier distribue les Skills communes et leurs métadonnées. Le catalogue
 valide les chemins, dépendances, compatibilités et références. Les workflows
 déclarent les Skills de départ, celles des étapes et les validations
 attendues. La planification conserve la tâche dans une session généraliste.

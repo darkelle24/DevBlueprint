@@ -85,7 +85,7 @@ Dans `migration_details`, préciser versions, composants, effets en
 l’absence de migration, mode, prérequis, commande ou guide, référence
 aux tests exécutés et risques résiduels. Pour une rupture sans action
 de migration, justifier `migration_exemption`. Rattacher les entrées
-au changement OpenSpec et aux identifiants de fonctionnalités connus.
+aux documents de la roadmap et aux identifiants de fonctionnalités connus.
 
 Utiliser `compatibility_notes` pour les changements de contrat, les actions
 manuelles, les dépréciations et les garanties de rétrocompatibilité. Dans

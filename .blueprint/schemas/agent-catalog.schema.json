@@ -126,7 +126,6 @@
               "release status",
               "audit status",
               "update --plan",
-              "module run openspec",
               "lock check"
             ]
           },
@@ -239,7 +238,6 @@
                     "release status",
                     "audit status",
                     "update --plan",
-                    "module run openspec",
                     "lock check"
                   ]
                 },

@@ -70,8 +70,8 @@ des tags distants ; le contrôle depuis le clone Linux est consigné plus haut.
 | P2 | Qualification du workspace distant | Le template distribue le module optionnel. Sa qualification Linux, persistance Docker, SSH avec Codex et Hermes et déploiement TrueNAS reste ouverte. Valider son périmètre et ses éventuels reports avant le bump. |
 | P2 | Couverture du changelog | Corrigé. Le journal couvre les trois entrées manquantes, `7e39420`, `884b59c` et `de91216`. La fusion `71dfc78` référence ses deux SHA intégrés et le filtre par module la retrouve. Cinq commits de maintenance documentaire sont exemptés par la convention. |
 
-[Tâches de release](../../openspec/changes/release-management/tasks.md) ·
-[Tâches du workspace](../../openspec/changes/add-remote-workspace/tasks.md) ·
+[Tâches de release](../roadmap/M001/F005/archive/M001-F005-legacy-tasks-476c576129798c61.md) ·
+[Tâches du workspace](../roadmap/M001/F007/archive/M001-F007-legacy-tasks-9350c9707ba011dd.md) ·
 [Changelog](../../CHANGELOG.md)
 
 ## Preuves de qualification

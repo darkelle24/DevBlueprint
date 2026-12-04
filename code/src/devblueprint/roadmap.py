@@ -1,13 +1,14 @@
-"""Project-owned planning and bounded OpenSpec context."""
+"""Project-owned roadmap planning and bounded documentation context."""
 
 from __future__ import annotations
 
 from codecs import getincrementaldecoder
 from collections import defaultdict
+from copy import copy
 from graphlib import CycleError, TopologicalSorter
 
 from . import changelog, doc_sections, git_standard, lifecycle, release_ledger, release_manager, versions
-from . import lifecycle_migration
+from . import lifecycle_migration, prompt_records, roadmap_structure
 from .core import Error, Project, check, parse_yaml, read_yaml
 
 
@@ -22,7 +23,7 @@ def source(project: Project) -> str:
 
 
 def legacy_changes_root(project: Project, rules: git_standard.Policy | None = None) -> str:
-    return (rules or git_standard.policy(project)).data["release"]["openspec_changes"] or "openspec/changes"
+    return (rules or git_standard.policy(project)).data["release"].get("openspec_changes") or "openspec/changes"
 
 
 def register(commands, action):
@@ -39,7 +40,11 @@ def register(commands, action):
     context.add_argument("id")
     context.add_argument("--purpose", choices=("start", "resume"), default="start")
     lifecycle.register(operations, action)
+    prompt_records.register(operations, action)
     lifecycle_migration.register(operations, action)
+    migrate = action(operations, "migrate-structure", "preview or apply canonical roadmap definitions")
+    migrate.add_argument("--apply", action="store_true")
+    roadmap_structure.register(operations, action)
 
 
 class Roadmap:
@@ -53,19 +58,25 @@ class Roadmap:
         else:
             self.data = {"milestones": {}, "features": {}, "versions": {}}
         self.at = at
+        self.native = isinstance(self.data, dict) and self.data.get("schema_version") == 2
+        if self.native:
+            self.data = roadmap_structure.load(project, self.data, at)
         if self.configured:
             check("roadmap", self.data, source(project))
         self.milestones = self.data["milestones"]
         self.features = self.data["features"]
         self.releases = self.data["versions"]
+        self.load_legacy_associations(rules)
+
+    def load_legacy_associations(self, rules=None):
         self.associations = defaultdict(list)
         for key, row in self.features.items():
             for name in row.get("changes", []):
                 self.associations[name].append(key)
         self.locations = {}
         if self.associations:
-            folder = legacy_changes_root(project, rules)
-            self.locations = release_manager.openspec_locations(project, folder, self.associations, at=at)
+            folder = legacy_changes_root(self.project, rules)
+            self.locations = release_manager.openspec_locations(self.project, folder, self.associations, at=self.at)
 
     def changes(self, key: str) -> list[dict]:
         result = []
@@ -186,12 +197,30 @@ class Roadmap:
                 targets = ", ".join(item["targets"]) or "À attribuer"
                 dependencies = ", ".join(item.get("depends_on", [])) or "—"
                 criteria = " ".join(label(criterion) for criterion in item["criteria"])
-                lines.append(f"| {feature} | {scope} | {targets} | {dependencies} | {criteria} |")
+                heading = doc_sections.link(path, roadmap_structure.definition(self.project, feature), feature) if self.native else feature
+                lines.append(f"| {heading} | {scope} | {targets} | {dependencies} | {criteria} |")
             views[path] = "\n".join(lines)
         return views
 
     def features_for(self, milestone: str) -> list[str]:
         return sorted(key for key in self.features if key.rsplit("-", 1)[0] == milestone)
+
+    def resolve_id(self, key: str | None) -> str | None:
+        if not self.native or not key:
+            return key
+        canonical = prompt_records.canonical_or_legacy_scope(key)
+        return canonical if canonical in self.milestones or canonical in self.features else key
+
+    def with_planning(self, kind: str, key: str, planning: dict) -> Roadmap:
+        group = roadmap_structure.GROUPS.get(kind)
+        if not self.native or group is None or key not in self.data[group]:
+            raise Error("Planning can only be edited on a canonical roadmap definition")
+        projected = copy(self)
+        projected.data = self.data | {group: self.data[group] | {key: planning}}
+        check("roadmap", projected.data)
+        setattr(projected, group, projected.data[group])
+        projected.load_legacy_associations()
+        return projected
 
     def blockers(self, key: str) -> dict:
         item = self.features[key]
@@ -241,10 +270,14 @@ class Roadmap:
             return []
         sequence = release_manager.sequence(self.project, rules)
         published = release_manager.published_records(self.project, rules, sequence)
-        return sorted((value for value, record in published.items() if key in record.get("features", [])),
-                      key=versions.require, reverse=True)
+        def contains(record):
+            return any(self.resolve_id(feature) == key for feature in record.get("features", []))
+
+        return sorted((value for value, record in published.items() if contains(record)), key=versions.require, reverse=True)
 
     def context(self, requested: str, purpose: str) -> dict:
+        if self.native:
+            return roadmap_structure.context(self, requested, purpose)
         keys = [requested] if requested in self.features else sorted(
             key for key in self.features if key.rsplit("-", 1)[1] == requested)
         if not keys:
@@ -316,13 +349,37 @@ def validate(project: Project, *, include_document_issues=True) -> dict:
     if include_document_issues:
         issues.extend(found)
     issues.extend(lifecycle.project_issues(roadmap, indexed))
-    return {"ok": not issues, "configured": roadmap.configured, "issues": issues}
+    coverage = {"milestones": len(roadmap.milestones), "features": len(roadmap.features),
+                "definitions": sum("planning" in data for _, data in indexed.values()),
+                "subtasks": sum(data["type"] == "subtask" for _, data in indexed.values())}
+    return {"ok": not issues, "configured": roadmap.configured, "coverage": coverage, "issues": issues}
 
 
 def execute(arguments, project: Project) -> dict | str:
     operation = arguments.operation
     if operation == "validate":
         return validate(project)
+    if operation == "migrate-structure":
+        if arguments.apply:
+            with project.project_lock():
+                return roadmap_structure.migrate(Roadmap(project), apply=True)
+        return roadmap_structure.migrate(Roadmap(project), apply=False)
+    if operation == "add":
+        if arguments.apply:
+            with project.project_lock():
+                return roadmap_structure.add(Roadmap(project), arguments)
+        return roadmap_structure.add(Roadmap(project), arguments)
+    if operation == "record-prompt":
+        def record():
+            indexed, issues = lifecycle.records(project)
+            if issues:
+                return {"ok": False, "issues": issues}
+            return prompt_records.execute(arguments, Roadmap(project), indexed)
+
+        if arguments.apply:
+            with project.project_lock():
+                return record()
+        return record()
     if operation in {"create", "get", "schema", "export", "set", "migration"}:
         service = lifecycle_migration if operation == "migration" else lifecycle
         if getattr(arguments, "apply", False):
@@ -372,6 +429,8 @@ def execute(arguments, project: Project) -> dict | str:
     if operation == "context":
         return roadmap.context(arguments.id, arguments.purpose)
     key = arguments.id
+    if roadmap.native and prompt_records.SCOPE.fullmatch(key):
+        key = prompt_records.normalize_scope(key)
     if key in roadmap.milestones and operation in {"show", "dependencies"}:
         item = roadmap.milestones[key]
         if operation == "dependencies":

@@ -8,7 +8,7 @@ Rédige `<gitmoji> <type>(<scope>): <description>` dans la langue du projet.
 Applique les règles du scope. Si le projet autorise plusieurs scopes, sépare-les
 par des virgules. Décris le changement de façon concise. Indique
 une rupture avec `!` ou un pied de message `BREAKING CHANGE: …`. Ajoute la
-référence OpenSpec quand elle est pertinente ou obligatoire.
+référence documentaire pertinente dans le changelog.
 
 Regroupe les modifications en unités cohérentes. Sépare les sujets sans rapport.
 Préserve les travaux existants et vérifie l'absence de secrets dans les changements.

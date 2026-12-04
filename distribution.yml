@@ -73,7 +73,7 @@ required:
   - .dockerignore
   - .blueprint/agents/catalog.yml
   - .blueprint/modules/lychee/module.yml
-  - .blueprint/modules/openspec/module.yml
+
   - .blueprint/schemas/agent-catalog.schema.json
 allowed:
   - .agents/skills/blueprint-roadmap/**

@@ -40,29 +40,9 @@ facultatives par étape. Les étapes indiquent leur condition et leurs
 validations. Les sections de contenu sont lues par le runtime à la demande.
 Tester un workflow en inspectant le plan et les commandes de validation.
 
-`blueprint setup` génère le profil officiel Core d’OpenSpec pour les
-runtimes activés. Les noms `openspec` et `openspec-*` appartiennent à
-cet outil. Utiliser son cycle de proposition, application, validation
-et archivage. Après l’archivage d’une nouvelle spécification, renseigner
-son `Purpose` si OpenSpec y a laissé un emplacement réservé.
-Après `blueprint setup`, ajoutez le champ `path` de la sortie JSON au PATH de
-la session. Retirez cette modification en fermant le terminal.
-
-Sous Windows (PowerShell) :
-
-~~~powershell
-$openspecBin = (blueprint module path openspec --json | ConvertFrom-Json).path
-if ($LASTEXITCODE -eq 0 -and $openspecBin) {
-    $env:PATH = "$openspecBin;$env:PATH"
-    openspec.cmd --version
-}
-~~~
-
-Sous Linux, relevez la valeur de `path` avec
-`blueprint module path openspec --json`, puis ajoutez-la au PATH avec
-`export PATH="/chemin/retourné:$PATH"` et lancez `openspec --version`.
-
-[CLI OpenSpec](https://github.com/Fission-AI/OpenSpec/blob/v2.2.0/docs/cli.md)
+Avant l’implémentation, enregistrez la demande originale avec
+`blueprint roadmap record-prompt` après identification du périmètre. Voir les
+[instructions de la roadmap](../../.blueprint/instructions/roadmap.md).
 
 <!-- blueprint:tags:start -->
 <!-- blueprint:generated sha256=713f1542e3aca1cced16315432c72d3cf58a926e9f9f86486460c4c4a554c122 -->

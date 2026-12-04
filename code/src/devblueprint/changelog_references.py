@@ -16,6 +16,7 @@ from .core import Error, portable
 CATEGORIES = {
     "milestone": "🎯 Jalons",
     "feature": "🚀 Fonctionnalités",
+    "subtask": "🧩 Sous-tâches",
     "prompt": "📝 Prompts",
     "audit": "🔍 Audits et revues",
     "test": "🧪 Tests et rapports de tests",
@@ -31,6 +32,8 @@ DOCUMENT_TYPES = {
     "review": "audit", "guide": "documentation", "discussion": "documentation",
     "reference": "documentation",
     "milestone": "milestone", "feature": "feature", "prompt": "prompt", "specification": "specification",
+    "subtask": "subtask",
+    "prompt_fragment": "prompt", "prompt_synthesis": "prompt",
     "technical_design": "design", "audit": "audit", "tests": "test", "validation": "test",
     "migration_report": "migration", "request": "documentation", "progress": "documentation",
 }
@@ -313,6 +316,31 @@ def redirect_link(line, redirects):
     return f"{line[:2]}[{label}](<{destination}>)"
 
 
+def redirect_inline(text, redirects):
+    pattern = re.compile(r"\]\((?:<([^<>\r\n]+)>|([^\s()<>]+))\)")
+    fence = None
+    output = []
+    for line in text.splitlines(keepends=True):
+        value = line.rstrip("\r\n")
+        boundary = FENCE.fullmatch(value)
+        if boundary:
+            marker, trailing = boundary.groups()
+            if fence is None:
+                fence = marker
+            elif marker.startswith(fence) and not trailing.strip():
+                fence = None
+        elif fence is None and not line.startswith(("    ", "\t")):
+            def replace(match):
+                destination = redirects.get(match[1] or match[2])
+                if destination and value[:match.start()].count("`") % 2 == 0:
+                    return f"](<{destination}>)"
+                return match[0]
+
+            line = pattern.sub(replace, line)
+        output.append(line)
+    return "".join(output)
+
+
 def apply_display(text, replacements, redirects=None):
     redirects = redirects or {}
     if not replacements and not redirects:
@@ -334,4 +362,5 @@ def apply_display(text, replacements, redirects=None):
             last = lines[end - 1]
             ending = last[len(last.rstrip("\r\n")):]
             lines[start:end] = [newline.join(rendered) + ending]
-    return "".join(lines)
+    text = "".join(lines)
+    return redirect_inline(text, redirects) if redirects else text

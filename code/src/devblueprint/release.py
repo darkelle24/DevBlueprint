@@ -109,18 +109,6 @@ def release(project: Project, rules: Policy, acknowledgements: set[str], *, chec
         )
         statuses.append({"check": "roadmap", "ok": roadmap_exists and "roadmap" in acknowledgements,
                          "evidence": "human"})
-    if ledger is None and release_policy["openspec_changes"]:
-        directory = project.path(release_policy["openspec_changes"])
-        pending = []
-        if directory.is_dir():
-            for change in sorted(directory.iterdir()):
-                if change.name == "archive" or not change.is_dir():
-                    continue
-                relative = (change / "tasks.md").relative_to(project.root).as_posix()
-                source = project.path(relative)
-                if not source.is_file() or re.search(r"(?m)^\s*(?:[-*+]|\d+\.)\s+\[ \]", source.read_text(encoding="utf-8")):
-                    pending.append(relative)
-        statuses.append({"check": "openspec-tasks", "ok": not pending, "pending": pending})
     for item in ("tests", "migrations", "notes", "approval"):
         statuses.append({"check": item, "ok": item in acknowledgements, "evidence": "human"})
     ready = all(status["ok"] for status in statuses)
@@ -224,11 +212,10 @@ def structured_checks(project, rules, ledger, target, sequence, declared, audits
         mismatch = [name for name, value in candidate.get("modules", {}).items()
                     if catalog.get(name, {}).get("module_version") != value]
         statuses.append({"check": "module-compatibility", "ok": not mismatch, "mismatched": mismatch})
-        active = "openspec" in lock["modules"]
         independent_review_available = "elephant-goldfish" in lock["modules"]
     except Error as exc:
         statuses.append({"check": "module-compatibility", "ok": False, "error": str(exc)})
-        active = independent_review_available = False
+        independent_review_available = False
     if kind == "MAJOR":
         evidence = any(report["eligible"] and report["verdict"] == "approved" and report["scope"] == "global"
                        and report["framework"] == "elephant-goldfish" for report in audits["reports"])
@@ -236,28 +223,26 @@ def structured_checks(project, rules, ledger, target, sequence, declared, audits
                          "state": "verified-evidence" if evidence else
                                   "operator-evidence-required" if independent_review_available else
                                   "external-evidence-required"})
-    required_changes = set()
     if planning.releases or planning.features:
         stable_record = ledger["versions"].get(str(final), {})
         allocation = stable_record.get("allocation")
-        roadmap_check, required_changes = roadmap_release_check(project, rules, planning, sequence, str(final),
+        roadmap_check, _ = roadmap_release_check(project, rules, planning, sequence, str(final),
                                                                candidate, allocation=allocation)
         statuses.append(roadmap_check)
         if allocation:
             allocated = allocation["candidate"]
             earlier = sequence[:sequence.index(allocated) + 1] if allocated in sequence else []
             review = audit.status(project, rules, earlier, committed_only=True) if earlier else {}
+            allocated_features = {planning.resolve_id(key) for key in stable_record["features"]}
             duplicates = [value for value, item in ledger["versions"].items()
                           if versions.require(value).truncate() != final
-                          and set(stable_record["features"]).intersection(item.get("features", []))]
+                          and any(planning.resolve_id(key) in allocated_features for key in item.get("features", []))]
             statuses.append({"check": "roadmap-allocation", "ok": bool(
                 review.get("approved") and review.get("latest") == allocation["audit"]
-                and candidate.get("features") == stable_record["features"] and not duplicates
+                and [planning.resolve_id(key) for key in candidate.get("features", [])]
+                == [planning.resolve_id(key) for key in stable_record["features"]] and not duplicates
                 and not (prior and versions.require(prior["version"]).truncate() >= final)),
                 "candidate": allocated, "audit": allocation["audit"], "duplicates": duplicates})
-    statuses.append(release_manager.openspec_states(project, rules, ledger, target, at=read_at, active=active,
-                                                   roadmap_changes=required_changes,
-                                                   known_changes=planning.associations))
     if not preparing:
         index = release_ledger.positions(sequence)
         previous_releases = [index[item["through"]] for _, item in release_ledger.released(ledger, index)]
@@ -272,9 +257,9 @@ def roadmap_release_check(project, rules, planning, sequence, target, candidate,
     issues = planning.issues()
     planned = planning.releases.get(target)
     result = {"check": "roadmap-traceability", "ok": False, "issues": issues, "target": target}
-    delivered = set(candidate.get("features", []))
+    delivered = {planning.resolve_id(key) for key in candidate.get("features", [])}
+    milestone = planning.resolve_id(candidate.get("milestone"))
     if allocation and not planned and not issues:
-        milestone = candidate.get("milestone")
         features = delivered.intersection(planning.features_for(milestone))
         unplanned = delivered - {key for key in features if not planning.features[key]["targets"]}
         blocked = {key: evidence for key in sorted(features)
@@ -297,7 +282,7 @@ def roadmap_release_check(project, rules, planning, sequence, target, candidate,
         item = features[key]
         final_delivery = target == item["targets"][-1]
         allowed = roadmap.DONE if final_delivery else roadmap.DONE | {"in-progress"}
-        blockers = planning.blockers(key)
+        blockers = planning.delivery_blockers(key) if planning.native and final_delivery else planning.blockers(key)
         if item["state"] not in allowed or any(blockers.values()):
             blocked[key] = {"state": item["state"], **blockers}
         if final_delivery:
@@ -306,7 +291,7 @@ def roadmap_release_check(project, rules, planning, sequence, target, candidate,
     dependencies = set(planned.get("depends_on", []))
     publications = release_manager.published_records(project, rules, sequence) if dependencies else {}
     pending = dependencies - publications.keys()
-    milestone_matches = candidate.get("milestone") == planned["milestone"]
+    milestone_matches = milestone == planned["milestone"]
     return result | {"ok": milestone_matches and not (unplanned or missing or blocked or pending),
                      "features": sorted(features), "unplanned": sorted(unplanned), "missing_features": sorted(missing),
                      "blocked_features": blocked, "pending_versions": sorted(pending, key=versions.require),

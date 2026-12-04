@@ -68,7 +68,8 @@
           },
           "target": {
             "type": "string",
-            "pattern": "^(DISC|DEC|DES|ARC|GUIDE|REF|REV)-[0-9]{3,}$"
+            "maxLength": 120,
+            "pattern": "^[A-Z][A-Z0-9-]*(?::[A-Z0-9-]+)*$"
           },
           "project": {
             "type": "string",

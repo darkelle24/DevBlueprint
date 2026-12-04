@@ -114,7 +114,7 @@ relations: []
     assert (evidence.document_id, evidence.milestone, evidence.feature) == (
         "M03-F10:AUD-1234567890ABCDEF", "M03", "M03-F10"
     )
-    assert refs.GROUPS - set(rendered) == {"**📚 Documentation :**"}
+    assert refs.GROUPS - set(rendered) == {"**📚 Documentation :**", "**🧩 Sous-tâches :**"}
 
 
 def test_legacy_migration_preserves_bytes_and_reports_exceptions(generated, invoke):

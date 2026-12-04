@@ -2,7 +2,7 @@
 
 1. Exécuter `blueprint release reconcile --json` et `blueprint release suggest --json`.
 2. Confirmer la cible et la compatibilité. Associer le jalon, les migrations,
-   les modules et les changements OpenSpec dans la source de releases du projet.
+   les modules et les fonctionnalités livrées dans la source de releases du projet.
 3. Simuler avec `blueprint release prepare --version <version> --dry-run`.
    Produire les notes avec `blueprint release notes <version> --consolidated`.
 4. Exécuter les contrôles listés et joindre les preuves au candidat exact.
@@ -53,7 +53,7 @@ vérifier les risques résiduels avant de demander l’accord humain.
 
 Laisser les fonctionnalités sans cible mineure ou patch jusqu’à la fin du
 travail. Vérifier leurs états, dépendances, critères, tests, documentation
-et tâches OpenSpec. Faire auditer le candidat commité sans numéro, avec
+et preuves de la roadmap. Faire auditer le candidat commité sans numéro, avec
 `target_version: null`, et résoudre les blocages. Proposer le numéro avec
 `blueprint release suggest --feature <ID>`, avec une option par fonctionnalité
 du lot. Après validation humaine, utiliser `blueprint release prepare

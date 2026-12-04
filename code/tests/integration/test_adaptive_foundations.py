@@ -1,10 +1,9 @@
 import os
-from pathlib import Path
 
 import pytest
 
-from devblueprint import external_tools, modules
-from devblueprint.core import Project, atomic_write, read_json, read_yaml, yaml_text
+from devblueprint import modules
+from devblueprint.core import Project, atomic_write, read_yaml, yaml_text
 
 
 def configure(path, edit):
@@ -92,7 +91,7 @@ def test_required_module_target_validation(generated, invoke):
 
 
 @pytest.mark.network
-def test_locked_validators_official_skills_and_existing_project(generated, invoke):
+def test_locked_validators_and_existing_project(generated, invoke):
     if os.environ.get("DEVBLUEPRINT_TEST_NETWORK") != "1":
         pytest.skip("Set DEVBLUEPRINT_TEST_NETWORK=1 to download the locked tools")
 
@@ -101,31 +100,17 @@ def test_locked_validators_official_skills_and_existing_project(generated, invok
 
     configure(generated / "project.yml", lambda data: data["agents"].update(hermes={"enabled": True}))
     run("setup")
-    assert (generated / ".agents/skills/openspec-propose/SKILL.md").is_file()
-    assert (generated / ".hermes/skills/openspec-propose/SKILL.md").is_file()
-    assert ".hermes/skills/openspec-propose/SKILL.md" in run("agent", "instructions", "--agent", "hermes")["skills"]
     assert not (generated / ".agents/skills/graphify").exists()
-    assert Path(run("module", "path", "openspec")["path"]).is_dir()
     assert run("validate")["ok"]
     run("doc", "new", "architecture", "Public contracts", "--summary", "Exercise Markdown headings and metadata.")
     run("doc", "sync")
     assert run("validate")["ok"]
 
-    project = Project.load(generated, exact=True)
-    context = modules.context(project, modules.discover(project), "openspec")
-    command = external_tools.available_command(context)
-    outcome = external_tools.execute([*command, "new", "change", "sample-change"], generated,
-                                     environment=os.environ | external_tools.OPENSPEC_ENV)
-    assert outcome.returncode == 0
-    tasks = generated / "openspec/changes/sample-change/tasks.md"
-    atomic_write(tasks, "## 1. Verification\n\n- [x] 1.1 Preserve this task.\n")
-    before = tasks.read_bytes()
     user_skill = generated / ".agents/skills/team-custom/SKILL.md"
     atomic_write(user_skill, "---\nname: team-custom\ndescription: Team procedure.\n---\n\n# Team procedure\n")
     run("setup")
-    assert tasks.read_bytes() == before and user_skill.is_file()
+    assert user_skill.is_file()
     assert run("skill", "show", "team-custom")["owner"] == "project"
-    assert read_json(generated / ".local/generated/openspec-files.json")
 
     atomic_write(generated / "docs/broken.md", "# Broken link\n\n[Missing](does-not-exist.md)\n")
     links = run("module", "run", "lychee", code=1)

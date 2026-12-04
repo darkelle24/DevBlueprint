@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from .core import Error, Project, check, json_text, linked, parse_yaml, read_yaml
 from .doc_network import Network
 from .documentation import read_front_matter
-from .modules import selected, text_hash
+from .modules import selected
 
 
 CATALOG = ".blueprint/agents/catalog.yml"
@@ -65,23 +65,18 @@ class Catalog:
                 raise Error(f"Duplicate {kind} identifier")
             if kind == "skills" and any(value["owner"] != owner for value in entries.values()):
                 raise Error("Skill ownership differs from its catalog source")
-            if kind == "skills" and owner == "project" and any(
-                name == "openspec" or name.startswith("openspec-") for name in entries
-            ):
-                raise Error("OpenSpec Skill names belong to OpenSpec")
             self.items[kind].update(entries)
 
     def discover_native(self) -> None:
-        from .external_tools import openspec_skill_files
-
         skills = self.items["skills"]
-        official_files = openspec_skill_files(self.project) if "openspec" in self.active_modules else {}
         for directory, runtimes in ((".agents/skills", list(RUNTIMES)), (".hermes/skills", ["hermes"])):
             root = self.project.path(directory)
             if not root.is_dir():
                 continue
             for folder in sorted(root.iterdir()):
                 name = folder.name
+                if name == "openspec" or name.startswith("openspec-"):
+                    continue  # Unverified legacy copies are not project Skills.
                 if not ID.fullmatch(name) or len(name) > 80:
                     continue
                 if linked(folder):
@@ -89,29 +84,15 @@ class Catalog:
                 relative = f"{directory}/{name}/SKILL.md"
                 if not self.project.path(relative).is_file():
                     continue
-                official = name == "openspec" or name.startswith("openspec-")
-                if official and relative not in official_files:
-                    continue
-                if official and text_hash(self.project.require(relative).read_bytes()) != official_files[relative]:
-                    raise Error(f"OpenSpec Skill has local changes: {relative}")
                 if name in skills:
-                    if skills[name]["source"] != relative and not (
-                        official and skills[name]["type"] == "module"
-                    ):
+                    if skills[name]["source"] != relative:
                         raise Error(f"Duplicate native Skill: {name}")
-                    if official and directory == ".hermes/skills":
-                        native_metadata(self.project.path(relative), name)
-                        skills[name]["runtime_sources"]["hermes"] = relative
-                        skills[name]["runtimes"] = [runtime for runtime in RUNTIMES
-                                                    if runtime in skills[name]["runtime_sources"]]
                     continue
-                native_runtimes = ["codex"] if official and directory == ".agents/skills" else runtimes
                 skills[name] = {
-                    "version": self.modules["openspec"]["tool_version"] if official else None,
-                    "source": relative, "owner": "openspec" if official else "project",
-                    "type": "module" if official else "fundamental", "runtimes": native_runtimes,
-                    "runtime_sources": dict.fromkeys(native_runtimes, relative),
-                    "modules": ["openspec"] if official else [], "commands": [],
+                    "version": None, "source": relative, "owner": "project",
+                    "type": "fundamental", "runtimes": runtimes,
+                    "runtime_sources": dict.fromkeys(runtimes, relative),
+                    "modules": [], "commands": [],
                     "depends_on": [], "references": [],
                 }
 
@@ -177,7 +158,7 @@ class Catalog:
         return active
 
     def plan(self, *, runtime=None, mode=None, profile=None, model=None, workflow=None,
-             step=None, change=None, skill=None, context=False, document=None, tag=None, query=None) -> dict:
+             step=None, skill=None, context=False, document=None, tag=None, query=None) -> dict:
         model_data = self.get("models", model) if model else None
         profile_data = self.get("profiles", profile) if profile else None
         runtime = self.runtime(runtime or (model_data["runtime"] if model_data else None))
@@ -251,12 +232,6 @@ class Catalog:
         if profile_data:
             on_demand = [name for name in profile_data["on_demand"] if active[name]]
             plan.update(limits=profile_data["limits"], permissions=profile_data["permissions"], on_demand=on_demand)
-        if change:
-            if not ID.fullmatch(change) or len(change) > 80 or change == "archive" or "openspec" not in self.active_modules:
-                raise Error("Expected an active OpenSpec change identifier")
-            plan["openspec_change"] = self.project.require(f"openspec/changes/{change}/proposal.md").relative_to(
-                self.project.root,
-            ).as_posix()
         if context:
             limits = profile_data["context"] if profile_data else {
                 "max_documents": 5, "relation_depth": 1, "max_bytes": 16384,

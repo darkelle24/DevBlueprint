@@ -5,16 +5,27 @@ type: design
 title: Cycle de développement natif
 status: proposed
 summary: Dossiers de fonctionnalité, reprise et transition hors OpenSpec.
-tags: [automation, ai-agents, release]
+tags:
+- automation
+- ai-agents
+- release
 relations:
-  - {type: relates_to, target: DES-001}
-  - {type: relates_to, target: DES-109}
-  - {type: relates_to, target: ARC-001}
-  - {type: relates_to, target: DEC-005}
-  - {type: relates_to, target: DES-102}
-  - {type: relates_to, target: DES-103}
-  - {type: relates_to, target: DES-104}
-  - {type: relates_to, target: DES-105}
+- type: relates_to
+  target: DES-001
+- type: relates_to
+  target: DES-109
+- type: relates_to
+  target: ARC-001
+- type: relates_to
+  target: DEC-005
+- type: relates_to
+  target: M002
+- type: relates_to
+  target: M003
+- type: relates_to
+  target: M004
+- type: relates_to
+  target: M005
 created_on: '2026-12-04'
 ---
 
@@ -99,10 +110,12 @@ explicitement. Les archives, demandes et campagnes sont consultables par ID
 même après déplacement dans le chemin documentaire. Les collections utilisent
 des suffixes aléatoires pour éviter une séquence partagée entre branches.
 
-Les identifiants `Mxx` et `Mxx-Fyy` du manifeste sont repris sans changement.
-Le statut du document porte sa maturité éditoriale ; l’état de livraison,
-les cibles et les dépendances restent dans le manifeste pendant la transition.
-La définition Markdown décrit le périmètre sans dupliquer l’état de livraison.
+La migration adopte les identifiants canoniques `Mxxx` et `Mxxx-Fyyy`.
+Les identifiants historiques `Mxx` et `Mxx-Fyy` restent résolus dans
+les consultations et les contrôles du registre de publication.
+Le statut du document porte sa maturité éditoriale. Le bloc `planning` des
+définitions Markdown porte l’état de livraison, les cibles et les dépendances.
+Le manifeste indexe ces définitions et définit les versions cibles.
 Une campagne de tests `draft` ne prouve pas une exécution. Le schéma impose
 une révision et des références à une campagne `active`, mais ne lance pas
 les tests et n’atteste pas lui-même l’origine des résultats.
@@ -118,6 +131,14 @@ Git et publication attestée. Les dérogations restent motivées et autorisées.
 La migration devra produire un inventaire et un rapport de correspondance
 avant écriture. Préserver propositions, tâches, deltas, archives, références
 et révisions d’origine ; laisser les correspondances ambiguës à arbitrer.
+La mise à jour Copier archive automatiquement les sources lorsqu’elle retire
+une installation OpenSpec attestée par le verrou ou le socle géré. Quand le
+projet gère OpenSpec séparément, la migration documentaire est une opération
+explicite. Le plan annonce les chemins archivés et le commit de sauvegarde.
+Les payloads archivés restent consultables avec leur empreinte d’origine.
+Pour un changelog généré, prévisualiser puis appliquer
+`blueprint changelog normalize --apply` pour enregistrer les redirections
+vérifiées à partir de Git sans modifier les entrées historiques du registre.
 L’application doit être idempotente et non destructive. Un projet choisit une
 seule autorité par fonctionnalité et par type de donnée, même si les outils
 coexistent durant la transition. Tester l’import répété, les liens, le retour
@@ -151,7 +172,7 @@ modifie ni les cibles de publication ni le périmètre de M01.
 <!-- blueprint:tags:end -->
 
 <!-- blueprint:relations:start -->
-<!-- blueprint:generated sha256=179ab842d81edaa8e5d74d8becff905096cbe3ca32a2af4362aee15c83f01f97 -->
+<!-- blueprint:generated sha256=82b557531890d47bfa38c0c80b5b3b191ed5afc7e53bc293759eb249868e863e -->
 
 ## Relations documentaires
 
@@ -161,9 +182,9 @@ modifie ni les cibles de publication ni le périmètre de M01.
 | Associé à | [DES-109 — Moteur universel de tests](des-109-moteur-universel-de-tests.md) |
 | Associé à | [ARC-001 — Architecture de DevBlueprint V0.1](../architecture/architecture.md) |
 | Associé à | [DEC-005 — Déléguer les opérations déterministes aux outils](../decisions/deterministic-automation.md) |
-| Associé à | [DES-102 — M02 — Écosystème d’outils intégré](../roadmap/m02.md) |
-| Associé à | [DES-103 — M03 — Environnement IA adaptatif](../roadmap/m03.md) |
-| Associé à | [DES-104 — M04 — Automatisation intelligente et audits](../roadmap/m04.md) |
-| Associé à | [DES-105 — M05 — Industrialisation et maintenance](../roadmap/m05.md) |
+| Associé à | [M002 — M02 — Écosystème d’outils intégré](../roadmap/M002/M002.md) |
+| Associé à | [M003 — M03 — Environnement IA adaptatif](../roadmap/M003/M003.md) |
+| Associé à | [M004 — M04 — Automatisation intelligente et audits](../roadmap/M004/M004.md) |
+| Associé à | [M005 — M05 — Industrialisation et maintenance](../roadmap/M005/M005.md) |
 
 <!-- blueprint:relations:end -->

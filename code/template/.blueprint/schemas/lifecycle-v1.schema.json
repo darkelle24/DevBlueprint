@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "DevBlueprint lifecycle document v1",
   "$defs": {
-    "owner": {"type": "string", "pattern": "^M[0-9]{2,}(?:-F[0-9]{2,})?$"},
+    "owner": {"type": "string", "pattern": "^(?:PROJECT|M[0-9]{2,}(?:-F[0-9]{2,})?(?:-ST[0-9]{3})?)$"},
     "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9-]*(?::[A-Z0-9-]+)*$", "maxLength": 120},
     "name": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 80},
     "count": {"type": "integer", "minimum": 0},
@@ -26,11 +26,11 @@
         "properties": {"references": {"minItems": 1}, "result": {"not": {"const": "not_run"}}}}}
   },
   "type": "object",
-  "required": ["schema_version", "id", "type", "title", "summary", "status", "created_on", "tags", "relations", "owner"],
+  "required": ["schema_version", "id", "type", "title", "summary", "status", "tags", "relations", "owner"],
   "properties": {
     "schema_version": {"type": "integer", "const": 1},
     "id": {"$ref": "#/$defs/id"},
-    "type": {"enum": ["milestone", "feature", "specification", "request", "prompt", "technical_design", "progress", "audit", "tests", "validation", "migration_report"]},
+    "type": {"enum": ["milestone", "feature", "subtask", "specification", "request", "prompt", "prompt_fragment", "prompt_synthesis", "technical_design", "progress", "audit", "tests", "validation", "migration_report"]},
     "title": {"type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[^\\r\\n\\u0000-\\u001F<>]+$"},
     "summary": {"type": "string", "minLength": 1, "maxLength": 500},
     "status": {"enum": ["draft", "active", "superseded", "archived"], "default": "draft"},
@@ -48,17 +48,49 @@
       }
     },
     "owner": {"$ref": "#/$defs/owner"},
+    "moved_from": {"type": "object", "required": ["path", "sha256"], "additionalProperties": false,
+      "properties": {"path": {"$ref": "#/$defs/text"}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}},
     "legacy_source": {"type": "object", "required": ["path", "sha256", "byte_length", "mapped_title"], "additionalProperties": false,
       "properties": {"path": {"$ref": "#/$defs/text"}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
         "byte_length": {"$ref": "#/$defs/count"}, "mapped_title": {"$ref": "#/$defs/text"}}}
   },
   "allOf": [
-
+    {"if": {"not": {"anyOf": [{"required": ["planning"]}, {"required": ["legacy_source"]}]}},
+     "then": {"required": ["created_on"]}},
+    {"if": {"properties": {"type": {"enum": ["milestone", "feature"]}}},
+     "then": {"properties": {"planning": {"type": "object"}}}},
+    {"if": {"properties": {"type": {"const": "subtask"}}},
+     "then": {"required": ["objective", "criteria", "state"], "properties": {
+       "objective": {"$ref": "#/$defs/text"}, "criteria": {"$ref": "#/$defs/references", "minItems": 1},
+       "state": {"enum": ["planned", "in-progress", "blocked", "implemented", "validated", "archived"]}}}},
+    {"if": {"properties": {"type": {"const": "prompt_fragment"}}},
+     "then": {"required": ["fragment_of", "fragment_order"], "properties": {
+       "fragment_of": {"$ref": "#/$defs/id"}, "fragment_order": {"type": "integer", "minimum": 1}}}},
+    {"if": {"properties": {"type": {"const": "prompt_synthesis"}}},
+     "then": {"required": ["sources", "agent", "skill_version", "contradictions"], "properties": {
+       "sources": {"type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/$defs/id"},
+         "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}},
+       "agent": {"$ref": "#/$defs/text"}, "skill_version": {"$ref": "#/$defs/text"},
+       "contradictions": {"$ref": "#/$defs/references"}}}},
     {"if": {"properties": {"type": {"enum": ["milestone", "feature", "specification", "technical_design"]}}},
      "then": {"properties": {"components": {"$ref": "#/$defs/labels"}, "category": {"$ref": "#/$defs/name"},
        "requirements": {"$ref": "#/$defs/items"}}}},
     {"if": {"properties": {"type": {"const": "prompt"}}},
-     "then": {"properties": {"revision": {"type": "integer", "minimum": 1}}}},
+     "then": {
+       "properties": {"revision": {"type": "integer", "minimum": 1},
+         "prompt_role": {"enum": ["original", "reference"]},
+         "sequence": {"type": "integer", "minimum": 1, "maximum": 999},
+         "origin": {"enum": ["user", "delegation"]},
+         "source_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+         "scopes": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^M[0-9]{3}(?:-F[0-9]{3})?(?:-ST[0-9]{3})?$"}}},
+       "dependentRequired": {"prompt_role": ["sequence"], "sequence": ["prompt_role"],
+         "source_sha256": ["prompt_role"], "origin": ["prompt_role"], "scopes": ["prompt_role"]},
+       "if": {"required": ["prompt_role"]}, "then": {"if": {"properties": {"prompt_role": {"const": "original"}}},
+         "then": {"required": ["source_sha256", "origin", "scopes"]},
+         "else": {"not": {"anyOf": [{"required": ["source_sha256"]}, {"required": ["origin"]}, {"required": ["scopes"]}]},
+           "properties": {"relations": {"minItems": 1, "maxItems": 1,
+             "items": {"properties": {"type": {"const": "relates_to"}}}}}}}
+     }},
     {"if": {"properties": {"type": {"const": "request"}}},
      "then": {"properties": {"request_type": {"enum": ["initial", "feedback", "correction", "replacement"]}},
        "if": {"properties": {"request_type": {"enum": ["correction", "replacement"]}}, "required": ["request_type"]},
@@ -69,6 +101,8 @@
        "checkpoint_on": {"type": "string", "format": "date-time"}}}},
     {"if": {"properties": {"type": {"enum": ["audit", "tests", "validation"]}}},
      "then": {"$ref": "#/$defs/evidence"}},
+    {"if": {"properties": {"type": {"enum": ["audit", "tests"]}}},
+     "then": {"properties": {"sequence": {"type": "integer", "minimum": 1, "maximum": 999}}}},
     {"if": {"properties": {"type": {"const": "audit"}}},
      "then": {"properties": {"findings": {"$ref": "#/$defs/items"}, "audit_type": {"enum": ["functional", "global"]}}}},
     {"if": {"properties": {"type": {"const": "tests"}}},

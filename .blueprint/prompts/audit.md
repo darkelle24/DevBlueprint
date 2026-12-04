@@ -2,7 +2,7 @@
 
 Effectue cette revue dans une session indépendante de l'implémentation.
 Lis AGENTS.md, les politiques du projet, la roadmap, les exigences et les
-tâches OpenSpec pertinentes. Vérifie le SHA inspecté et les diffs réels.
+tâches de la roadmap pertinentes. Vérifie le SHA inspecté et les diffs réels.
 Évalue la sécurité, l'architecture, la fonctionnalité, la distribution,
 la compatibilité, les régressions, les migrations et la documentation selon
 le périmètre. Cite la preuve pour chaque conclusion. Distingue les tests
@@ -29,5 +29,5 @@ la décision humaine sur chaque P2 et les conditions du contre-audit.
 
 Pour une allocation sans numéro, qualifie le candidat avec `target_version:
 null` et vérifie les dépendances, les critères d’acceptation et les tâches
-OpenSpec. Contrôle les résultats des migrations, dont la récupération et
+de la roadmap. Contrôle les résultats des migrations, dont la récupération et
 la préservation des personnalisations, ainsi que l’évaluation des risques.

@@ -40,15 +40,15 @@ Normalise la navigation du journal et rattache aux publications les jalons et fo
 
 **🔍 Audits et revues :**
 
-- [AUD-E15F03F65838481A.md](<docs/roadmap/M04/F10/audits/AUD-E15F03F65838481A.md>)
+- [AUD-E15F03F65838481A.md](<docs/roadmap/M004/F010/audits/M004-F010-A002-audit-de-la-navigation-et-de-la-tracabilite-publiee.md>)
 
 **🧪 Tests et rapports de tests :**
 
-- [TEST-E5A82D2E50D64A17.md](<docs/roadmap/M04/F10/tests/TEST-E5A82D2E50D64A17.md>)
+- [TEST-E5A82D2E50D64A17.md](<docs/roadmap/M004/F010/tests/M004-F010-T002-verifications-de-la-navigation-et-de-la-tracabilite-publiee.md>)
 
 **📚 Documentation :**
 
-- [REQ-D43156434C214411.md](<docs/roadmap/M04/F10/requests/REQ-D43156434C214411.md>)
+- [REQ-D43156434C214411.md](<docs/roadmap/M004/F010/prompts/M004-F010-P003-navigation-markdown-et-validations-publiees.md>)
 
 <!-- blueprint:commit b449df5aa03d275a5498b31679d673b74e61e58a -->
 ## ✨ feat(changelog): classer et migrer les références documentaires
@@ -77,15 +77,15 @@ Classe les liens documentaires du changelog et fournit une migration reproductib
 
 **🚀 Fonctionnalités :**
 
-- [F10.md](<docs/roadmap/M04/F10/F10.md>)
+- [F10.md](<docs/roadmap/M004/F010/M004-F010.md>)
 
 **🔍 Audits et revues :**
 
-- [AUD-D189337DBD2D4986.md](<docs/roadmap/M04/F10/audits/AUD-D189337DBD2D4986.md>)
+- [AUD-D189337DBD2D4986.md](<docs/roadmap/M004/F010/audits/M004-F010-A001-auto-relecture-des-references-du-changelog.md>)
 
 **🧪 Tests et rapports de tests :**
 
-- [TEST-09733E4660944063.md](<docs/roadmap/M04/F10/tests/TEST-09733E4660944063.md>)
+- [TEST-09733E4660944063.md](<docs/roadmap/M004/F010/tests/M004-F010-T001-verifications-des-references-du-changelog.md>)
 
 **📚 Documentation :**
 
@@ -117,6 +117,11 @@ Structure les documents du cycle natif dans la roadmap et prépare le retrait pr
 
 ### Références et traçabilité
 
+**🎯 Jalons :**
+
+- [m02.md](<docs/roadmap/M002/M002.md>)
+- [m05.md](<docs/roadmap/M005/M005.md>)
+
 **🧪 Tests et rapports de tests :**
 
 - [test\_lifecycle.py](<code/tests/integration/test_lifecycle.py>)
@@ -124,8 +129,6 @@ Structure les documents du cycle natif dans la roadmap et prépare le retrait pr
 **🏗️ Conception et architecture :**
 
 - [des-110-cycle-de-d-veloppement-natif.md](<docs/design/des-110-cycle-de-d-veloppement-natif.md>)
-- [m02.md](<docs/roadmap/m02.md>)
-- [m05.md](<docs/roadmap/m05.md>)
 
 <!-- blueprint:commit ed410df9ff42908fb973d921c9b0035b6ad8d901 -->
 ## ✨ feat(roadmap): introduire le contexte natif de développement
@@ -178,7 +181,7 @@ La roadmap planifie un moteur universel de tests sans modifier le périmètre M0
 
 **📋 Spécifications :**
 
-- [proposal.md](<openspec/changes/universal-testing/proposal.md>)
+- [proposal.md](<docs/roadmap/archive/PROJECT-legacy-proposal-11bf5c03966f15c0.md>)
 
 <!-- blueprint:commit 3385d3fc2e0b5a44429a6cf09932288da8ddf1da -->
 ## ✨ feat(changelog): automatiser la saisie et la navigation entre versions
@@ -208,7 +211,7 @@ Le journal continu se renseigne depuis un JSON sémantique et relie les versions
 
 **📋 Spécifications :**
 
-- [spec.md](<openspec/changes/roadmap-generations/specs/git-standard/spec.md>)
+- [spec.md](<docs/roadmap/M001/F006/archive/M001-F006-legacy-spec-9e938066ff53e653.md>)
 
 **📚 Documentation :**
 
@@ -573,7 +576,7 @@ REV-009 consigne la qualification disponible et les conditions du passage
 
 **📋 Spécifications :**
 
-- [Tâches OpenSpec de qualification](openspec/changes/release-management/tasks.md)
+- [Tâches OpenSpec de qualification](<docs/roadmap/M001/F005/archive/M001-F005-legacy-tasks-476c576129798c61.md>)
 
 <!-- blueprint:commit de912163eb8be38626646d309a59b903e7b204f5 -->
 ## ⚡️ perf(copier): Éviter les appels Git inutiles sous Windows
@@ -603,7 +606,7 @@ dans l’index Git de la zone temporaire de rendu.
 
 **📋 Spécifications :**
 
-- [Spécification OpenSpec d’auto-hébergement](openspec/specs/self-hosting/spec.md)
+- [Spécification OpenSpec d’auto-hébergement](<docs/roadmap/archive/PROJECT-legacy-spec-01f23ee578c06b2f.md>)
 
 <!-- blueprint:commit 884b59c1f19d1f35aed51e39b1ed540288b6fe19 -->
 ## 🐛 fix(remote-workspace): Transmettre ProgramFiles à Docker sous Windows
@@ -629,7 +632,7 @@ L’entrée MCP générée pour Codex transmet `ProgramFiles` à Docker Desktop.
 
 **📋 Spécifications :**
 
-- [Tâches OpenSpec du workspace distant](openspec/changes/add-remote-workspace/tasks.md)
+- [Tâches OpenSpec du workspace distant](<docs/roadmap/M001/F007/archive/M001-F007-legacy-tasks-9350c9707ba011dd.md>)
 
 **📚 Documentation :**
 
@@ -659,7 +662,7 @@ REV-008 rassemble les preuves disponibles pour le candidat `f5674b8`.
 
 **📋 Spécifications :**
 
-- [Tâches OpenSpec de qualification](openspec/changes/release-management/tasks.md)
+- [Tâches OpenSpec de qualification](<docs/roadmap/M001/F005/archive/M001-F005-legacy-tasks-476c576129798c61.md>)
 
 <!-- blueprint:commit 71dfc7849aaddce5fddd715b5e57f31e4417777b -->
 ## 🔀 merge(remote-workspace): Intégrer les espaces de développement distants
@@ -698,7 +701,7 @@ Un module optionnel distribué par Copier donne à Codex et Hermes un accès MCP
 
 **📋 Spécifications :**
 
-- [Changement OpenSpec](openspec/changes/add-remote-workspace/proposal.md)
+- [Changement OpenSpec](<docs/roadmap/M001/F007/archive/M001-F007-legacy-proposal-30b8c61dc20868cf.md>)
 
 **📚 Documentation :**
 
@@ -775,7 +778,7 @@ depuis un registre YAML qui conserve les entrées et les archives éditoriales.
 
 **📋 Spécifications :**
 
-- [OpenSpec — Gestion des releases](openspec/changes/release-management/specs/release-management/spec.md)
+- [OpenSpec — Gestion des releases](<docs/roadmap/M001/F005/archive/M001-F005-legacy-spec-f51ed1aae894a89f.md>)
 
 **📚 Documentation :**
 
@@ -828,7 +831,7 @@ profils et le contexte des agents à partir des données locales du projet.
 
 **📋 Spécifications :**
 
-- [Spécification des fondations adaptatives](openspec/specs/adaptive-foundations/spec.md)
+- [Spécification des fondations adaptatives](<docs/roadmap/archive/PROJECT-legacy-spec-73bf90fed577ef13.md>)
 
 <!-- blueprint:commit 6bba5311b5d2bb5986fa9b7bc6cc90435b3a42c6 -->
 ## 📝 docs(roadmap): Consolider les jalons et la clôture V0.1
@@ -901,7 +904,7 @@ les documents et de parcourir leurs relations sans appel à un fournisseur IA.
 
 **📋 Spécifications :**
 
-- [OpenSpec — Réseau documentaire](openspec/specs/documentation-network/spec.md)
+- [OpenSpec — Réseau documentaire](<docs/roadmap/archive/PROJECT-legacy-spec-b83137699a8230e2.md>)
 
 **📐 Décisions techniques :**
 
@@ -957,7 +960,7 @@ Les prompts aident à rattraper et à revoir le changelog depuis les diffs.
 
 **📋 Spécifications :**
 
-- [OpenSpec — Standard Git](openspec/specs/git-standard/spec.md)
+- [OpenSpec — Standard Git](<docs/roadmap/archive/PROJECT-legacy-spec-d6a1b67dd61ec8a4.md>)
 
 **📐 Décisions techniques :**
 
@@ -1025,7 +1028,7 @@ CLI et leurs propres configurations.
 
 **📋 Spécifications :**
 
-- [OpenSpec — Standard Git](openspec/specs/git-standard/spec.md)
+- [OpenSpec — Standard Git](<docs/roadmap/archive/PROJECT-legacy-spec-d6a1b67dd61ec8a4.md>)
 
 <!-- blueprint:end -->
 
@@ -1045,7 +1048,7 @@ CLI et leurs propres configurations.
 - Le registre de releases relie le changelog à Git ; [REV-009](docs/reviews/rev-009-audit-de-cloture-v0-1-et-passage-vers-v0-2-0.md) distingue les vérifications réalisées de celles encore ouvertes.
 
 La clôture du cycle ne vaut pas publication de `0.1.2` et ne change pas le statut
-des [tâches de qualification](openspec/changes/release-management/tasks.md).
+des [tâches de qualification](<docs/roadmap/M001/F005/archive/M001-F005-legacy-tasks-476c576129798c61.md>).
 
 ## 0.1.1
 

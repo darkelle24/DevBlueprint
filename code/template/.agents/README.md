@@ -10,6 +10,4 @@ projet pour choisir une compétence ou un workflow.
 
 Codex découvre les Skills du dépôt dans `.agents/skills`. Dans Hermes,
 ajoutez ce répertoire à `skills.external_dirs` selon la politique de votre
-profil. `blueprint setup` génère les Skills officielles OpenSpec pour les
-runtimes activés. Autorisez la découverte de `.hermes/skills` dans Hermes
-si vous utilisez cette intégration.
+profil. Autorisez la découverte de `.hermes/skills` si vous utilisez cette intégration.

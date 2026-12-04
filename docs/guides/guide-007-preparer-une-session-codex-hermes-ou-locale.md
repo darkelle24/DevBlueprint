@@ -37,7 +37,7 @@ la section des références en octets UTF-8.
 ## Codex
 
 Lancer depuis le projet approuvé. Codex découvre les Skills sous
-`.agents/skills`. Utiliser `$blueprint-feature` ou `$openspec-propose`
+`.agents/skills`. Utiliser `$blueprint-feature`
 lorsque l’interface prend en charge l’invocation explicite.
 [Documentation officielle Codex](https://developers.openai.com/codex/skills)
 

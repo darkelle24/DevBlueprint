@@ -104,7 +104,7 @@ def policy(project: Project) -> Policy:
     if query(project.root, "check-ref-format", f"refs/heads/{effective['main_branch']}").returncode:
         raise Error("Git policy contains an invalid main branch")
     for path in (effective["changelog"]["path"], effective["release"]["roadmap"],
-                 effective["release"]["openspec_changes"]):
+                 effective["release"].get("openspec_changes")):
         if path is not None:
             portable(path)
     ledger_path = f"{project.logical('configuration')}/releases.yml"
@@ -236,11 +236,6 @@ def message_result(rules: Policy, message: str, *, merge: bool = False, email: s
         issues.append("breaking-marker-requires-boom")
     if settings.get("breaking_gitmoji") and breaking_footer and not bang:
         issues.append("breaking-marker-requires-bang")
-    openspec = [line for line in trailers if line.startswith("OpenSpec:")]
-    valid_references = all(re.fullmatch(r"OpenSpec: [a-z0-9]+(?:-[a-z0-9]+)*", line) for line in openspec)
-    if ((settings["openspec"] == "required" and not openspec and not subject_only)
-            or (settings["openspec"] != "off" and not valid_references)):
-        issues.append("openspec-reference")
     return {"ok": not issues, "issues": issues, "kind": "conventional", "type": kind, "scope": scope,
             "emoji": emoji if emoji_name else None, "breaking": bool(bang or breaking_footer)}
 

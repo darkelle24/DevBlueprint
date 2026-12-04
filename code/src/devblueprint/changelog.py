@@ -648,7 +648,7 @@ def prompt(project: Project, rules: Policy, report: dict, limit: int | None = No
         "- Repérer les références candidates avec blueprint doc search ou blueprint doc context --tag. "
         "Vérifier chaque référence dans le diff ou les preuves du changement avant de la citer.",
         f"- Roadmap {rules.data['release']['roadmap'] or 'à rechercher parmi les documents de conception'}.",
-        f"- Changements, tâches et archives OpenSpec sous {rules.data['release']['openspec_changes'] or 'openspec/changes'}/.",
+        "- Définitions, demandes et preuves rattachées à la roadmap documentaire.",
         "- Instructions distribuées dans .blueprint/instructions/git/changelog.md.", "",
     ]
     if draft:

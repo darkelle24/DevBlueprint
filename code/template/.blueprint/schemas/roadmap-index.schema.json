@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DevBlueprint roadmap definition inventory",
+  "type": "object",
+  "required": ["schema_version", "vision", "definitions", "versions"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 2},
+    "vision": {"type": "string", "pattern": "\\S"},
+    "current_milestone": {"type": "string", "pattern": "^M[0-9]{3}$"},
+    "definitions": {"type": "array", "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^M[0-9]{3}(?:-F[0-9]{3})?$"}},
+    "versions": {"type": "object"}
+  }
+}

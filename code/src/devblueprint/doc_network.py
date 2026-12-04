@@ -13,7 +13,7 @@ from urllib.parse import quote, urlsplit
 
 from . import doc_sections, roadmap
 from .core import Error, Project, atomic_write, bundled, check, emit_report, json_text, parse_yaml, yaml_text
-from .documentation import CHECKS, TYPES, front_matter, issue, read_front_matter, scan, tag_name
+from .documentation import CHECKS, TYPES, front_matter, issue, legacy_payload_size, read_front_matter, scan, tag_name
 
 
 RELATION_LABELS = {
@@ -34,9 +34,12 @@ TYPE_LABELS = {
     "review": "Audits et revues",
     "milestone": "Jalons",
     "feature": "Fonctionnalités",
+    "subtask": "Sous-tâches",
     "specification": "Spécifications",
     "request": "Demandes utilisateur",
     "prompt": "Prompts de développement",
+    "prompt_fragment": "Fragments de prompts",
+    "prompt_synthesis": "Synthèses de prompts",
     "technical_design": "Conceptions techniques",
     "progress": "Suivi de progression",
     "audit": "Audits du cycle de développement",
@@ -407,15 +410,31 @@ def markdown_changes(network: Network, *, create: bool, baseline=None,
         try:
             current = network.project.require(path).read_bytes()
             relative = path.removeprefix(network.doc_root + "/")
-            if read_front_matter(BytesIO(current)) != network.headers[relative]:
+            stream = BytesIO(current)
+            if read_front_matter(stream) != network.headers[relative]:
                 raise Error("Metadata changed during synchronization planning")
+            # Canonical user input is opaque, including any literal generated-marker examples.
+            data = parse_yaml(network.headers[relative], "front matter")
+            if data.get("prompt_role") == "original":
+                continue
             if baseline is not None:
                 fingerprint = markdown_fingerprint(current, sections)
                 if baseline.get(path) == fingerprint:
                     fingerprints[path] = fingerprint
                     continue
-            rendered, missing = doc_sections.render(current.decode("utf-8"), sections)
+            document = current
+            payload = None
+            if origin := data.get("legacy_source"):
+                offset = stream.tell()
+                size = legacy_payload_size(current[offset:], origin)
+                payload = current[offset:offset + size]
+                trailer = payload[len(payload.rstrip(b"\r\n")):]
+                placeholder = b"\n<!-- Legacy payload -->" + trailer
+                document = current[:offset] + placeholder + current[offset + size:]
+            rendered, missing = doc_sections.render(document.decode("utf-8"), sections)
             updated = rendered.encode("utf-8")
+            if payload is not None:
+                updated = updated[:offset] + payload + updated[offset + len(placeholder):]
             if fingerprints is not None:
                 fingerprints[path] = markdown_fingerprint(updated, sections)
             if updated != current:

@@ -33,8 +33,9 @@ class Imports:
                 return result
             indexed = ((f"{path}/{file}", meta) for file, meta in rows.values())
         for file, meta in indexed:
-            if meta and (origin := meta.get("legacy_source")):
-                result[origin["path"]].append((file, origin))
+            for kind in ("legacy_source", "moved_from"):
+                if meta and (origin := meta.get(kind)):
+                    result[origin["path"]].append((file, origin, kind))
         return result
 
     def resolve(self, destination):
@@ -55,20 +56,28 @@ class Imports:
             candidates = self.candidates.get(relative, [])
             if len(candidates) != 1:
                 return None
-            path, origin = candidates[0]
+            path, origin, kind = candidates[0]
             parent = git.output(root, "log", "-1", "--first-parent", "-m", "--format=%P", "--diff-filter=D",
                                 head, "--", ":(literal)" + relative).split()
-            if not parent:
-                return None
-            source = changelog.snapshot_bytes(root, parent[0], relative)
-            if source is None or (len(source), sha256(source).hexdigest()) != (origin["byte_length"], origin["sha256"]):
+            source = changelog.snapshot_bytes(root, parent[0] if parent else head, relative)
+            if source is None or sha256(source).hexdigest() != origin["sha256"]:
                 return None
             target = (changelog.snapshot_bytes(root, self.resolver.at, path) if self.resolver.at
                       else self.project.require(path).read_bytes())
             if target is None:
                 return None
-            with BytesIO(target) as stream:
-                if documentation.read_front_matter(stream) is None or stream.read() != b"\n" + source:
+            if kind == "legacy_source":
+                from .roadmap_structure import GENERATED
+
+                with BytesIO(target) as stream:
+                    if (len(source) != origin["byte_length"] or documentation.read_front_matter(stream) is None
+                            or stream.read(len(source) + 1) != b"\n" + source
+                            or GENERATED.sub(b"", stream.read()).strip()):
+                        return None
+            else:
+                prior = documentation.parse_markdown_metadata(source.decode("utf-8"))
+                current = self.resolver.metadata(path)
+                if not prior or not current or prior["title"].casefold() != current["title"].casefold():
                     return None
             href = changelog.project_reference_href(quote(path, safe="/"), self.resolver.changelog_path)
             candidate = urlunsplit(("", "", href, parsed.query, parsed.fragment))

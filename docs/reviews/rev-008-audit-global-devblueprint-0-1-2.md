@@ -37,11 +37,11 @@ preuves encore attendues pour qualifier ce candidat.
 | --- | --- |
 | Git et changelog | La simulation valide les 13 messages examinés. Le scan retrouve les 8 commits attendus, dont la fusion, avec zéro référence invalide et zéro doublon. [Changelog](../../CHANGELOG.md) |
 | Validation du projet | Sous Windows avec Python 3.12 et les validateurs verrouillés, `blueprint validate` passe après régénération de l’index documentaire local pour y inclure ce brouillon. |
-| Préparation de la release | `blueprint release prepare --version 0.1.2 --dry-run` renvoie `ready: false`. Les contrôles d’audit indépendant et global, la compatibilité, la borne du candidat et le changement OpenSpec `release-management` restent ouverts. Le contrôle de propreté échoue pendant que ce brouillon est non suivi. [Registre](../../config/releases.yml) · [Tâches OpenSpec](../../openspec/changes/release-management/tasks.md) |
+| Préparation de la release | `blueprint release prepare --version 0.1.2 --dry-run` renvoie `ready: false`. Les contrôles d’audit indépendant et global, la compatibilité, la borne du candidat et le changement OpenSpec `release-management` restent ouverts. Le contrôle de propreté échoue pendant que ce brouillon est non suivi. [Registre](../../config/releases.yml) · [Tâches OpenSpec](../roadmap/M001/F005/archive/M001-F005-legacy-tasks-476c576129798c61.md) |
 
 | Écart ouvert | Effet et suite |
 | --- | --- |
-| P2 — Le workspace distant est absent des changements associés à la cible 0.1.2 dans le registre. | Le contrôle OpenSpec de la release remonte `release-management` seul. Décider si la qualification terrain du workspace distant conditionne la 0.1.2 et consigner ce choix dans le registre. [Registre](../../config/releases.yml) · [Tâches du workspace](../../openspec/changes/add-remote-workspace/tasks.md) |
+| P2 — Le workspace distant est absent des changements associés à la cible 0.1.2 dans le registre. | Le contrôle OpenSpec de la release remonte `release-management` seul. Décider si la qualification terrain du workspace distant conditionne la 0.1.2 et consigner ce choix dans le registre. [Registre](../../config/releases.yml) · [Tâches du workspace](../roadmap/M001/F007/archive/M001-F007-legacy-tasks-9350c9707ba011dd.md) |
 | P3 — L’entrée de fusion ne renseigne pas le champ `modules`. | Pour `71dfc78`, `changelog query --module remote-workspace` retourne 2 points et le filtre `--openspec add-remote-workspace` en retourne 4. Ajouter le module aux métadonnées et vérifier les deux filtres. [Registre](../../config/releases.yml) |
 
 ## Preuves et suites
@@ -58,13 +58,13 @@ preuves encore attendues pour qualifier ce candidat.
   Docker, de SSH avec Codex et Hermes et du déploiement TrueNAS reste ouverte
   dans OpenSpec.
   [Workflow CI](../../.github/workflows/ci.yml) ·
-  [Tâches du workspace](../../openspec/changes/add-remote-workspace/tasks.md)
+  [Tâches du workspace](../roadmap/M001/F007/archive/M001-F007-legacy-tasks-9350c9707ba011dd.md)
 - **Avant de clore la 0.1.2.** Rassembler les résultats des suites et de la
   migration Copier sur le candidat retenu. Consigner la compatibilité, la
   borne Git, la décision sur la roadmap, les notes et l’accord humain.
   Obtenir une revue indépendante sur le SHA retenu, puis relancer la
   simulation. [Guide des releases](../guides/guide-010-gestion-des-versions.md) ·
-  [Tâches de qualification](../../openspec/changes/release-management/tasks.md)
+  [Tâches de qualification](../roadmap/M001/F005/archive/M001-F005-legacy-tasks-476c576129798c61.md)
 
 **Verdict provisoire — inconclusif.** `REV-008` rassemble les preuves
 disponibles. L’approbation indépendante du candidat 0.1.2 reste à obtenir.

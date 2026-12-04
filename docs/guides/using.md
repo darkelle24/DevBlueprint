@@ -34,21 +34,18 @@ blueprint validate --json
 
 `shared` mutualise l'installation par versions exactes, empreintes, plateforme,
 architecture et versions de Node/npm. `project` isole le dossier dans
-`.local/`. `docker` construit la recette de Markdownlint. OpenSpec et
-Markdownlint utilisent Node.js et npm. OpenSpec requiert Node.js 22.20 ou
-supérieur et npm 9 ou supérieur. Le registre se trouve sous
+`.local/`. `docker` construit la recette de Markdownlint. Markdownlint utilise Node.js et npm. Le registre se trouve sous
 `%LOCALAPPDATA%/DevBlueprint` ou `${XDG_DATA_HOME:-~/.local/share}/devblueprint`.
 Utilisez `DEVBLUEPRINT_HOME` avec un chemin absolu pour isoler le registre.
 `uninstall` retire les références du clone, même après désactivation ou retrait
 de Node/npm. Le cache partagé reste disponible.
-`disable` retire un module facultatif du verrou et des plans. OpenSpec,
-Markdownlint et Lychee sont requis pour le développement et la CI.
+`disable` retire un module facultatif du verrou et des plans. Markdownlint et Lychee sont requis pour le développement et la CI.
 
 `validate` exécute les outils verrouillés et contrôle le changelog généré
 lorsque le registre de releases est configuré. `validate --contracts-only`
 saute ces contrôles et vérifie les contrats du projet. Lychee vérifie les
 liens locaux et fragments dans les fichiers Markdown de la documentation,
-d’OpenSpec et des Skills communes, ainsi que dans les fichiers
+des Skills communes, ainsi que dans les fichiers
 d’orientation à la racine.
 `config/modules/lychee.yml` peut activer le passage Internet avec
 `online: true` et régler les exclusions avec `exclude_remote`.
@@ -88,7 +85,7 @@ pour créer, relier et vérifier des documents.
 Les relations externes non vérifiables sont signalées comme avertissements.
 Les discussions examinent les options, les décisions consignent les choix,
 les designs décrivent le produit et l'architecture décrit son organisation.
-OpenSpec porte les exigences et changements. Les tests et le code
+La roadmap porte les exigences et changements. Les tests et le code
 apportent les preuves. Les niveaux d'événements servent à inspecter les
 politiques et à simuler leur sélection.
 

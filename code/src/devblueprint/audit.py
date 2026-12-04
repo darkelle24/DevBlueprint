@@ -255,7 +255,7 @@ def context(project: Project, rules: Policy, coverage: dict, audits: dict, *, ag
         f"Historique depuis la dernière version {sequence}.",
         f"Changelog {coverage['path']}, {len(coverage['missing'])} entrées manquantes, {len(coverage['issues'])} anomalies.",
         f"Roadmap {rules.data['release']['roadmap'] or 'à identifier dans les documents de conception'}.",
-        f"OpenSpec {rules.data['release']['openspec_changes'] or 'non configuré'}. Lire tâches, spécifications et archives.",
+        "Lire les tâches, spécifications et preuves documentaires de la roadmap.",
         f"Modules activés {modules or 'aucun'}. Publication configurée {project.data.get('publication', {}).get('enabled', False)}.",
         "Rapports d’audit identifiés pour la cible",
         *(audit_paths or ["- Aucun rapport trouvé pour ce périmètre de version."]),

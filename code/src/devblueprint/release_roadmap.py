@@ -22,6 +22,7 @@ def previous_boundary(publications):
 
 def roadmap_trace(project, previous, through):
     from .roadmap import source
+    from . import prompt_records, roadmap_structure
 
     path = source(project)
     result = {"milestones": {}, "features": {}, "issues": []}
@@ -33,6 +34,8 @@ def roadmap_trace(project, previous, through):
         text = changelog.snapshot(project.root, sha, path)
         if text is not None:
             data = parse_yaml(text, path)
+            if isinstance(data, dict) and data.get("schema_version") == 2:
+                return roadmap_structure.load(project, data, sha)
             check("roadmap", data, path)
             return data
         return None
@@ -48,14 +51,16 @@ def roadmap_trace(project, previous, through):
             return result
         def changes(*bounds):
             return git.output(project.root, "rev-list", "--first-parent", "--full-history", "--reverse",
-                              *bounds, "--", ":(literal)" + path).splitlines()
+                              *bounds, "--", ":(literal)" + path,
+                              ":(literal)" + project.logical("documentation") + "/roadmap").splitlines()
 
         commits = changes(through)
         window = set(changes(through, f"^{previous}") if previous else commits)
         states, seen, transitions = {}, set(), {}
         for sha in commits:
             data = snapshot(sha) or {group: {} for group in GROUPS}
-            current = {key: item["state"] for group in GROUPS for key, item in data[group].items()}
+            current = {prompt_records.canonical_or_legacy_scope(key): item["state"]
+                       for group in GROUPS for key, item in data[group].items()}
             for key, state in current.items():
                 if state in ACCEPTED and states.get(key) not in ACCEPTED:
                     if sha in window:
@@ -107,9 +112,10 @@ def roadmap_trace(project, previous, through):
 
     for group in GROUPS:
         for key, row in sorted(final[group].items()):
-            if row["state"] not in ACCEPTED or key not in transitions:
+            identity = prompt_records.canonical_or_legacy_scope(key)
+            if row["state"] not in ACCEPTED or identity not in transitions:
                 continue
-            sha, event = transitions[key]
+            sha, event = transitions[identity]
             if not event:
                 issue("roadmap-validation-transition-ambiguous", key)
                 continue

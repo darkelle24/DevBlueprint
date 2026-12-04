@@ -150,6 +150,9 @@ def test_record_publication_uses_exact_qualified_tag(generated, invoke, later_co
     data["target"] = value
     data["versions"][value] = {"status": "in-development", "through": initial,
                                  "summary": ["Correction initiale."], "compatibility": "compatible"}
+    if value == "0.1.0":
+        data["versions"][value]["openspec"] = ["historical-delivery"]
+        data["changes"] = {"historical-delivery": {"targets": [value]}}
     path.write_text(release_ledger.serialize(data), encoding="utf-8")
     run("changelog", "generate", "--apply")
     candidate = commit(generated, "📝 docs(changelog): prepare the candidate")
@@ -191,7 +194,9 @@ def test_record_publication_uses_exact_qualified_tag(generated, invoke, later_co
     assert result["record"]["through"] == tag_sha and result["changed"]
     assert result["validated"] and "Correction initiale." in result["notes"]
     if value == "0.1.0":
-        trace = read_yaml(path)["roadmap_publications"][value]
+        published = read_yaml(path)
+        assert published["changes"]["historical-delivery"]["released_in"] == value
+        trace = published["roadmap_publications"][value]
         assert trace == {"milestones": {}, "features": {}, "issues": [{"code": "roadmap-snapshot-unavailable"}]}
         assert "Jalons validés" not in result["notes"]
         assert run("changelog", "index")["roadmap_publications"][value] == trace
@@ -227,31 +232,6 @@ def test_record_publication_uses_exact_qualified_tag(generated, invoke, later_co
     assert run("release", "reconcile", code=1)["issues"] == [
         {"code": "publication-evidence-mismatch", "version": value}]
     assert not run("changelog", "generate", "--apply", code=1)["ok"]
-
-
-def test_openspec_states_with_archived_and_reported_changes(generated):
-    from devblueprint import git_standard
-
-    project = Project.load(generated)
-    rules = git_standard.policy(project)
-    data = {
-        "versions": {"0.1.2": {"status": "in-development"}},
-        "changes": {
-            "unfinished": {"targets": ["0.1.2"]},
-            "delivered": {"targets": ["0.1.2"]},
-            "postponed": {"targets": ["0.1.2", "0.1.3"]},
-        },
-    }
-    changes = generated / "openspec/changes"
-    for path, task in (("unfinished", "- [ ] Pending"), ("archive/2026-11-30-delivered", "- [x] Done")):
-        (changes / path).mkdir(parents=True, exist_ok=True)
-        (changes / path / "proposal.md").write_text("Proposal", encoding="utf-8")
-        (changes / path / "tasks.md").write_text(task, encoding="utf-8")
-    sha = commit(generated, "✨ feat(core): test OpenSpec associations")
-    result = release_manager.openspec_states(project, rules, data, "0.1.2", at=sha, active=True)
-    assert result["pending"] == ["unfinished"]
-    assert result["changes"] == {"delivered": "archived", "postponed": "missing", "unfinished": "incomplete"}
-    assert release_manager.openspec_states(project, rules, {"versions": {}}, "0.1.2", active=False)["ok"]
 
 
 def test_release_ledger_render_grouping_and_inconsistent_records():
@@ -300,14 +280,14 @@ def test_module_versions_and_compatibility(generated, invoke):
         return invoke("--project", generated, *args, **kwargs)
 
     report = run("module", "versions")
-    spec = next(item for item in report["modules"] if item["id"] == "openspec")
-    assert spec["module_version"] == "0.1.0" and spec["tool_version"] == "2.2.0"
-    path = generated / ".blueprint/modules/openspec/module.yml"
+    spec = next(item for item in report["modules"] if item["id"] == "markdownlint")
+    path = generated / ".blueprint/modules/markdownlint/module.yml"
     item = read_yaml(path)
+    assert spec["module_version"] == item["module_version"] and spec["tool_version"] == item["tool_version"]
     item["compatibility"] = {"blueprint": f">{Project.load(generated).version()}"}
     path.write_text(yaml_text(item), encoding="utf-8")
     report = run("module", "compatibility", code=1)
-    assert report["error"] == "openspec is incompatible with the installed DevBlueprint version"
+    assert report["error"] == "markdownlint is incompatible with the installed DevBlueprint version"
 
 def test_prepare_writes_local_draft_only_with_apply(generated, invoke):
     def run(*args, **kwargs):
@@ -382,7 +362,7 @@ def test_ordinary_commit_cannot_rewrite_documented_history(generated, invoke):
     assert {"code": "maintenance-altered-history", "sha": mixed} in issues
 
 
-def test_release_preflight_requires_major_for_breaking_openspec_after_one(generated, invoke):
+def test_release_preflight_requires_major_for_breaking_change_after_one(generated, invoke):
     def run(*args, **kwargs):
         return invoke("--project", generated, *args, **kwargs)
 

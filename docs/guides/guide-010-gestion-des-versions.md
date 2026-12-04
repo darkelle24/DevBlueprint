@@ -64,9 +64,9 @@ sont surchargeables sous `policy` dans le fichier projet.
 | --- | --- |
 | `target`, `series` | Cible courante et descriptions des familles |
 | `entries` | Blocs Markdown éditoriaux indexés par SHA d'intégration, avec modules, compatibilité, migrations, tâches et références |
-| `versions` | État, jalon, résumé en cinq lignes maximum, borne Git, précédente, modules, audits, compatibilité, migrations et OpenSpec |
+| `versions` | État, jalon, résumé en cinq lignes maximum, borne Git, précédente, modules, audits, compatibilité, migrations et références documentaires |
 | `deployments` | Constats par version : environnement et preuve, éventuellement date et SHA exact |
-| `changes` | Identifiant OpenSpec, historique ordonné des cibles, version livrée, jalon, priorité, dépendances et références |
+| `changes` | Identifiant historique, historique ordonné des cibles, version livrée, jalon, priorité, dépendances et références |
 | `legacy_archive`, `aliases` | Notes éditoriales initiales et correspondances entre anciennes formes abrégées et SemVer |
 
 Les statuts possibles d'une version sont `planned`, `in-development`,
@@ -113,7 +113,7 @@ manquant, terminer sa couverture dans un commit `docs(changelog)`
 qui touche uniquement le journal, ses données ou les deux. Les changements de
 l'outil lui-même restent soumis à la couverture.
 
-## Modules, OpenSpec et préparation
+## Modules et préparation
 
 `blueprint module versions --json` affiche séparément la version du module,
 la version de l'outil tiers et l'entrée verrouillée. `blueprint module
@@ -124,15 +124,6 @@ déclarer `compatibility.blueprint`, `compatibility.dependencies` et
 `maturity`, `history`, `migrations` et `contracts` complètent le manifeste.
 Toute modification d'outil ou de verrou se traite par une mise à jour
 explicite.
-
-Pour OpenSpec, les mêmes identifiants sont référencés dans le registre
-DevBlueprint, les tâches et les notes. La dernière cible de `targets`
-est la cible courante. Ajouter une cible à la liste pour tracer un report.
-L'état calculé vient du dossier actif ou d'une archive OpenSpec unique et
-des tâches réellement cochées. `released_in` est réservé à un enregistrement
-publié. La validation de structure OpenSpec 2.2.0 reste assurée par
-`blueprint validate` lorsque le module est actif. La désactivation du module
-rend ce contrôle inapplicable lorsque la release ne dépend d'aucun changement.
 
 ~~~shell
 blueprint release versions --json
@@ -149,8 +140,7 @@ Le mode de préparation par défaut est en lecture seule. Ajouter
 `--milestone` et `--compatibility` si leurs valeurs sont établies.
 La préparation conserve le numéro déclaré et les références Git.
 
-La suggestion combine les entrées qualifiées, les commits, les changements
-OpenSpec, la compatibilité déclarée, les chemins et les modules. Les champs
+La suggestion combine les entrées qualifiées, les commits, les documents liés, la compatibilité déclarée, les chemins et les modules. Les champs
 sémantiques restent à confirmer. Un PATCH exige un audit ciblé. Un MINOR
 ajoute un audit global, les modules, Copier et la roadmap. Un MAJOR ajoute
 un audit d'architecture. Une rupture ou des chemins à risque élèvent le
@@ -163,7 +153,7 @@ lecture seule.
 Pour un MINOR, rattacher l’audit et la vérification des migrations au SHA
 du cycle à clore. Comparer les résultats aux critères du jalon, consigner le
 bilan des fonctionnalités livrées en cinq lignes au plus et clore les tâches
-appuyées par des preuves. Tracer les reports dans les changements OpenSpec
+appuyées par des preuves. Tracer les reports dans les définitions de la roadmap
 et préparer les objectifs et critères du prochain jalon dans la roadmap.
 Après accord humain sur les preuves, synchroniser les sources de version,
 régénérer le changelog depuis le registre et valider le candidat. Une
@@ -181,21 +171,21 @@ Les grandes archives sont consultables par les requêtes ciblées.
 Laisser `targets: []` pour une fonctionnalité sans release réservée. Passer
 son état à `validated` une fois l’implémentation, les critères d’acceptation,
 les tests et la documentation vérifiés. Consigner les fichiers dans
-`documents` et `evidence`. Clore les tâches OpenSpec associées et faire
+`documents` et `evidence`. Clore les tâches documentées et faire
 approuver le candidat commité dans un rapport indépendant avec
 `target_version: null`. Un lot demandant un audit global doit disposer
 d’un rapport global approuvé.
 
 ~~~shell
-blueprint release suggest --feature M01-F01 --feature M01-F02 --json
-blueprint release prepare --version <version-proposée> --feature M01-F01 --feature M01-F02 --apply --ack approval
+blueprint release suggest --feature M001-F001 --feature M001-F002 --json
+blueprint release prepare --version <version-proposée> --feature M001-F001 --feature M001-F002 --apply --ack approval
 ~~~
 
 Ajouter `--kind patch` à la suggestion d’un lot de maintenance compatible.
 Regrouper des fonctionnalités cohérentes d’un même jalon. La préparation
 recalcule le numéro sous verrou et réserve un seul lot actif dans le registre.
 Le contrôle du candidat numéroté suit ensuite la procédure de release. Les
-identifiants OpenSpec restent liés à la fonctionnalité, et la publication
+documents de preuve restent liés à la fonctionnalité, et la publication
 est attribuée après vérification des preuves Git.
 
 ### Réconcilier un déploiement ou une publication
@@ -216,7 +206,7 @@ sur le commit tagué, avec son verrou et sa politique Git. Pour un tag
 antérieur à ce format, le contrôle du journal compare les marqueurs et
 valide la source sans exiger les nouveaux titres. L’aperçu fournit les notes
 sans modifier le projet. Avec `--apply`,
-la commande fige le lot par le SHA du tag, rattache les changements OpenSpec
+la commande fige le lot par le SHA du tag, rattache les fonctionnalités validées
 et retire la cible publiée. Elle ne modifie pas la chronologie du journal
 continu. Relancer avec la même preuve est sans effet.
 
