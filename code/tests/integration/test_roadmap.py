@@ -59,6 +59,42 @@ def test_roadmap_moves_splits_and_prioritizes(generated, invoke):
     assert any("cycle" in item["message"] for item in run("validate", code=1)["issues"])
 
 
+def test_native_context_reads_only_documents_for_requested_phase(generated, invoke):
+    fixture_roadmap(generated)
+    directory = generated / "docs/roadmap/M01/F01"
+    directory.mkdir(parents=True)
+    for name in ("F01", "PROMPT", "PROGRESS", "REQUESTS", "AUDIT", "TESTS"):
+        atomic_write(directory / f"{name}.md", f"Contenu {name}\n")
+    run = lambda *args, **kw: invoke("--project", generated, "roadmap", "context", *args, **kw)
+    start = run("M01-F01", "--purpose", "start")
+    assert start["milestone"] == "M01" and start["criteria"] == ["Proof"]
+    assert {row["kind"] for row in start["documents"]} == {"definition", "prompt"}
+    resumed = run("M01-F01", "--purpose", "resume")
+    assert {row["kind"] for row in resumed["documents"]} == {"prompt", "progress"}
+    assert resumed["documents"][1]["text"] == "Contenu PROGRESS\n"
+    absent = run("M01-F02")
+    assert absent["documents"] == [] and absent["missing"] == ["definition", "prompt"]
+    assert not directory.with_name("F02").exists()
+
+
+def test_native_context_bounds_output_and_rejects_ambiguous_feature_ids(generated, invoke):
+    file, data = fixture_roadmap(generated)
+    data["milestones"]["M02"] = {key: value for key, value in data["milestones"]["M01"].items()
+                                  if key != "target"}
+    data["features"]["M02-F01"] = {**data["features"]["M01-F01"], "targets": []}
+    atomic_write(file, yaml_text(data))
+    run = lambda *args, **kw: invoke("--project", generated, "roadmap", "context", *args, **kw)
+    ambiguous = run("F01", code=1)
+    assert ambiguous["issues"] == [{"code": "ambiguous-feature", "ids": ["M01-F01", "M02-F01"]}]
+    assert run("F02")["id"] == "M01-F02"
+    assert run("../../F01", code=1)["issues"][0]["code"] == "unknown-feature"
+    file = generated / "docs/roadmap/M01/F01/PROMPT.md"
+    file.parent.mkdir(parents=True)
+    atomic_write(file, "x" + "é" * 8192)
+    doc = run("M01-F01")["documents"][0]
+    assert doc["truncated"] and len(doc["text"].encode()) <= 8192
+
+
 @pytest.mark.parametrize("change", ["roadmap-generations", "2026-12-01-roadmap-generations"])
 def test_native_openspec_archive_preserves_multiple_associations(generated, invoke, monkeypatch, change):
     script = os.environ.get("DEVBLUEPRINT_TEST_OPENSPEC")
@@ -134,6 +170,9 @@ def test_copier_update_preserves_child_roadmap_and_policy(tmp_path, invoke, monk
                                    "entries": {}, "versions": {}}))
     changelog = child / "CHANGELOG.md"
     atomic_write(changelog, "# Journal du projet enfant\n\n- Note éditoriale propre au projet.\n")
+    prompt = child / "docs/roadmap/M01/F01/PROMPT.md"
+    atomic_write(prompt, "# Prompt propre au projet enfant\n")
+    prompt_bytes = prompt.read_bytes()
     roadmap_bytes, policy_bytes, changelog_bytes = file.read_bytes(), policy.read_bytes(), changelog.read_bytes()
     commit(child, "Set project-owned planning and policy")
     candidate = tmp_path / "CandidateTemplate"
@@ -150,6 +189,8 @@ def test_copier_update_preserves_child_roadmap_and_policy(tmp_path, invoke, monk
     assert invoke(*args)["actions"] == plan["actions"]
     assert file.read_bytes() == roadmap_bytes and policy.read_bytes() == policy_bytes
     assert changelog.read_bytes() == changelog_bytes
+    assert prompt.read_bytes() == prompt_bytes
+    assert invoke("--project", child, "roadmap", "context", "M01-F01")["documents"][0]["text"] == prompt_bytes.decode()
     assert not (child / "docs/roadmap/m01.md").exists()
     assert (child / ".agents/skills/blueprint-roadmap/SKILL.md").is_file()
     assert (child / ".blueprint/templates/roadmap.yml").is_file()

@@ -51,6 +51,10 @@ Le [moteur universel de tests](des-109-moteur-universel-de-tests.md) commence
 en M02 avec la réutilisation des environnements et la parallélisation. Il ne
 modifie pas les critères de qualification de M01.
 
+Le [cycle de développement natif](des-110-cycle-de-d-veloppement-natif.md)
+commence en M02 par les dossiers et le contexte ciblé. La transition hors
+OpenSpec est conditionnée à la migration et à sa qualification en M05.
+
 ## État et cibles proches
 
 Le produit et le template déclarent `1.0.0`. Le socle `1.0.0` a été

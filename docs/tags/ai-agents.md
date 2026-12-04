@@ -14,7 +14,7 @@ summary: ''
 Intégration des agents IA, choix des outils et gestion de leur contexte.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=f4d2d8f1311f4010da97abd213c3e75da7ded7e1fe1891f49ef759158f906bcf -->
+<!-- blueprint:generated sha256=3137893ab04aec15081896b8a958e0b41966cad108acfe2ebbc50183fc17f2ff -->
 
 ## Documents associés
 
@@ -30,6 +30,8 @@ Intégration des agents IA, choix des outils et gestion de leur contexte.
   dédié.
 - [DES-109 — Moteur universel de tests](../design/des-109-moteur-universel-de-tests.md)
   Architecture et qualification du futur module testing.
+- [DES-110 — Cycle de développement natif](../design/des-110-cycle-de-d-veloppement-natif.md)
+  Dossiers de fonctionnalité, reprise et transition hors OpenSpec.
 
 ### Décisions
 

@@ -1,0 +1,142 @@
+---
+schema_version: 1
+id: DES-110
+type: design
+title: Cycle de développement natif
+status: proposed
+summary: Dossiers de fonctionnalité, reprise et transition hors OpenSpec.
+tags: [automation, ai-agents, release]
+relations:
+  - {type: relates_to, target: DES-001}
+  - {type: relates_to, target: DES-109}
+  - {type: relates_to, target: ARC-001}
+  - {type: relates_to, target: DEC-005}
+  - {type: relates_to, target: DES-102}
+  - {type: relates_to, target: DES-103}
+  - {type: relates_to, target: DES-104}
+  - {type: relates_to, target: DES-105}
+created_on: '2026-12-04'
+---
+
+# Cycle de développement natif
+
+## Audit de l’existant
+
+La roadmap est facultative et appartient au projet. Son manifeste contrôle les
+identifiants, dépendances, états et cibles. `roadmap prompt` produit déjà un
+contexte dérivé, et `doc sync` construit vues et liens. Ces services ne tiennent
+pas le journal des demandes, ne conservent pas le prompt de travail et ne
+distinguent pas l’état local de celui disponible sur un autre ordinateur.
+
+| Surface | Dépendance actuelle | Transition |
+| --- | --- | --- |
+| Planification et vues | `changes` résout propositions actives et archives dans `roadmap.py` et `release_manager.py`. | Garder les références héritées et les lier à des identités natives, sans double saisie. |
+| Spécifications et tâches | OpenSpec porte propositions, deltas, tâches et archives ; le workflow `feature` valide via son module. | Dossier de fonctionnalité et spécifications courantes ; contrôle mécanique des tâches et deltas par le SDK. |
+| Installation et agents | Catalogue, manifestes, verrous, `setup`, commande `path`, configuration des runtimes et Skills gérés. | Découpler le workflow natif, puis rendre l’installation facultative après qualification et migration du verrou. |
+| Validation et CI | `validate` passe par le registre des modules ; les jobs l’appellent après `setup`. Le validateur OpenSpec lit également les projets enfants concernés. | Prouver la CI native sans binaire OpenSpec ; conserver les contrôles si le module historique reste activé. |
+| Git et changelog | Politique Git, trailers, sources de prompts et liens vers les changements ; le changelog valide et consolide les entrées par SHA. | Ajouter les références natives résolues par ID, enregistrer les alias de migration et conserver les anciens liens. |
+| Qualification et preuves | Release Manager réunit les références du lot et vérifie les tâches OpenSpec et les preuves du candidat exact ; audits et notes les citent aussi. | Brancher une source native de preuves, sans contourner l’audit ou les contraintes des candidats historiques. |
+| Distribution | Le template embarque le module, ses schémas, instructions et verrou. Les documents et la configuration propres aux enfants leur appartiennent. | Simuler avant toute migration, conserver les personnalisations et offrir un retour arrière. |
+
+Les suites existantes éprouvent l’archivage, la préservation Copier et les
+publications exactes. Le moteur universel de tests déjà planifié fournit à
+terme l’exécution et la preuve ; le cycle natif n’en crée pas un deuxième.
+
+## Sources de vérité et organisation progressive
+
+Sous le dossier documentaire du projet : `roadmap/Mxx/Mxx.md` et
+`roadmap/Mxx/Fyy/Fyy.md`. L’ID complet `Mxx-Fyy` reste canonique ; un ID court
+n’est acceptable que si sa résolution est non ambiguë. Garder `config/roadmap.yml`
+comme autorité des identifiants, états, cibles et dépendances durant la transition.
+Le Markdown de définition précise exigences, limites et acceptation sans
+recopier ces métadonnées. Une éventuelle migration des métadonnées vers les
+frontmatters doit retirer leur saisie ancienne, pas établir deux autorités.
+
+| Document | Rôle |
+| --- | --- |
+| `REQUESTS.md` | Journal append-only de demandes datées et identifiées ; texte conservé après expurgation, rectification par nouvel événement. |
+| `PROMPT.md` | Consigne courante consolidée ; révisions dans Git, décisions de périmètre tracées dans la définition. |
+| `DESIGN.md` | Choix techniques et alternatives à la demande. |
+| `PROGRESS.md` | Tâches ouvertes, terminées, blocages et checkpoints, sans pourcentage inventé. |
+| `TESTS.md` | Références de campagne, SHA, environnement, commandes, écarts et statuts distincts. |
+| `AUDIT.md` | Conclusions, sévérités et corrections liées aux constats initiaux, conservés. |
+
+Créer uniquement les documents utiles. Les dossiers de jalon synthétisent les
+preuves et exigences transversales par référence ; ils ne recopient pas chaque
+rapport. `docs/specifications/` décrit le comportement de la révision courante.
+Chaque fonctionnalité porte ses deltas (ajout, modification, suppression,
+dépréciation, remplacement). Appliquer les changements de spécification avec
+le code associé ; conserver l’historique des fonctionnalités déjà intégrées.
+
+## Parcours et reprise
+
+`roadmap context ID --purpose start|resume` est le premier parcours en lecture
+seule. Il résout l’ID dans le manifeste et ne renvoie que le contexte utile :
+définition et prompt au démarrage, prompt et progression pour la reprise.
+Absence et troncature sont explicites ; aucun dossier n’est créé à la lecture.
+La référence historique à OpenSpec est conservée lorsque le projet en a une.
+
+Les étapes suivantes ajoutent saisie structurée et commandes à portée unique
+pour demandes, checkpoints, preuves et clôture. Choisir la branche et le
+worktree sans en déduire une autorisation de commit ou de push. Un checkpoint
+distingue modifications locales, HEAD et état connu sur la ref de suivi ; sans
+preuve de synchronisation fraîche, ne pas annoncer un transfert effectif. Les
+agents reçoivent uniquement les champs et artefacts utiles à la prochaine action.
+
+Les écritures devront être validées, verrouillées et atomiques. Fusionner les
+entrées indépendantes par ID, dédupliquer seulement les copies identiques et
+remonter les contradictions de périmètre ou de spécification à l’opérateur.
+Ne pas exiger Paperclip ni aucun orchestrateur. Les Skills distribuent le
+parcours et ses limites ; le SDK réalise opérations, filtres et agrégations.
+
+## Qualification et bascule
+
+M02 pose dossiers, contexte, demandes et spécifications ; M03 qualifie la
+reprise intermachine et les agents ; M04 raccorde preuves, politiques et
+releases ; M05 simule, importe et vérifie avant de rendre OpenSpec facultatif.
+Les portes natives distinguent développement terminé, validation, intégration
+Git et publication attestée. Les dérogations restent motivées et autorisées.
+
+La migration devra produire un inventaire et un rapport de correspondance
+avant écriture. Préserver propositions, tâches, deltas, archives, références
+et révisions d’origine ; laisser les correspondances ambiguës à arbitrer.
+L’application doit être idempotente et non destructive. Un projet choisit une
+seule autorité par fonctionnalité et par type de donnée, même si les outils
+coexistent durant la transition. Tester l’import répété, les liens, le retour
+arrière, la CI Windows/Linux et la préservation des personnalisations enfant.
+Faire auditer l’architecture, le comportement et les preuves avant la bascule.
+
+Risques principaux : pertes de liens et de preuves historiques, double écriture,
+conflits de branches, divulgation de demandes et confusion entre validation et
+publication. Restent à qualifier le format des événements et preuves, la portée
+du registre d’alias et les règles de réconciliation concurrente. Le plan ne
+modifie ni les cibles de publication ni le périmètre de M01.
+
+<!-- blueprint:tags:start -->
+<!-- blueprint:generated sha256=1dd6097b4ae0fe90087133ef49f9af8c4b554f61a2194e4ec713daea274915f5 -->
+
+## Tags
+
+- [Automation](../tags/automation.md)
+- [Ai Agents](../tags/ai-agents.md)
+- [Release](../tags/release.md)
+
+<!-- blueprint:tags:end -->
+
+<!-- blueprint:relations:start -->
+<!-- blueprint:generated sha256=179ab842d81edaa8e5d74d8becff905096cbe3ca32a2af4362aee15c83f01f97 -->
+
+## Relations documentaires
+
+| Relation | Document |
+| --- | --- |
+| Associé à | [DES-001 — Roadmap globale de DevBlueprint](roadmap.md) |
+| Associé à | [DES-109 — Moteur universel de tests](des-109-moteur-universel-de-tests.md) |
+| Associé à | [ARC-001 — Architecture de DevBlueprint V0.1](../architecture/architecture.md) |
+| Associé à | [DEC-005 — Déléguer les opérations déterministes aux outils](../decisions/deterministic-automation.md) |
+| Associé à | [DES-102 — M02 — Écosystème d’outils intégré](../roadmap/m02.md) |
+| Associé à | [DES-103 — M03 — Environnement IA adaptatif](../roadmap/m03.md) |
+| Associé à | [DES-104 — M04 — Automatisation intelligente et audits](../roadmap/m04.md) |
+| Associé à | [DES-105 — M05 — Industrialisation et maintenance](../roadmap/m05.md) |
+
+<!-- blueprint:relations:end -->

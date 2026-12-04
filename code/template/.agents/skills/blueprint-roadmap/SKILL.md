@@ -10,6 +10,10 @@ puis `blueprint roadmap show <ID>` et `blueprint roadmap changes <ID>`.
 Préparez le contexte avec `blueprint roadmap prompt <ID> --mode guided`.
 Ajustez le mode aux capacités du runtime et à l’accord de l’opérateur.
 
+Pour un dossier natif, utilisez `blueprint roadmap context <ID> --purpose
+start --json` ou `--purpose resume`. Consultez `missing` et `truncated` avant
+d’inférer l’état du travail ; la commande n’écrit ni ne synchronise rien.
+
 Lors d’un report ou d’une subdivision, gardez l’identifiant d’origine
 et validez les dépendances. Les spécifications et les tâches restent
 dans OpenSpec. Reliez les preuves de livraison au registre de releases.

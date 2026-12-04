@@ -911,6 +911,60 @@ features:
     - M02-F15
     changes:
     - universal-testing
+  M02-F17:
+    name: Dossiers natifs et contexte de fonctionnalité
+    objective: Identité stable et contexte ciblé sans dépendance au binaire OpenSpec
+    scope:
+    - Identité stable et contexte ciblé sans dépendance au binaire OpenSpec
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Conserver les identifiants, preuves et références historiques des projets.
+    criteria:
+    - Résoudre Mxx-Fyy et les dossiers à la demande sans modifier la roadmap héritée.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-110-cycle-de-d-veloppement-natif.md
+    depends_on:
+    - M01-F01
+    - M01-F03
+    - M01-F06
+  M02-F18:
+    name: Demandes, prompts et checkpoints
+    objective: Journal append-only expurgé, prompt révisable, avancement et reprise Git
+    scope:
+    - Journal append-only expurgé, prompt révisable, avancement et reprise Git
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Conserver les identifiants, preuves et références historiques des projets.
+    criteria:
+    - Distinguer état local, commits locaux et preuve de synchronisation ; reprendre sans la conversation.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-110-cycle-de-d-veloppement-natif.md
+    depends_on:
+    - M02-F17
+    - M01-F09
+  M02-F19:
+    name: Spécifications produit et clôture native
+    objective: Spécifications courantes et deltas par fonctionnalité, validations explicites, rapprochement Git
+    scope:
+    - Spécifications courantes et deltas par fonctionnalité, validations explicites, rapprochement Git
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Conserver les identifiants, preuves et références historiques des projets.
+    criteria:
+    - Intégrer les spécifications avec le code et refuser une clôture en présence de preuves ou prérequis manquants.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-110-cycle-de-d-veloppement-natif.md
+    depends_on:
+    - M02-F18
   M02-F99:
     name: Écosystème d’outils intégré — aboutissement
     objective: Offrir une recherche et un contexte unifiés reliant code, documentation et exigences.
@@ -935,6 +989,7 @@ features:
     - M02-F05
     - M02-F06
     - M02-F16
+    - M02-F19
   M03-F09:
     name: Tests mutualisés entre agents et runtimes
     objective: Codex et Hermes, pool et file communs, annulation, isolation des worktrees, contextes locaux et distants
@@ -955,6 +1010,25 @@ features:
     - M03-F07
     changes:
     - universal-testing
+  M03-F10:
+    name: Reprise et collaboration multi-agents
+    objective: Worktrees, conflits sémantiques et consolidation déterministe, parcours Codex et Hermes
+    scope:
+    - Worktrees, conflits sémantiques et consolidation déterministe, parcours Codex et Hermes
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Conserver les identifiants, preuves et références historiques des projets.
+    criteria:
+    - Reprendre sur un second environnement et détecter une divergence sans écraser les demandes.
+    audit: functional
+    documents:
+    - docs/roadmap/m03.md
+    - docs/design/des-110-cycle-de-d-veloppement-natif.md
+    depends_on:
+    - M02-F19
+    - M03-F03
+    - M03-F07
   M03-F99:
     name: Environnement IA adaptatif — aboutissement
     objective: Ouvrir un projet avec ses Skills, profils et préférences, sur un modèle distant ou local.
@@ -980,6 +1054,7 @@ features:
     - M03-F07
     - M03-F08
     - M03-F09
+    - M03-F10
   M04-F08:
     name: Politiques et preuves de validation des tests
     objective: Événements et modes existants, commit et merge, qualification mineure et majeure, audit et reprise
@@ -1003,6 +1078,26 @@ features:
     - M01-F05
     changes:
     - universal-testing
+  M04-F09:
+    name: Tests, audits et release du cycle natif
+    objective: Réutilisation des rapports existants, contrôles et clôtures par politique
+    scope:
+    - Réutilisation des rapports existants, contrôles et clôtures par politique
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Conserver les identifiants, preuves et références historiques des projets.
+    criteria:
+    - Distinguer terminé, validé, intégré et publié et refuser les preuves d’un autre candidat.
+    audit: functional
+    documents:
+    - docs/roadmap/m04.md
+    - docs/design/des-110-cycle-de-d-veloppement-natif.md
+    depends_on:
+    - M03-F10
+    - M04-F05
+    - M04-F08
+    - M01-F05
   M04-F99:
     name: Automatisation intelligente et audits — aboutissement
     objective: Exécuter un parcours traçable du design à la release, avec revues et reprises.
@@ -1027,6 +1122,7 @@ features:
     - M04-F06
     - M04-F07
     - M04-F08
+    - M04-F09
   M05-F01:
     name: Docker avancé
     objective: Composer des Dockerfiles de référence par module et par cible de développement, CI et production
@@ -1578,6 +1674,42 @@ features:
     - M05-F09
     changes:
     - universal-testing
+  M05-F11:
+    name: Migration vérifiable depuis OpenSpec
+    objective: Inventaire, simulation, import non destructif et conservation des liens historiques
+    scope:
+    - Inventaire, simulation, import non destructif et conservation des liens historiques
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Conserver les identifiants, preuves et références historiques des projets.
+    criteria:
+    - Vérifier couverture et idempotence puis rapporter les éléments ambigus sans les transformer.
+    audit: functional
+    documents:
+    - docs/roadmap/m05.md
+    - docs/design/des-110-cycle-de-d-veloppement-natif.md
+    depends_on:
+    - M04-F09
+    - M05-F05
+  M05-F12:
+    name: OpenSpec facultatif après qualification
+    objective: Rendre le parcours natif indépendant et préserver le parcours historique des enfants
+    scope:
+    - Rendre le parcours natif indépendant et préserver le parcours historique des enfants
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Conserver les identifiants, preuves et références historiques des projets.
+    criteria:
+    - Qualifier installation et CI sans OpenSpec, mise à niveau enfant et retour arrière avant bascule.
+    audit: functional
+    documents:
+    - docs/roadmap/m05.md
+    - docs/design/des-110-cycle-de-d-veloppement-natif.md
+    depends_on:
+    - M05-F11
+    - M05-F09
   M05-F99:
     name: Industrialisation et maintenance — aboutissement
     objective: Gérer des projets avec mises à jour, migrations et réparations répétables.
@@ -1604,6 +1736,7 @@ features:
     - M05-F08
     - M05-F09
     - M05-F10
+    - M05-F12
   M06-F07:
     name: Qualification des tests sur les projets pilotes
     objective: Resolver et HexGameGodot après accords distincts, frameworks locaux, migration et mesures terrain

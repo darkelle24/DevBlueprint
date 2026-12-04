@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from codecs import getincrementaldecoder
 from collections import defaultdict
 from graphlib import CycleError, TopologicalSorter
 
@@ -12,6 +13,7 @@ from .core import Error, Project, check, parse_yaml, read_yaml
 DONE = {"implemented", "tested", "audited", "validated", "integrated"}
 READY = {"planned", "prepared", "in-progress"}
 PRIORITY = {"essential": 0, "important": 1, "optional": 2}
+CONTEXT_BYTES = 8192
 
 
 def source(project: Project) -> str:
@@ -28,6 +30,9 @@ def register(commands, action):
         sub.add_argument("id")
         if name == "prompt":
             sub.add_argument("--mode", choices=("autonomous", "guided", "constrained"), default="guided")
+    context = action(operations, "context", "read the targeted native feature context")
+    context.add_argument("id")
+    context.add_argument("--purpose", choices=("start", "resume"), default="start")
 
 
 class Roadmap:
@@ -232,6 +237,43 @@ class Roadmap:
         return sorted((value for value, record in published.items() if key in record.get("features", [])),
                       key=versions.require, reverse=True)
 
+    def context(self, requested: str, purpose: str) -> dict:
+        keys = [requested] if requested in self.features else sorted(
+            key for key in self.features if key.rsplit("-", 1)[1] == requested)
+        if not keys:
+            return {"ok": False, "issues": [{"code": "unknown-feature", "id": requested}]}
+        if len(keys) != 1:
+            return {"ok": False, "issues": [{"code": "ambiguous-feature", "ids": keys}]}
+        key = keys[0]
+        milestone, feature = key.rsplit("-", 1)
+        row = self.features[key]
+        base = f"{self.project.logical('documentation')}/roadmap/{milestone}/{feature}"
+        selected = (("definition", feature), ("prompt", "PROMPT")) if purpose == "start" else (
+            ("prompt", "PROMPT"), ("progress", "PROGRESS"))
+        documents, missing = [], []
+        for kind, stem in selected:
+            relative = f"{base}/{stem}.md"
+            path = self.project.path(relative)
+            if not path.exists():
+                missing.append(kind)
+                continue
+            if not path.is_file():
+                raise Error(f"Expected a context document: {relative}")
+            with path.open("rb") as stream:
+                content = stream.read(CONTEXT_BYTES + 1)
+            truncated = len(content) > CONTEXT_BYTES
+            try:
+                text = getincrementaldecoder("utf-8-sig")().decode(content[:CONTEXT_BYTES], final=not truncated)
+            except UnicodeDecodeError:
+                raise Error(f"Context document must be UTF-8: {relative}") from None
+            documents.append({"kind": kind, "path": relative, "text": text, "truncated": truncated})
+        result = {"ok": True, "id": key, "milestone": milestone, "state": row["state"], "purpose": purpose,
+                  "documents": documents, "missing": missing}
+        if purpose == "start":
+            result.update(objective=row["objective"], criteria=row["criteria"], blockers=self.blockers(key),
+                          legacy_changes=self.changes(key))
+        return result
+
     def prompt(self, key: str, mode: str) -> str:
         item = self.features[key]
         milestone = key.rsplit("-", 1)[0]
@@ -304,6 +346,8 @@ def execute(arguments, project: Project) -> dict | str:
                 for value in sorted(deliveries, key=versions.require)]}
     if operation == "next":
         return roadmap.next()
+    if operation == "context":
+        return roadmap.context(arguments.id, arguments.purpose)
     key = arguments.id
     if key in roadmap.milestones and operation in {"show", "dependencies"}:
         item = roadmap.milestones[key]

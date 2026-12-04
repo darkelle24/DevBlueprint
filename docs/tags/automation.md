@@ -14,7 +14,7 @@ summary: ''
 Opérations fiables confiées aux commandes et scripts DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=21026e6d560666dfcfa789dccee985c6055047ddf8b3d3a05efe4970ff9cde21 -->
+<!-- blueprint:generated sha256=de0f4a5148cc3bae446768b3c83d4e97ba8ec6ffa0e3fd1cd675f73f7579d1f8 -->
 
 ## Documents associés
 
@@ -30,6 +30,8 @@ Opérations fiables confiées aux commandes et scripts DevBlueprint.
   dédié.
 - [DES-109 — Moteur universel de tests](../design/des-109-moteur-universel-de-tests.md)
   Architecture et qualification du futur module testing.
+- [DES-110 — Cycle de développement natif](../design/des-110-cycle-de-d-veloppement-natif.md)
+  Dossiers de fonctionnalité, reprise et transition hors OpenSpec.
 
 ### Décisions
 

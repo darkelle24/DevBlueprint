@@ -36,6 +36,11 @@ tâches, et une archive seule n’atteste aucune publication.
 - `blueprint roadmap show <ID>` et `blueprint roadmap dependencies <ID>` présentent le périmètre et les prérequis.
 - `blueprint roadmap changes <ID>` retrouve les changements par fonctionnalité.
 - `blueprint roadmap prompt <ID> --mode guided` prépare un contexte ciblé.
+- `blueprint roadmap context <ID> --purpose start|resume --json` lit les
+  documents natifs sélectionnés dans `roadmap/Mxx/Fyy/` sous le chemin
+  documentaire. `start` lit `Fyy.md` et `PROMPT.md`, `resume` lit `PROMPT.md`
+  et `PROGRESS.md`. Chaque texte est limité à 8 192 octets UTF-8 ; la réponse
+  signale les fichiers absents et la troncature sans créer de fichier.
 - `blueprint roadmap validate` contrôle les identifiants, dépendances et références.
 
 ## Politique de release
