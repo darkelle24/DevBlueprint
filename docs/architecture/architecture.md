@@ -104,9 +104,11 @@ d'activation et de permissions.
 Le standard Git prolonge le cœur sans module ni compte d'IA. Le validateur
 des commits et celui du changelog partagent le catalogue et les règles de
 qualification. Le changelog compare les entrées à la chaîne de premier
-parent. Le numéro déclaré vient de Git ; les intervalles publiés viennent
-des enregistrements du registre vérifiés par rapport aux tags. Les
-déploiements, stockés séparément, ne modifient pas ces intervalles.
+parent de la branche examinée. Le journal continu adopte le numéro déclaré
+à ce SHA. Une consolidation lit les parents Git et garde dans le même
+registre les entrées originales et les associations par ligne. Le journal
+affiche l’entrée consolidée ; le registre de release conserve séparément
+les intervalles publiés vérifiés par rapport aux tags et les déploiements.
 Les prompts transmettent des SHA et des commandes d'inspection à Codex
 ou Hermes. Les agents utilisent les preuves du projet pour leurs analyses.
 

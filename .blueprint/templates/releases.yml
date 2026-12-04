@@ -1,4 +1,5 @@
 schema_version: 1
+timeline: true
 policy:
   versioning: semver_strict
   require_publication_receipt: true

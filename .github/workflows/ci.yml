@@ -39,7 +39,10 @@ jobs:
         shell: bash
         run: git update-ref refs/heads/main "$CANDIDATE_SHA"
       - run: blueprint release reconcile --json
-      - run: blueprint validate
+      - run: blueprint validate --changelog-ref "$CANDIDATE_SHA"
+        shell: bash
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       - run: python -m pytest -m "not docker"
         env:
           DEVBLUEPRINT_TEST_NETWORK: "1"

@@ -154,7 +154,11 @@ def ordered_entries(data: dict, index: dict[str, int]) -> list[str]:
 
 def projection(data: dict, index: dict[str, int]) -> str:
     parts = [data.get("prefix", f"# {data.get('title', 'Journal des changements')}\n\n## À paraître\n\n")]
+    covered = {oid for sha, item in data["entries"].items() if sha in index and item.get("consolidation")
+               for oid in item.get("commits", [])}
     for sha in ordered_entries(data, index):
+        if sha not in index and sha in covered:
+            continue
         parts.append(f"<!-- blueprint:commit {sha} -->\n")
         parts.append(data["entries"][sha]["markdown"])
         if not parts[-1].endswith("\n"):
@@ -440,13 +444,55 @@ def render(data: dict, index: dict[str, int]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def migrate(project: Project, rules: git.Policy, sequence: list[str], *, apply: bool) -> dict:
+def render_history(project: Project, rules: git.Policy, data: dict, index: dict[str, int]) -> str:
+    if not data.get("timeline"):
+        return render(data, index)
+    declared, state = changelog.version(project.root, rules, next(reversed(index), None))
+    lines = [f"# {data.get('title', 'Journal des changements')}", "", "<!-- markdownlint-disable MD024 -->"]
+    if declared:
+        lines += ["", "<!-- markdownlint-disable-next-line MD036 -->", f"**Version actuelle : V{declared}**"]
+    elif state != "disabled":
+        lines += ["", "<!-- markdownlint-disable-next-line MD036 -->", "**Version actuelle : inconnue**"]
+    lines += ["", "---"]
+    for sha in ordered_entries(data, index):
+        if sha not in index:
+            continue
+        text = display_entry(data["entries"][sha], level=2)
+        if text.startswith("---\n") and lines[-1] == "---":
+            text = text[4:].lstrip("\n")
+        lines += ["", f"<!-- blueprint:commit {sha} -->", text]
+    lines += ["", changelog.END]
+    prefix = data.get("prefix", "").splitlines()
+    editorial = "\n".join(line for line in prefix[1:] if line not in {"## À paraître", "## Unreleased"}).strip()
+    cycles = data.get("editorial_cycles", {})
+    if editorial or cycles or data.get("legacy_archive", "").strip():
+        lines += ["", "---", "", "## Archives éditoriales"]
+        if editorial:
+            lines += ["", editorial]
+        if cycles:
+            lines += ["", cycles["closed"]["heading"], "", cycles["closed"]["overview"].rstrip()]
+            if old := cycles.get("current"):
+                lines += ["", *[f"> {line}" if line else ">" for line in old.strip().splitlines()]]
+        lines += ["", data.get("legacy_archive", "").strip("\n")]
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def migrate(project: Project, rules: git.Policy, sequence: list[str], *, apply: bool, timeline: bool = False) -> dict:
     source = project.path(source_path(project))
     target = project.path(rules.data["changelog"]["path"])
     if source == target:
         raise Error("The changelog and its source must use distinct paths")
     with project.project_lock() if apply else nullcontext():
         if source.exists():
+            if timeline:
+                from . import release_manager
+
+                before = release_manager.require_ledger(project)
+                data = before | {"timeline": True}
+                text = render_history(project, rules, data, positions(sequence))
+                changed = release_manager.write_views(project, rules, before, data, text) if apply else False
+                return {"ok": True, "dry_run": not apply, "changed": changed, "source": source_path(project),
+                        "markdown": text if not apply else None}
             raise Error("A release ledger already exists. Use changelog generate.")
         original_bytes = target.read_bytes() if target.is_file() else None
         original = original_bytes.decode("utf-8-sig").replace("\r\n", "\n") if original_bytes else ""
@@ -463,6 +509,8 @@ def migrate(project: Project, rules: git.Policy, sequence: list[str], *, apply: 
                 "title": title, "prefix": prefix, "legacy_archive": archive,
                 "entries": {sha: {"markdown": "\n".join(lines) + "\n"} for sha, lines in blocks.items()},
                 "versions": {}}
+        if timeline:
+            data["timeline"] = True
         for heading in ARCHIVE_HEADING.finditer(data["legacy_archive"]):
             label = heading[1]
             version = label if versions.parse(label) else label + ".0"
@@ -479,7 +527,7 @@ def migrate(project: Project, rules: git.Policy, sequence: list[str], *, apply: 
         preserved = preserves_adoption(original, data, index)
         if not blocks.keys() <= index.keys() or not preserved:
             raise Error("Migration would alter changelog history or include a SHA outside first-parent history")
-        generated = render(data, index)
+        generated = render_history(project, rules, data, index)
         if apply:
             if source.exists() or (target.read_bytes() if target.exists() else None) != original_bytes:
                 raise Error("Changelog changed during migration. Retry with the current files.")

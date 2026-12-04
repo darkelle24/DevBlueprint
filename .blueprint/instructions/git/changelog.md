@@ -7,12 +7,27 @@ en code avec le lien canonique disponible. Décris tous les changements
 significatifs du diff et leurs effets, y compris les tests et la configuration.
 Les titres et points sont rédigés selon la politique Git du projet.
 
-Pour un journal structuré, vérifier `blueprint release reconcile`. Seul
-un enregistrement de publication cohérent borne les changements livrés.
-Le générateur réserve `UNRELEASED` au travail non publié et conserve les
-cycles clos et les déploiements sans publication dans des sections séparées.
-Modifier la source projet, pas le journal, puis exécuter
-`blueprint changelog generate --apply` et `blueprint changelog validate`.
+Adopter le journal continu en prévisualisant `blueprint changelog migrate
+--timeline`, puis répéter avec `--apply`. Le registre est conservé. Le journal
+affiche la version déclarée du dernier commit sans dépendre des releases.
+Documenter le SHA après le commit et rattacher l’entrée dans un commit
+`docs(changelog)` réservé aux fichiers du journal. Le crochet de message
+ne connaît pas le SHA avant la création du commit ; CI contrôle la couverture.
+
+Avant intégration, prévisualiser `blueprint changelog merge --source
+<branche> --target <cible>` et traiter les entrées manquantes. Préférer un
+vrai merge `--no-ff`. Si le Markdown généré est en conflit, garder la version
+cible ; traiter séparément les conflits YAML qui touchent les releases.
+Après le merge, `blueprint changelog merge --commit <SHA> --apply` rattache
+les entrées des parents, sans créer de commit ni de ref. Valider puis commiter
+ensemble le YAML et le Markdown. Le même flux fonctionne pour un merge distant
+déjà effectué ; un hook local ne s’exécute pas sur la forge.
+
+Un fast-forward conserve les entrées individuelles. Après squash, rebase
+ou cherry-pick, documenter les SHA résultants et citer la PR si elle est
+connue. Ne pas inventer d’équivalence entre SHA. Les reverts sont conservés.
+Pour Forgejo, déclarer l’hôte de `origin` avec `git config --local
+devblueprint.forgejoHost <hôte>`. Sans forge reconnue, afficher le SHA seul.
 
 Le format détaillé utilise un titre Gitmoji, type et scope, une rubrique
 `#### Résumé` et des catégories `#### <gitmoji> <libellé>` contenant des points

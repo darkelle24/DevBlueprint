@@ -74,9 +74,10 @@ Les statuts possibles d'une version sont `planned`, `in-development`,
 est lue dans les métadonnées Git ; une candidate possède une fiche active.
 Une candidate est validée si les contrôles du SHA exact et les attestations
 requises passent. Un déploiement n’implique ni validation ni publication.
-`UNRELEASED` regroupe le travail non publié, hors cycles clos conservés en
-archives. Les publications sont groupées par génération et série mineure,
-correctifs compris, du plus récent au plus ancien.
+Le journal continu, adopté avec `blueprint changelog migrate --timeline`,
+retrace la branche sans tenir compte de la publication. Les versions
+publiées et les déploiements restent consultables avec `blueprint release
+reconcile` et les notes par version avec `blueprint release notes`.
 
 Le schéma 1 reste lisible par la nouvelle CLI sans conversion de données.
 Les anciens enregistrements publiés avec tag, SHA, date, borne et résumé
@@ -87,12 +88,13 @@ Ce contrôle est activé pour DevBlueprint et les nouvelles adoptions du
 registre. Ne pas l’activer sur des fiches publiées sans preuve disponible.
 Les titres et modifications conservent la convention Gitmoji du projet.
 Chaque entrée associe le SHA du premier parent aux changements détaillés.
-Un merge peut renseigner les SHA de branche intégrés dans `commits`.
-Le validateur refuse les doublons et les SHA étrangers à ce merge.
+Un merge consolidé enregistre ses SHA intégrés dans `commits` et les
+provenances par ligne sous `consolidation`. Le validateur compare ces
+données aux parents Git et refuse les SHA étrangers au merge.
 
 ~~~shell
-blueprint changelog migrate --json
-blueprint changelog migrate --apply
+blueprint changelog migrate --timeline --json
+blueprint changelog migrate --timeline --apply
 blueprint changelog missing --json
 blueprint changelog draft --limit 10 --agent codex
 blueprint changelog generate --apply
@@ -214,9 +216,9 @@ sur le commit tagué, avec son verrou et sa politique Git. Pour un tag
 antérieur à ce format, le contrôle du journal compare les marqueurs et
 valide la source sans exiger les nouveaux titres. L’aperçu fournit les notes
 sans modifier le projet. Avec `--apply`,
-la commande fige le lot par le SHA du tag, rattache les changements OpenSpec,
-régénère le changelog et retire la cible publiée. Les commits ultérieurs
-restent dans `UNRELEASED`. Relancer avec la même preuve est sans effet.
+la commande fige le lot par le SHA du tag, rattache les changements OpenSpec
+et retire la cible publiée. Elle ne modifie pas la chronologie du journal
+continu. Relancer avec la même preuve est sans effet.
 
 Commiter la source et le journal généré ensemble après revue. Les vues de
 roadmap sont calculées depuis le registre intégré et Git ; aucun numéro

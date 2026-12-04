@@ -36,7 +36,29 @@ branch when its tag, product version and release boundary are consistent.
 
 - **WHEN** a release record names a boundary outside first-parent history
 - **THEN** the inventory and roadmap withhold the publication confirmation
-- **AND** the changelog rejects the invalid boundary
+- **AND** release reconciliation rejects the invalid boundary
+- **AND** a continuous changelog still reflects the committed product history
+
+### Requirement: Render and consolidate continuous branch history
+
+The continuous changelog SHALL render the checked branch in first-parent
+order with its declared product version, independently of publication.
+Git commits SHALL remain the authority for integration and provenance.
+
+#### Scenario: A source branch has already documented its changes
+
+- **WHEN** a real merge introduces commits not reachable from the first parent
+- **THEN** consolidation validates their entries from the source parents
+- **AND** it preserves target entries and renders one merge entry, combining
+  only exact duplicate lines and retaining every originating SHA
+- **AND** repeating consolidation with the same parents does not change the result
+
+#### Scenario: Documentation is missing or Git rewrites commit identities
+
+- **WHEN** an integrated commit lacks a valid required entry, or a proposed
+  consolidation has no merge parents
+- **THEN** the CLI refuses to invent descriptions or provenance
+- **AND** the branch or resulting commits can be documented explicitly
 
 ### Requirement: Disclose compatibility and verify migration evidence
 

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import audit, changelog, git_standard as git, release, release_ledger, release_manager, versions
+from . import audit, changelog, changelog_merge, git_standard as git, release, release_ledger, release_manager, versions
 from .core import Error, Project, portable
 
 
@@ -51,8 +51,16 @@ def register(commands, action):
     action(group, "missing", "report uncovered first-parent commits")
     migrate = action(group, "migrate", "preview or adopt the structured changelog")
     migrate.add_argument("--apply", action="store_true")
+    migrate.add_argument("--timeline", action="store_true", help="adopt continuous, branch-local history")
     generate = action(group, "generate", "render the changelog deterministically")
     generate.add_argument("--apply", action="store_true")
+    merge = action(group, "merge", "preview or finalize consolidation without changing Git history")
+    merge.add_argument("--source")
+    merge.add_argument("--target")
+    merge.add_argument("--commit")
+    effect = merge.add_mutually_exclusive_group()
+    effect.add_argument("--apply", action="store_true")
+    effect.add_argument("--dry-run", action="store_true")
     action(group, "index", "read the changelog index as structured data")
     query = action(group, "query", "read a filtered changelog")
     for option in ("version", "series", "module", "type", "openspec", "after-version", "through-version"):
@@ -205,8 +213,12 @@ def execute(arguments, project: Project) -> dict | str:
             return generated_prompt(arguments, content)
         return audits if operation == "validate" else audits | {"ok": True, "valid": audits["ok"]}
     if arguments.command == "changelog":
+        if operation == "merge":
+            return changelog_merge.consolidate(project, rules, source=arguments.source, target=arguments.target,
+                                               commit=arguments.commit, apply=arguments.apply)
         if operation == "migrate":
-            return release_ledger.migrate(project, rules, release_manager.sequence(project, rules), apply=arguments.apply)
+            return release_ledger.migrate(project, rules, release_manager.sequence(project, rules, worktree=True),
+                                          apply=arguments.apply, timeline=arguments.timeline)
         if operation in {"generate", "index"}:
             return release_manager.changelog_view(project, rules, apply=getattr(arguments, "apply", False),
                                                   index_only=operation == "index")
@@ -220,7 +232,7 @@ def execute(arguments, project: Project) -> dict | str:
         if operation == "diff":
             git.require_full_history(root)
             return changelog.details(project, rules, git.commit(root, git.revision(root, arguments.commit)))
-        report = changelog.scan(project, rules)
+        report = changelog.scan(project, rules, worktree=True)
         if operation in ("prompt", "review-prompt", "draft"):
             review = operation == "review-prompt"
             items = changelog.select_items(

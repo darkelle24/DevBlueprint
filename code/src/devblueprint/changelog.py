@@ -16,7 +16,7 @@ from .core import Error, Project, bundled, portable
 from .documentation import parse_markdown_metadata
 from .git_standard import (
     QUALIFIER, SHA, Commit, Policy, boundary, changed, commit, empty_main, history, committed_message, message_trailers,
-    normalize_emoji, output, qualification, query, require_full_history, revision,
+    normalize_emoji, output, qualification, query, require_full_history, revision, version_sources,
 )
 
 
@@ -82,13 +82,16 @@ def commit_link(root, sha: str) -> str | None:
     if result.returncode:
         return None
     # Never emit the origin URL, credentials, query, or fragments.
-    match = re.fullmatch(
-        r"(?:https://(?:[^/\s]+@)?github\.com/|(?:ssh://)?git@github\.com[:/])"
-        r"([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)", result.stdout.strip()
-    )
-    if not match or match[2] in {".", ".."}:
+    match = re.fullmatch(r"(?:https://(?:[^/\s]+@)?|(?:ssh://)?git@)"
+                         r"([A-Za-z0-9.-]+)[:/]([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)", result.stdout.strip())
+    if not match or match[2] in {".", ".."} or match[3].removesuffix(".git") in {"", ".", ".."}:
         return None
-    return f"https://github.com/{match[1]}/{match[2].removesuffix('.git')}/commit/{sha}"
+    host = match[1].lower()
+    if host != "github.com":
+        forgejo = query(root, "config", "--get-all", "devblueprint.forgejoHost")
+        if forgejo.returncode or host not in forgejo.stdout.lower().splitlines():
+            return None
+    return f"https://{host}/{match[2]}/{match[3].removesuffix('.git')}/commit/{sha}"
 
 
 def preserves_log(before: str, after: str, *, allow_correction: bool = False) -> bool:
@@ -453,10 +456,11 @@ def reference_issues(lines: list[str], valid) -> list[str]:
 
 
 def scan(project: Project, rules: Policy, *, at: str | None = None, before: str | None = None,
-         legacy_view: bool = False) -> dict:
+         legacy_view: bool = False, worktree: bool = False) -> dict:
     root = project.root
     require_full_history(root)
-    sequence = [] if at is None and empty_main(root, rules) else history(root, rules, at=at)
+    head = revision(root, "HEAD", empty=True) if worktree else at
+    sequence = [] if (worktree and head is None) or (at is None and empty_main(root, rules)) else history(root, rules, at=head)
     options = rules.data["changelog"]
     first = boundary(sequence, options["start_after"])
     window_start = boundary(sequence, before) if before is not None else first
@@ -469,10 +473,11 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
     rendered = content
     if data is not None:
         index = ledger.positions(sequence)
-        rendered = ledger.render(data, index)
+        rendered = ledger.render_history(project, rules, data, index)
         previous = content
         content = ledger.projection(data, index)
-        metadata = release_manager.metadata_issues(project, rules, data, sequence, at=at)
+        metadata = release_manager.metadata_issues(project, rules, data, sequence, at=at,
+                                                   release_checks=not data.get("timeline"))
         if previous != rendered:
             blocks, view_issues = entries(previous)
             # Legacy renderers may use different section headings and omit END.
@@ -541,8 +546,14 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
         else:
             missing.append(item)
     current, state = read_version(sequence[-1] if sequence else None)
+    if sequence and data and data.get("timeline") and state != "disabled":
+        for spec in version_sources(rules.data):
+            value, source_state = version(root, rules, sequence[-1], spec=spec)
+            if source_state != "known" or value != current:
+                issues.append({"code": "product-version-source-mismatch", "path": spec["path"]})
     return {
-        "ok": not missing and not issues, "project": project.data["project"]["id"], "branch": rules.data["main_branch"],
+        "ok": not missing and not issues, "project": project.data["project"]["id"],
+        "branch": query(root, "symbolic-ref", "--short", "-q", "HEAD").stdout.strip() if worktree else rules.data["main_branch"],
         "path": path, "version": current, "version_state": state, "start_after": options["start_after"],
         "schema_version": 1, "head": sequence[-1] if sequence else None, "structured": data is not None,
         "considered": len(sequence) - first, "integrated": sequence[window_start:], "missing": missing,

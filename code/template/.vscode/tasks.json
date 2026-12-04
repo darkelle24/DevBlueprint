@@ -143,6 +143,13 @@
       "problemMatcher": []
     },
     {
+      "label": "DevBlueprint: Preview Changelog Merge",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["changelog", "merge", "--commit", "HEAD", "--dry-run"],
+      "problemMatcher": []
+    },
+    {
       "label": "DevBlueprint: Review Changelog",
       "type": "process",
       "command": "blueprint",

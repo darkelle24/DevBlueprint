@@ -3,8 +3,9 @@
 Lis les instructions Git du projet. Si le registre de releases du projet
 existe, complète les entrées de sa source YAML par SHA, puis lance
 blueprint changelog generate --apply. Sinon, complète le changelog Markdown du projet.
-Pour chaque SHA manquant, ouvre le message, les noms et statuts des fichiers,
-puis le diff réel. Pour un merge, compare avec le premier parent.
+Pour un merge dans le journal continu, essaie d’abord `blueprint changelog
+merge --commit <SHA>`. Ne réécris pas les entrées déjà qualifiées. Pour chaque
+SHA encore manquant, ouvre le message, les chemins et le diff réel.
 Examine les sources, configurations, dépendances, tests, documents, renommages,
 suppressions et références OpenSpec pertinentes.
 

@@ -788,9 +788,9 @@ entries:
       - [Guide de gestion des versions](docs/guides/guide-010-gestion-des-versions.md)
 deployments:
   1.0.0:
-    - environment: Dépôt DevBlueprint auto-hébergé
-      evidence: Adoption du socle 1.0.0 sur main (version installée et métadonnées Copier).
-      commit: e51d8d77ee58d415db9a981792152c339315c45b
+  - environment: Dépôt DevBlueprint auto-hébergé
+    evidence: Adoption du socle 1.0.0 sur main (version installée et métadonnées Copier).
+    commit: e51d8d77ee58d415db9a981792152c339315c45b
 versions:
   0.1.1:
     status: historical
@@ -810,7 +810,9 @@ versions:
   0.2.0:
     status: abandoned
     milestone: M01
-    features: [M01-F05, M01-F06]
+    features:
+    - M01-F05
+    - M01-F06
     compatibility: unknown
     previous: 0.1.2
     summary:
@@ -821,7 +823,8 @@ versions:
     - docs/roadmap/m01.md
     compatibility_notes:
     - kind: contract
-      description: La CLI attribue les futures mineures et patchs aux lots qualifiés après audit et accord humain.
+      description: La CLI attribue les futures mineures et patchs aux lots qualifiés
+        après audit et accord humain.
       references:
       - docs/guides/guide-010-gestion-des-versions.md#attribuer-une-mineure-ou-un-patch
   1.0.0:
@@ -829,13 +832,25 @@ versions:
     milestone: M01
     previous: 0.1.2
     compatibility: breaking
-    features: [M01-F01, M01-F02, M01-F03, M01-F04, M01-F05, M01-F06, M01-F08, M01-F09]
-    openspec: [release-management, roadmap-generations]
+    features:
+    - M01-F01
+    - M01-F02
+    - M01-F03
+    - M01-F04
+    - M01-F05
+    - M01-F06
+    - M01-F08
+    - M01-F09
+    openspec:
+    - release-management
+    - roadmap-generations
     summary:
     - Consolider la CLI Python, les modules verrouillés et la distribution Copier.
     - Livrer la roadmap par générations et les contrôles de release et de compatibilité.
-    - Prévoir la migration des projets 0.1.2 et une procédure de récupération après interruption.
-    major_justification: Première génération qui réunit la création, la validation, la mise à jour et la récupération des projets.
+    - Prévoir la migration des projets 0.1.2 et une procédure de récupération après
+      interruption.
+    major_justification: Première génération qui réunit la création, la validation,
+      la mise à jour et la récupération des projets.
     generation_changes:
     - CLI Python, distribution Copier, modules verrouillés et réseau documentaire.
     - Workflows et contextes d’agents, conventions Git et preuves de release.
@@ -844,7 +859,8 @@ versions:
     - Contrôles de compatibilité et parcours Copier vers le socle 1.0.
     compatibility_notes:
     - kind: contract
-      description: La CLI attribue les futures mineures et patchs aux lots qualifiés après audit et accord humain.
+      description: La CLI attribue les futures mineures et patchs aux lots qualifiés
+        après audit et accord humain.
       references:
       - docs/guides/guide-010-gestion-des-versions.md#attribuer-une-mineure-ou-un-patch
     migration_details:
@@ -852,8 +868,10 @@ versions:
       mode: assisted
       affected_versions: Socle DevBlueprint 0.1.2 pour le trajet direct.
       affected_components: CLI, socle Copier et plage de compatibilité du verrou.
-      impact: La CLI 1.0 refuse les opérations courantes sur le verrou 0.1.2. Un socle 1.0 requiert une CLI 1.x.
-      prerequisites: Disposer de la CLI candidate, d’un commit de template approuvé et d’un projet Git propre.
+      impact: La CLI 1.0 refuse les opérations courantes sur le verrou 0.1.2. Un socle
+        1.0 requiert une CLI 1.x.
+      prerequisites: Disposer de la CLI candidate, d’un commit de template approuvé
+        et d’un projet Git propre.
       command: blueprint update --template <checkout-devblueprint> --ref <commit>
       guide: docs/guides/bootstrap.md#transition-du-socle-012-vers-100
       validation: docs/guides/bootstrap.md
@@ -862,7 +880,9 @@ versions:
         tests_passed: true
         customizations_preserved: true
         recovery_verified: true
-      residual_risk: Reprise vérifiée sous Windows sur les révisions citées dans le guide ; vérifier les autres plateformes et personnalisations propres à chaque projet.
+      residual_risk: Reprise vérifiée sous Windows sur les révisions citées dans le
+        guide ; vérifier les autres plateformes et personnalisations propres à chaque
+        projet.
     references:
     - docs/design/roadmap.md
     - docs/roadmap/m01.md
@@ -882,3 +902,4 @@ changes:
     change_type: stabilisation
     references:
     - docs/design/roadmap.md
+timeline: true

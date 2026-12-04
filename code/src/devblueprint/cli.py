@@ -12,7 +12,7 @@ from pathlib import Path
 from filelock import Timeout
 
 from . import (
-    __version__, agent_catalog, distribution, doc_network, documentation, environment, external_tools,
+    __version__, agent_catalog, changelog, distribution, doc_network, documentation, environment, external_tools,
     git_cli, git_standard, modules, release_ledger, release_manager, remote_workspace, roadmap, vscode_git,
 )
 from .core import Error, Project, check, emit_report, json_text, parse_yaml
@@ -73,9 +73,11 @@ def parser() -> argparse.ArgumentParser:
     action(commands, "status", "show blueprint, modules and publication state")
     action(commands, "setup", "install and configure active locked modules", plan=True)
     action(commands, "doctor", "diagnose project and active tools")
-    action(commands, "validate", "validate the project without modifying its files").add_argument(
+    validate = action(commands, "validate", "validate the project without modifying its files")
+    validate.add_argument(
         "--contracts-only", action="store_true", help="validate project contracts without running external tools",
     )
+    validate.add_argument("--changelog-ref", help="validate the changelog committed at a Git ref (CI)")
     update = action(commands, "update", "plan or apply a reviewed Copier template update", plan=True)
     source(update)
     update.add_argument("--preserve", action="append", default=[], metavar="SHARED_PATH",
@@ -284,7 +286,7 @@ def init(arguments) -> dict:
     return result
 
 
-def validate(project: Project, *, diagnose=False, contracts_only=False) -> dict:
+def validate(project: Project, *, diagnose=False, contracts_only=False, changelog_ref=None) -> dict:
     issues = []
     checks = ["project"]
 
@@ -325,9 +327,15 @@ def validate(project: Project, *, diagnose=False, contracts_only=False) -> dict:
     rules = inspect("git-policy", lambda: git_standard.policy(project))
     release_data = inspect("release-ledger", lambda: release_ledger.load(project))
     if rules is not None and release_data is not None and not contracts_only:
-        details = inspect("release-changelog", lambda: release_manager.changelog_view(project, rules))
-        if details is not None and details["would_change"]:
-            issues.append(documentation.issue("generated-changelog-drift", "Run blueprint changelog generate --apply"))
+        if changelog_ref:
+            details = inspect("release-changelog", lambda: changelog.scan(
+                project, rules, at=git_standard.revision(project.root, changelog_ref)))
+            if details is not None and not details["ok"]:
+                issues.append(documentation.issue("changelog-incomplete", "Validate the changelog of the selected Git ref"))
+        else:
+            details = inspect("release-changelog", lambda: release_manager.changelog_view(project, rules))
+            if details is not None and details["would_change"]:
+                issues.append(documentation.issue("generated-changelog-drift", "Run blueprint changelog generate --apply"))
     if project.data["validation"]["documents"]:
         report = inspect("documentation", lambda: doc_network.maintain(doc_network.Network(project), "validate"))
         if report is not None:
@@ -450,7 +458,8 @@ def execute(arguments) -> dict | str:
             if command != "update":
                 modules.read_lock(project)
         if command in ("validate", "doctor"):
-            return validate(project, diagnose=command == "doctor", contracts_only=getattr(arguments, "contracts_only", False))
+            return validate(project, diagnose=command == "doctor", contracts_only=getattr(arguments, "contracts_only", False),
+                            changelog_ref=getattr(arguments, "changelog_ref", None))
         if command == "roadmap":
             return roadmap.execute(arguments, project)
         if command in ("git", "changelog", "audit", "release"):

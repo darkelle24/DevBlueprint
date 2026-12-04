@@ -16,7 +16,11 @@ TASK = re.compile(r"(?m)^\s*(?:[-*+]|\d+\.)\s+\[([ xX])\]\s+\S")
 DATED_CHANGE = re.compile(r"\d{4}-\d{2}-\d{2}-([a-z0-9]+(?:-[a-z0-9]+)*)\Z")
 
 
-def sequence(project: Project, rules: git.Policy, *, at: str | None = None) -> list[str]:
+def sequence(project: Project, rules: git.Policy, *, at: str | None = None, worktree: bool = False) -> list[str]:
+    if worktree:
+        at = git.revision(project.root, "HEAD", empty=True)
+        if at is None:
+            return []
     return [] if at is None and git.empty_main(project.root, rules) else git.history(project.root, rules, at=at)
 
 
@@ -179,7 +183,7 @@ def record_deployment(project: Project, rules: git.Policy, value: str, *, enviro
             deployments.append(item)
         ledger.validate(data)
         checked_ledger(project, rules, data, shas)
-        rendered = ledger.render(data, ledger.positions(shas))
+        rendered = ledger.render_history(project, rules, data, ledger.positions(shas))
         changed = write_views(project, rules, before, data, rendered) if apply else False
         return {"ok": True, "dry_run": not apply, "changed": changed, "version": value, "deployment": item}
 
@@ -199,14 +203,15 @@ def changelog_view(project: Project, rules: git.Policy, *, apply: bool = False, 
                 atomic_write(project.path(rules.data["changelog"]["path"]), result["markdown"])
             return {"ok": True, "changed": result["would_change"], "path": rules.data["changelog"]["path"]}
     data = require_ledger(project)
-    shas = sequence(project, rules)
-    checked_ledger(project, rules, data, shas)
+    shas = sequence(project, rules, worktree=True)
+    if not data.get("timeline"):
+        checked_ledger(project, rules, data, shas)
     index = ledger.positions(shas)
     if index_only:
         return {"ok": True, "schema_version": 1, "versions": data["versions"], "target": data.get("target"),
                 "changes": data.get("changes", {}), "entries": entry_rows(data, index)}
     target = project.path(rules.data["changelog"]["path"])
-    rendered = ledger.render(data, index)
+    rendered = ledger.render_history(project, rules, data, index)
     previous = target.read_text(encoding="utf-8-sig") if target.is_file() else None
     return {"ok": True, "would_change": rendered != previous, "markdown": rendered}
 
@@ -265,7 +270,7 @@ def prepare_draft(project: Project, rules: git.Policy, value: str, *, summary: l
             item.setdefault("previous", str(current))
         data["target"] = value
         ledger.validate(data)
-        generated = ledger.render(data, ledger.positions(shas))
+        generated = ledger.render_history(project, rules, data, ledger.positions(shas))
         if apply:
             path = project.path(ledger.source_path(project))
             previous = path.read_bytes()
@@ -365,12 +370,13 @@ def query_entries(project: Project, rules: git.Policy, *, version=None, series=N
             "archive": {value: content for value, content in archive.items() if value in selected}}
 
 
-def metadata_issues(project: Project, rules: git.Policy, data: dict, shas: list[str], *, at: str | None = None) -> list[dict]:
+def metadata_issues(project: Project, rules: git.Policy, data: dict, shas: list[str], *, at: str | None = None,
+                    release_checks: bool = True) -> list[dict]:
     issues = []
     path = rules.data["changelog"]["path"]
     index = ledger.positions(shas)
     history_commits = {}
-    valid = changelog.reference_checker(project, path, ledger.render(data, index), at)
+    valid = changelog.reference_checker(project, path, ledger.render_history(project, rules, data, index), at)
 
     def linked_source(reference: str) -> bool:
         if "://" in reference or reference.startswith("#"):
@@ -394,6 +400,11 @@ def metadata_issues(project: Project, rules: git.Policy, data: dict, shas: list[
 
     for sha, item in data["entries"].items():
         references(sha, item)
+        if sha in index and item.get("consolidation"):
+            from .changelog_merge import provenance_matches
+
+            if not provenance_matches(project, rules, sha, item, data["entries"]):
+                issues.append({"code": "merge-provenance-mismatch", "sha": sha})
         if sha not in index or not item.get("commits"):
             continue
         integrated = git.commit(project.root, sha)
@@ -406,6 +417,8 @@ def metadata_issues(project: Project, rules: git.Policy, data: dict, shas: list[
             if other not in allowed or other in history_commits:
                 issues.append({"code": "invalid-or-duplicate-change-commit", "sha": sha, "commit": other})
             history_commits[other] = sha
+    if not release_checks:
+        return issues
     for value, item in data["versions"].items():
         references(value, item)
         for migration in item.get("migration_details", []):

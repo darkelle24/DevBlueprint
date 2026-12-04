@@ -54,14 +54,44 @@ Si votre projet génère `CHANGELOG.md` à partir de `releases.yml`, suivez le
 pour mettre à jour le journal. Les exemples d’édition du Markdown ci-dessous
 concernent le mode sans registre.
 
-La couverture suit le premier parent de la branche configurée. Un merge
-classique compte une fois et se documente avec son diff au premier parent.
+La couverture locale suit le premier parent de la branche courante. Dans
+le journal continu, un vrai merge compte une fois : ses entrées sources
+sont regroupées avec les SHA d’origine, sans appel à un modèle.
 Le squash compte une fois et le rebase conserve une entrée par commit
 effectivement intégré. `changelog.start_after` exclut la borne et le passé
 du contrôle. Conservez l'historique éditorial sous `<!-- blueprint:end -->`.
 Un clone shallow exige l'historique complet. En cas de divergence, examinez
 les SHA et les bornes avant de reprendre le rattrapage. La date inscrite dans
 l'entrée est celle du commit Git. Les événements push fournissent leurs bornes.
+
+### Intégrer une branche documentée
+
+Prévisualiser depuis des refs locales à jour, puis intégrer en gardant les
+deux parents. La prévisualisation est sans écriture.
+
+~~~shell
+blueprint changelog merge --source feature/example --target main --dry-run
+git merge --no-ff feature/example
+blueprint changelog merge --commit HEAD --apply
+blueprint changelog validate
+~~~
+
+Si Git signale un conflit sur le Markdown généré, garder le côté cible.
+Résoudre les autres conflits, notamment toute modification des preuves de
+release dans le registre. Après le merge Git, la CLI relit le registre des
+parents et rattache les entrées par SHA, même si la branche source a été
+supprimée. Valider puis enregistrer les deux fichiers générés et sources
+dans un commit `docs(changelog)`. En cas d’interruption, relancer la même
+commande ; le registre et le journal sont des fichiers du projet, pas des
+refs Git. Si la consolidation signale une modification manuelle non résolue,
+examiner la différence avant de relancer.
+
+Pour un merge réalisé sur GitHub ou Forgejo, le crochet local ne s’exécute
+pas. Prévoir un checkout du résultat et une branche de finalisation selon
+la protection en place. La CI valide la documentation des PR et signale
+la consolidation manquante après intégration ; elle ne pousse rien.
+Les détails propres à la résolution de conflits nécessitent une revue :
+le regroupement ne déduit pas d’effet net et ne résume pas le diff du merge.
 
 ~~~shell
 blueprint changelog status --json

@@ -8,7 +8,7 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from . import audit, changelog, modules, release_ledger, release_manager, roadmap, versions
+from . import audit, changelog, changelog_merge, modules, release_ledger, release_manager, roadmap, versions
 from .core import Error, Project, atomic_write, bundled, json_text, linked, read_json, scoped
 from .git_standard import (
     SHA, Policy, boundary, changed, commit, committed_message, empty_main, history, message_result, output, repo, require_full_history,
@@ -488,7 +488,7 @@ def record_publication(project: Project, rules: Policy, value: str, acknowledgem
         issues = release_manager.metadata_issues(project, rules, data, sequence)
         if issues:
             raise Error(f"Release reconciliation failed: {issues}")
-        rendered = release_ledger.render(data, index)
+        rendered = release_ledger.render_history(project, rules, data, index)
         notes = release_manager.render_notes(data, index, value)
         if apply and (revision(project.root, f"refs/tags/{tag}") != sha
                       or release_manager.sequence(project, rules) != sequence):
@@ -533,17 +533,25 @@ def analyze_event(project: Project, rules: Policy, event: dict, *, event_name: s
     branch = rules.data["main_branch"]
     if "pull_request" in event:
         pr = event["pull_request"]
-        if pr["base"]["ref"] != branch:
-            return {"ok": True, "status": "skipped", "event": "pull_request"}, ""
         require_full_history(root)
         base, head = event_sha(pr["base"]["sha"]), event_sha(pr["head"]["sha"])
         revision(root, base)
         revision(root, head)
+        target_data = release_ledger.load(project, base) or {}
+        if pr["base"]["ref"] != branch and not target_data.get("timeline"):
+            return {"ok": True, "status": "skipped", "event": "pull_request"}, ""
         output(root, "merge-base", base, head)
         shas = output(root, "rev-list", "--reverse", f"{base}..{head}").splitlines()
         messages = validate_items(root, rules, shas)
         title = (message_result(rules, pr["title"], subject_only=True)
                  if rules.data["validate_pr_title"] else {"ok": True, "issues": []})
+        if target_data.get("timeline"):
+            report, _ = changelog_merge.collect(project, rules, base, [head])
+            coverage = changelog.scan(project, rules, at=head)
+            return {"ok": messages["ok"] and title["ok"] and report["ok"] and coverage["ok"],
+                    "status": "checked" if report["ok"] and coverage["ok"] else "changelog-incomplete",
+                    "event": "pull_request", "commits": messages, "title": title, "base": base, "head": head,
+                    "consolidation": report, "coverage": coverage}, changelog.prompt(project, rules, coverage)
         return {"ok": messages["ok"] and title["ok"], "status": "checked", "event": "pull_request",
                 "commits": messages, "title": {key: title[key] for key in ("ok", "issues")},
                 "base": base, "head": head}, ""
@@ -557,17 +565,29 @@ def analyze_event(project: Project, rules: Policy, event: dict, *, event_name: s
             "status": "complete" if report["ok"] else "changelog-incomplete", "event": "workflow_dispatch",
             "commits": messages, "coverage": report,
         }, changelog.prompt(project, rules, report)
-    if event["ref"] != f"refs/heads/{branch}" or event.get("deleted"):
+    ref = event["ref"]
+    if not ref.startswith("refs/heads/") or event.get("deleted"):
+        return {"ok": True, "status": "skipped", "event": "push"}, ""
+    before, head = event_sha(event["before"], allow_null=True), event_sha(event["after"])
+    timeline = (release_ledger.load(project, revision(root, head)) or {}).get("timeline")
+    if ref != f"refs/heads/{branch}" and not timeline:
         return {"ok": True, "status": "skipped", "event": "push"}, ""
     if event.get("forced"):
         raise Error("GitHub reported a forced push. Review the rewritten history and changelog references.")
-    before, head = event_sha(event["before"], allow_null=True), event_sha(event["after"])
-    revision(root, head)
-    report = changelog.scan(project, rules, at=head, before=before)
     sequence = history(root, rules, at=head)
-    start = max(boundary(sequence, before), boundary(sequence, rules.data["changelog"]["start_after"]))
-    messages = validate_items(root, rules, sequence[start:])
-    ok = messages["ok"] and acceptable_coverage(report, rules)
+    if timeline and before and before not in sequence:
+        revision(root, before)
+        if query(root, "merge-base", "--is-ancestor", before, head).returncode:
+            raise Error("The previous push tip is not an ancestor of the new tip")
+        report = changelog.scan(project, rules, at=head)
+        shas = output(root, "rev-list", "--reverse", head, "^" + before).splitlines()
+    else:
+        report = changelog.scan(project, rules, at=head, before=before)
+        start = max(boundary(sequence, before), boundary(sequence, rules.data["changelog"]["start_after"]))
+        shas = sequence[start:]
+    messages = validate_items(root, rules, shas)
+    report["branch"] = ref.removeprefix("refs/heads/")
+    ok = messages["ok"] and (report["ok"] if timeline else acceptable_coverage(report, rules))
     return {"ok": ok, "status": "complete" if report["ok"] else "changelog-incomplete", "event": "push",
             "commits": messages, "coverage": report, "before": before, "after": head}, changelog.prompt(project, rules, report)
 
