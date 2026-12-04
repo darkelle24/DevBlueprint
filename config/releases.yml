@@ -816,6 +816,38 @@ entries:
       - [Référence 1](<docs/guides/git-standard.md#intégrer-une-branche-documentée>)
     references:
     - docs/guides/git-standard.md#intégrer-une-branche-documentée
+  3385d3fc2e0b5a44429a6cf09932288da8ddf1da:
+    markdown: |
+      ### ✨ feat(changelog): automatiser la saisie et la navigation entre versions
+
+      Date : 2026-12-04
+      Commit : [`3385d3fc2e0b`](https://github.com/darkelle24/DevBlueprint/commit/3385d3fc2e0b5a44429a6cf09932288da8ddf1da)
+
+      #### Résumé
+
+      Le journal continu se renseigne depuis un JSON sémantique et relie les versions réellement déclarées dans Git.
+
+      #### ✨ Fonctionnalités
+
+      - ✨ feat(changelog): Enregistrer un commit en un appel avec ses métadonnées dérivées et une confirmation compacte.
+      - ✨ feat(changelog): Relier les entrées et périodes aux versions historiques, indépendamment de la publication.
+
+      #### 🐛 Corrections
+
+      - 🐛 fix(changelog): Refuser une consolidation qui altère le registre cible ou dont le contenu ne correspond pas aux parents documentés.
+      - 🐛 fix(changelog): Adopter le schéma Copier préinstallé uniquement lorsque le contenu géré est identique.
+
+      #### ✅ Tests
+
+      - ✅ test(changelog): Couvrir la reprise, les merges, les ancres et les mises à jour des projets enfants.
+
+      #### Références et traçabilité
+
+      - [Référence 1](<docs/guides/git-standard.md#rattrapage-revue-et-traçabilité>)
+      - [Référence 2](<openspec/changes/roadmap-generations/specs/git-standard/spec.md>)
+    references:
+    - docs/guides/git-standard.md#rattrapage-revue-et-traçabilité
+    - openspec/changes/roadmap-generations/specs/git-standard/spec.md
 deployments:
   1.0.0:
   - environment: Dépôt DevBlueprint auto-hébergé

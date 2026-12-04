@@ -7,6 +7,35 @@
 
 ---
 
+<!-- blueprint:commit 3385d3fc2e0b5a44429a6cf09932288da8ddf1da -->
+## ✨ feat(changelog): automatiser la saisie et la navigation entre versions
+
+Date : 2026-12-04 · Version : [V1.0.0](#version-1.0.0)
+Commit : [`3385d3fc2e0b`](https://github.com/darkelle24/DevBlueprint/commit/3385d3fc2e0b5a44429a6cf09932288da8ddf1da)
+
+### Résumé
+
+Le journal continu se renseigne depuis un JSON sémantique et relie les versions réellement déclarées dans Git.
+
+### ✨ Fonctionnalités
+
+- ✨ feat(changelog): Enregistrer un commit en un appel avec ses métadonnées dérivées et une confirmation compacte.
+- ✨ feat(changelog): Relier les entrées et périodes aux versions historiques, indépendamment de la publication.
+
+### 🐛 Corrections
+
+- 🐛 fix(changelog): Refuser une consolidation qui altère le registre cible ou dont le contenu ne correspond pas aux parents documentés.
+- 🐛 fix(changelog): Adopter le schéma Copier préinstallé uniquement lorsque le contenu géré est identique.
+
+### ✅ Tests
+
+- ✅ test(changelog): Couvrir la reprise, les merges, les ancres et les mises à jour des projets enfants.
+
+### Références et traçabilité
+
+- [Référence 1](<docs/guides/git-standard.md#rattrapage-revue-et-traçabilité>)
+- [Référence 2](<openspec/changes/roadmap-generations/specs/git-standard/spec.md>)
+
 <!-- blueprint:commit a67d2bbad010f1eb753711bd0b392758e4f1d4cf -->
 ## ✨ feat(changelog): introduire le journal continu par branche
 
