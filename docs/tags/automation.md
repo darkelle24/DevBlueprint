@@ -14,7 +14,7 @@ summary: ''
 Opérations fiables confiées aux commandes et scripts DevBlueprint.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=ad9d626ce085ebaefb3b0da7bac22385f14d2d90a764389373120984e624b291 -->
+<!-- blueprint:generated sha256=21026e6d560666dfcfa789dccee985c6055047ddf8b3d3a05efe4970ff9cde21 -->
 
 ## Documents associés
 
@@ -28,6 +28,8 @@ Opérations fiables confiées aux commandes et scripts DevBlueprint.
 - [DES-003 — Espaces de développement distants](../design/des-003-espaces-developpement-distants.md)
   Exécution des opérations de développement par MCP dans un conteneur Docker
   dédié.
+- [DES-109 — Moteur universel de tests](../design/des-109-moteur-universel-de-tests.md)
+  Architecture et qualification du futur module testing.
 
 ### Décisions
 

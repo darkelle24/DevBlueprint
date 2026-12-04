@@ -35,8 +35,9 @@ milestones:
     - Formats hétérogènes, licences, performances et exposition des données.
     criteria:
     - Démontrer les installations, permissions et la recherche intersources.
+    - Qualifier les tests sans IA, avec réutilisation et parallélisation isolée, sur deux projets.
     - Obtenir une revue indépendante et la validation humaine.
-    final_value: Offrir une recherche et un contexte unifiés reliant code, documentation et exigences.
+    final_value: Offrir un contexte unifié et un parcours de tests indépendant du framework.
     audit: global
     depends_on:
     - M01
@@ -714,6 +715,202 @@ features:
     - docs/roadmap/m04.md
     depends_on:
     - M04-F06
+  M02-F07:
+    name: Noyau Python et SDK de tests
+    objective: Services indépendants du framework, activation et SDK commun
+    scope:
+    - Services indépendants du framework, activation et SDK commun
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Exécuter hors ligne sans IA ni dépendance de framework dans le cœur.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M01-F01
+    - M01-F02
+    changes:
+    - universal-testing
+  M02-F08:
+    name: Contrat et conformité des intégrations locales
+    objective: Contrat versionné, configuration déclarative, scripts et adaptateurs locaux, suite de conformité
+    scope:
+    - Contrat versionné, configuration déclarative, scripts et adaptateurs locaux, suite de conformité
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Valider plusieurs intégrations et déclarer leurs capacités et leur granularité réelle.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M02-F07
+    changes:
+    - universal-testing
+  M02-F09:
+    name: CLI universelle et qualification locale
+    objective: CLI et JSON, pytest propre à DevBlueprint et second framework propre à un projet indépendant
+    scope:
+    - CLI et JSON, pytest propre à DevBlueprint et second framework propre à un projet indépendant
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Exécuter les deux intégrations par la même interface sans les distribuer aux enfants.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M02-F08
+    changes:
+    - universal-testing
+  M02-F10:
+    name: Catalogue et provenance Git des tests
+    objective: Découverte, métadonnées déclarées et calculées, renommages, branches et versions publiées
+    scope:
+    - Découverte, métadonnées déclarées et calculées, renommages, branches et versions publiées
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Reconstituer la provenance après renommage et merge sans SHA autoréférentiel.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M02-F08
+    - M01-F06
+    - M01-F09
+    changes:
+    - universal-testing
+  M02-F11:
+    name: Sélection et analyse d’impact initiale
+    objective: Modifications locales, commit, branche, merge, mineure, majeure, explications et repli
+    scope:
+    - Modifications locales, commit, branche, merge, mineure, majeure, explications et repli
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Retrouver les anciens tests impactés et élargir une sélection incertaine sans Graphify.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M02-F10
+    changes:
+    - universal-testing
+  M02-F12:
+    name: Environnements persistants et dépendances mutualisées
+    objective: Empreintes, installations partagées, réutilisation Docker, diagnostic et reconstruction
+    scope:
+    - Empreintes, installations partagées, réutilisation Docker, diagnostic et reconstruction
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Réutiliser conteneur et dépendances entre deux exécutions compatibles et détecter un verrou modifié.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M02-F08
+    - M01-F02
+    changes:
+    - universal-testing
+  M02-F13:
+    name: Pool de workers et workspaces isolés
+    objective: Workers natifs et Docker, snapshots, workspaces propres, politiques d’isolation et nettoyage
+    scope:
+    - Workers natifs et Docker, snapshots, workspaces propres, politiques d’isolation et nettoyage
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Prouver l’absence de contamination et réserver un environnement neuf aux tests qui l’exigent.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M02-F12
+    changes:
+    - universal-testing
+  M02-F14:
+    name: Ordonnancement et parallélisation initiale
+    objective: Répartition, budgets CPU et RAM, verrous, exclusivité et concurrence native
+    scope:
+    - Répartition, budgets CPU et RAM, verrous, exclusivité et concurrence native
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Démontrer le parallélisme effectif et l’exclusion mutuelle sur une ressource nommée.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M02-F11
+    - M02-F13
+    changes:
+    - universal-testing
+  M02-F15:
+    name: Historique, preuves et rapports compacts
+    objective: Résultats normalisés, preuves, statistiques par phase, références et logs locaux
+    scope:
+    - Résultats normalisés, preuves, statistiques par phase, références et logs locaux
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Distinguer échec, interruption et tests non exécutés ; mesurer la sortie compacte.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M02-F14
+    changes:
+    - universal-testing
+  M02-F16:
+    name: Skills universels de test
+    objective: testing-setup, test-creation et test-audit ; CLI et contrat communs
+    scope:
+    - testing-setup, test-creation et test-audit ; CLI et contrat communs
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Qualifier la création d’une intégration locale et vérifier la préservation des personnalisations Copier.
+    audit: functional
+    documents:
+    - docs/roadmap/m02.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M02-F09
+    - M02-F15
+    changes:
+    - universal-testing
   M02-F99:
     name: Écosystème d’outils intégré — aboutissement
     objective: Offrir une recherche et un contexte unifiés reliant code, documentation et exigences.
@@ -726,6 +923,7 @@ features:
     compatibility: Préserver les contrats publics, la configuration et les données des projets.
     criteria:
     - Démontrer les installations, permissions et la recherche intersources.
+    - Qualifier la CLI de tests sans IA, la réutilisation et la parallélisation isolée sur deux projets.
     audit: global
     documents:
     - docs/roadmap/m02.md
@@ -736,6 +934,27 @@ features:
     - M02-F04
     - M02-F05
     - M02-F06
+    - M02-F16
+  M03-F09:
+    name: Tests mutualisés entre agents et runtimes
+    objective: Codex et Hermes, pool et file communs, annulation, isolation des worktrees, contextes locaux et distants
+    scope:
+    - Codex et Hermes, pool et file communs, annulation, isolation des worktrees, contextes locaux et distants
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Observer le partage du pool sans confusion entre états et mesurer les octets et tokens par parcours.
+    audit: functional
+    documents:
+    - docs/roadmap/m03.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M02-F16
+    - M03-F07
+    changes:
+    - universal-testing
   M03-F99:
     name: Environnement IA adaptatif — aboutissement
     objective: Ouvrir un projet avec ses Skills, profils et préférences, sur un modèle distant ou local.
@@ -760,6 +979,30 @@ features:
     - M03-F06
     - M03-F07
     - M03-F08
+    - M03-F09
+  M04-F08:
+    name: Politiques et preuves de validation des tests
+    objective: Événements et modes existants, commit et merge, qualification mineure et majeure, audit et reprise
+    scope:
+    - Événements et modes existants, commit et merge, qualification mineure et majeure, audit et reprise
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Bloquer la validation obligatoire incomplète et rejeter une preuve d’un candidat différent.
+    audit: functional
+    documents:
+    - docs/roadmap/m04.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M03-F09
+    - M04-F02
+    - M04-F05
+    - M04-F07
+    - M01-F05
+    changes:
+    - universal-testing
   M04-F99:
     name: Automatisation intelligente et audits — aboutissement
     objective: Exécuter un parcours traçable du design à la release, avec revues et reprises.
@@ -783,6 +1026,7 @@ features:
     - M04-F05
     - M04-F06
     - M04-F07
+    - M04-F08
   M05-F01:
     name: Docker avancé
     objective: Composer des Dockerfiles de référence par module et par cible de développement, CI et production
@@ -1311,6 +1555,29 @@ features:
     depends_on:
     - M08-F01
     - M08-F02
+  M05-F10:
+    name: Industrialisation des environnements de test
+    objective: Pools dynamiques et distants, CI multiplateforme, quotas, VM, Docker avancé, caches, instabilité et
+      reprise
+    scope:
+    - Pools dynamiques et distants, CI multiplateforme, quotas, VM, Docker avancé, caches, instabilité et reprise
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Comparer sélections et suites complètes périodiques et mesurer la réutilisation sans perte de fiabilité.
+    audit: functional
+    documents:
+    - docs/roadmap/m05.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M04-F08
+    - M05-F03
+    - M05-F07
+    - M05-F09
+    changes:
+    - universal-testing
   M05-F99:
     name: Industrialisation et maintenance — aboutissement
     objective: Gérer des projets avec mises à jour, migrations et réparations répétables.
@@ -1336,6 +1603,27 @@ features:
     - M05-F07
     - M05-F08
     - M05-F09
+    - M05-F10
+  M06-F07:
+    name: Qualification des tests sur les projets pilotes
+    objective: Resolver et HexGameGodot après accords distincts, frameworks locaux, migration et mesures terrain
+    scope:
+    - Resolver et HexGameGodot après accords distincts, frameworks locaux, migration et mesures terrain
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Employer la même CLI et préserver tests et configurations de chacun des pilotes.
+    audit: functional
+    documents:
+    - docs/roadmap/m06.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M05-F10
+    - M06-F04
+    changes:
+    - universal-testing
   M06-F99:
     name: Adoption et maturité opérationnelle — aboutissement
     objective: Fournir des capacités de maintenance et migration multiprojet issues des retours vérifiés.
@@ -1359,6 +1647,28 @@ features:
     - M06-F04
     - M06-F05
     - M06-F06
+    - M06-F07
+  M07-F10:
+    name: Supervision des tests dans Studio
+    objective: Catalogue, impacts, exécutions, preuves, workers, files, ressources et politiques via SDK
+    scope:
+    - Catalogue, impacts, exécutions, preuves, workers, files, ressources et politiques via SDK
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Comparer un même résultat et la même décision de politique dans Studio et la CLI.
+    audit: functional
+    documents:
+    - docs/roadmap/m07.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M06-F07
+    - M07-F07
+    - M07-F08
+    changes:
+    - universal-testing
   M07-F99:
     name: DevBlueprint Studio — aboutissement
     objective: Explorer et gérer un projet depuis une interface cohérente alimentée par les services du
@@ -1385,6 +1695,29 @@ features:
     - M07-F07
     - M07-F08
     - M07-F09
+    - M07-F10
+  M08-F10:
+    name: Interopérabilité externe des services de test
+    objective: API, preuves, workers externes, partage volontaire et contrôle de provenance
+    scope:
+    - API, preuves, workers externes, partage volontaire et contrôle de provenance
+    state: envisaged
+    targets: []
+    priority: essential
+    compatibility: Préserver les tests, intégrations et configurations propres au projet.
+    criteria:
+    - Refuser une intégration incompatible et limiter un client externe à ses permissions.
+    audit: functional
+    documents:
+    - docs/roadmap/m08.md
+    - docs/design/des-109-moteur-universel-de-tests.md
+    depends_on:
+    - M07-F10
+    - M08-F01
+    - M08-F02
+    - M08-F03
+    changes:
+    - universal-testing
   M08-F99:
     name: Écosystème ouvert — aboutissement
     objective: Permettre à des applications, modules et agents externes de s’intégrer via des interfaces
@@ -1410,6 +1743,7 @@ features:
     - M08-F05
     - M08-F07
     - M08-F08
+    - M08-F10
 versions:
   1.0.0:
     milestone: M01

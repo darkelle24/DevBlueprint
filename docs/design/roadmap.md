@@ -30,7 +30,7 @@ guident les choix techniques et la préparation du contexte.
 | Jalon | Cible majeure | Capacité attendue |
 | --- | --- | --- |
 | [M01](../roadmap/m01.md) | 1.0.0 | Socle stable, distribution et récupération |
-| [M02](../roadmap/m02.md) | 2.0.0 | Recherche et contexte entre outils intégrés |
+| [M02](../roadmap/m02.md) | 2.0.0 | Contexte entre outils et fondations des tests universels |
 | [M03](../roadmap/m03.md) | 3.0.0 | Environnement IA isolé et adaptatif par projet |
 | [M04](../roadmap/m04.md) | 4.0.0 | Parcours de développement et de revue contrôlé |
 | [M05](../roadmap/m05.md) | 5.0.0 | Maintenance et migrations industrialisées |
@@ -46,6 +46,10 @@ le registre consigne le numéro proposé par la CLI et approuvé par un humain. 
 construite depuis le checkout candidat, consulter `blueprint roadmap versions`,
 `blueprint roadmap next` ou `blueprint roadmap show M02-F01`.
 [Guide de bootstrap](../guides/bootstrap.md)
+
+Le [moteur universel de tests](des-109-moteur-universel-de-tests.md) commence
+en M02 avec la réutilisation des environnements et la parallélisation. Il ne
+modifie pas les critères de qualification de M01.
 
 ## État et cibles proches
 

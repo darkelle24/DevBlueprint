@@ -14,7 +14,7 @@ summary: ''
 Intégration des agents IA, choix des outils et gestion de leur contexte.
 
 <!-- blueprint:tag-index:start -->
-<!-- blueprint:generated sha256=354bf7166154dabd43967cc66a99e5c4fe5249476fff97eaa84ecf224c836015 -->
+<!-- blueprint:generated sha256=f4d2d8f1311f4010da97abd213c3e75da7ded7e1fe1891f49ef759158f906bcf -->
 
 ## Documents associés
 
@@ -28,6 +28,8 @@ Intégration des agents IA, choix des outils et gestion de leur contexte.
 - [DES-003 — Espaces de développement distants](../design/des-003-espaces-developpement-distants.md)
   Exécution des opérations de développement par MCP dans un conteneur Docker
   dédié.
+- [DES-109 — Moteur universel de tests](../design/des-109-moteur-universel-de-tests.md)
+  Architecture et qualification du futur module testing.
 
 ### Décisions
 
