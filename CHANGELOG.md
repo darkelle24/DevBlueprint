@@ -7,6 +7,26 @@
 
 ---
 
+<!-- blueprint:commit bfb30d565b6490984d5fe0fd41015cbfb9b7123b -->
+## 📝 docs(roadmap): planifier le moteur universel de tests
+
+Date : 2026-12-04 · Version : [V1.0.0](#version-1.0.0)
+Commit : [`bfb30d565b64`](https://github.com/darkelle24/DevBlueprint/commit/bfb30d565b6490984d5fe0fd41015cbfb9b7123b)
+
+### Résumé
+
+La roadmap planifie un moteur universel de tests sans modifier le périmètre M01 ni implémenter le module.
+
+### 📝 Documentation
+
+- 📝 docs(roadmap): Planifier de M02 à M08 les intégrations locales, la sélection, la réutilisation des environnements, la parallélisation et la qualification.
+- 📝 docs(roadmap): Décrire les risques, les preuves attendues et les critères de conformité dans DES-109 et OpenSpec.
+
+### Références et traçabilité
+
+- [Référence 1](<docs/design/des-109-moteur-universel-de-tests.md>)
+- [Référence 2](<openspec/changes/universal-testing/proposal.md>)
+
 <!-- blueprint:commit 3385d3fc2e0b5a44429a6cf09932288da8ddf1da -->
 ## ✨ feat(changelog): automatiser la saisie et la navigation entre versions
 
