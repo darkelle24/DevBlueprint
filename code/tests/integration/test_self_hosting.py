@@ -104,6 +104,9 @@ def test_self_update_from_own_git_commit_preserves_all_project_code(self_host, t
     plan = invoke(*update, "--plan")
     assert (plan["from_version"], plan["to_version"], plan["git_backup"]) == (installed, candidate, backup)
     assert any(item["path"] == ".blueprint/base.json" for item in plan["actions"])
+    record_schema = ".blueprint/schemas/changelog-record.schema.json"
+    assert record_schema in plan["preserved"]
+    assert all(item["path"] != record_schema for item in plan["actions"])
     assert not any(item["path"].startswith("code/") for item in plan["actions"])
     assert not git(self_host, "status", "--porcelain")
     assert invoke(*update)["actions"] == plan["actions"]
@@ -111,6 +114,7 @@ def test_self_update_from_own_git_commit_preserves_all_project_code(self_host, t
         path = self_host / name
         assert (path.read_bytes() if path.exists() else None) == previous
     assert (self_host / version_file).read_text(encoding="utf-8").strip() == candidate
+    assert record_schema in read_base(Project.load(self_host))["files"]
     assert {name: file.read_bytes() for name, file in files(self_host / "code").items()} == before
     assert invoke("--project", self_host, "validate", "--contracts-only")["ok"]
     assert git(self_host, "rev-parse", "HEAD") == backup

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -551,7 +552,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         result = execute(arguments)
         if output_json:
-            sys.stdout.write(json_text(result))
+            compact = arguments.command == "changelog" and (
+                arguments.operation == "record" and not (arguments.dry_run or arguments.details)
+                or arguments.operation == "merge" and arguments.compact)
+            sys.stdout.write(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n" if compact else json_text(result))
         elif arguments.command in ("doc", "tag"):
             print(doc_network.format_result(result, arguments, human))
         else:

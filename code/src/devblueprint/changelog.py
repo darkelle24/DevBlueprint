@@ -7,8 +7,8 @@ import re
 import tomllib
 import unicodedata
 from functools import lru_cache
-from posixpath import dirname, join, normpath
-from urllib.parse import unquote, urlsplit
+from posixpath import dirname, join, normpath, relpath
+from urllib.parse import quote, unquote, urlsplit
 from xml.etree import ElementTree
 
 from .versions import parse as semver
@@ -392,6 +392,14 @@ def markdown_anchors(content: str) -> set[str]:
     return anchors
 
 
+def project_reference_href(reference: str, changelog_path: str) -> str:
+    parsed = urlsplit(reference)
+    if parsed.scheme or parsed.netloc or not parsed.path:
+        return reference
+    target = relpath(portable(unquote(parsed.path)), dirname(changelog_path) or ".")
+    return quote(target, safe="-._~/") + ("#" + parsed.fragment if parsed.fragment else "")
+
+
 def reference_checker(project: Project, changelog_path: str, content: str, at: str | None):
     @lru_cache(maxsize=None)
     def valid(destination: str, review_id: str | None = None) -> bool:
@@ -471,13 +479,14 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
 
     data = ledger.load(project, at)
     rendered = content
+    read_version = lru_cache(maxsize=None)(lambda sha: version(root, rules, sha))
     if data is not None:
         index = ledger.positions(sequence)
-        rendered = ledger.render_history(project, rules, data, index)
+        rendered = ledger.render_history(project, rules, data, index, read_version=read_version)
         previous = content
         content = ledger.projection(data, index)
         metadata = release_manager.metadata_issues(project, rules, data, sequence, at=at,
-                                                   release_checks=not data.get("timeline"))
+                                                   release_checks=not data.get("timeline"), rendered=rendered)
         if previous != rendered:
             blocks, view_issues = entries(previous)
             # Legacy renderers may use different section headings and omit END.
@@ -490,7 +499,6 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
     existing, issues = entries(content.lstrip("\ufeff"))
     issues.extend(metadata)
     valid_reference = reference_checker(project, path, rendered, at)
-    read_version = lru_cache(maxsize=None)(lambda sha: version(root, rules, sha))
 
     def resolve_prefix(prefix, sha):
         objects = output(root, "rev-parse", f"--disambiguate={prefix}").splitlines()
@@ -538,10 +546,16 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
                 issues.append({"code": "maintenance-altered-history", "sha": sha})
         if sha in existing:
             documented.append(item)
-            failures = validate_entry(existing[sha], item, rules, resolve_prefix=resolve_prefix)
+            record = data["entries"].get(sha, {}) if data else {}
+            consolidation = record.get("consolidation")
+            expected = item
+            if consolidation is not None:
+                base_url = consolidation.get("link_base")
+                expected = item | {"commit_link": base_url + sha if base_url else None}
+            failures = validate_entry(existing[sha], expected, rules, resolve_prefix=resolve_prefix)
             failures.extend(reference_issues(existing[sha], valid_reference))
             issues.extend({"code": code, "sha": sha} for code in failures)
-        elif item["maintenance"]:
+        elif item["maintenance"] and not (data and data.get("timeline") and item["merge"]):
             exempt.append(sha)
         else:
             missing.append(item)

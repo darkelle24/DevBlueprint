@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Semantic data for a DevBlueprint changelog entry",
+  "type": "object",
+  "required": ["summary", "changes"],
+  "additionalProperties": false,
+  "properties": {
+    "summary": {"$ref": "#/$defs/line"},
+    "changes": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["type", "description"], "additionalProperties": false,
+        "properties": {
+          "type": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+          "scopes": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z0-9]+(?:[./_-][a-z0-9]+)*$"}},
+          "description": {"$ref": "#/$defs/line"},
+          "breaking": {"type": "boolean"}
+        }
+      }
+    },
+    "compatibility": {"$ref": "#/$defs/lines"},
+    "references": {"$ref": "#/$defs/lines"},
+    "migrations": {"$ref": "#/$defs/lines"},
+    "version_summary": {"$ref": "#/$defs/lines", "minItems": 1, "maxItems": 5}
+  },
+  "$defs": {
+    "line": {"type": "string", "pattern": "^\\S[^\\r\\n]*$", "maxLength": 4000},
+    "lines": {"type": "array", "items": {"$ref": "#/$defs/line"}}
+  }
+}

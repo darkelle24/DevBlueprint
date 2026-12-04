@@ -11,7 +11,7 @@ LABELS = {
     "DevBlueprint: Validate Commits", "DevBlueprint: Changelog Status",
     "DevBlueprint: Scan Missing Changelog Entries", "DevBlueprint: Generate Changelog Prompt",
     "DevBlueprint: Validate Changelog", "DevBlueprint: Release Check",
-    "DevBlueprint: Preview Changelog Merge",
+    "DevBlueprint: Preview Changelog Merge", "DevBlueprint: Record Changelog Entry",
     "DevBlueprint: Review Changelog", "DevBlueprint: Draft Changelog",
     "DevBlueprint: Generate Audit Prompt", "DevBlueprint: Audit Status",
     "DevBlueprint: Generate Release Prompt",

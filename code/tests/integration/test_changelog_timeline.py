@@ -1,5 +1,8 @@
 """Continuous history and merge consolidation in disposable Git repositories."""
 
+import io
+import json
+
 import pytest
 from test_git_standard import commit, configure, entry, write_log
 
@@ -7,7 +10,7 @@ from devblueprint import changelog, git_standard, release, release_ledger
 from devblueprint.core import Project, git, read_yaml
 
 
-def test_timeline_uses_branch_version_without_a_release(generated, invoke):
+def test_timeline_uses_branch_version_without_a_release(generated, invoke, tmp_path):
     def run(*args, **kwargs):
         return invoke("--project", generated, "changelog", *args, **kwargs)
 
@@ -22,13 +25,20 @@ def test_timeline_uses_branch_version_without_a_release(generated, invoke):
     bump = commit(generated, "✨ feat(core): introduce the next minor")
     report = run("missing", code=1)
     assert [row["sha"] for row in report["missing"]] == [bump]
-    path = generated / "config/releases.yml"
-    data = read_yaml(path)
-    data["entries"][bump] = {"markdown": entry(report["missing"][0]).split("\n", 1)[1]}
-    path.write_text(release_ledger.serialize(data), encoding="utf-8")
-    run("generate", "--apply")
+    payload = tmp_path / "transition.json"
+    info = {"summary": "Introduit la version mineure.",
+            "changes": [{"type": "feat", "description": "Étendre le catalogue."}]}
+    payload.write_text(json.dumps(info), encoding="utf-8")
+    assert run("record", "--input", payload, code=1)["issues"] == [
+        {"code": "missing-version-summary", "field": "version_summary"}]
+    payload.write_text(json.dumps(info | {"version_summary": ["Le catalogue est étendu."]}), encoding="utf-8")
+    assert run("record", "--input", payload) == {"ok": True, "commit": bump}
     text = (generated / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert "**Version actuelle : V1.1.0**" in text
+    assert "**Version actuelle : [V1.1.0](#version-1.1.0)**" in text
+    assert "[← Version précédente : V1.0.0](#version-1.0.0)" in text
+    assert "[Version suivante : V1.1.0 →](#version-1.1.0)" in text
+    assert "· Version : [V1.0.0](#version-1.0.0)" in text
+    assert "· Version : [V1.1.0](#version-1.1.0)" in text
     assert "UNRELEASED" not in text
     assert text.index("## 🔖 VERSION 1.1.0") < text.index(first)
     assert run("validate")["ok"]
@@ -45,9 +55,11 @@ def test_no_ff_merge_keeps_target_and_each_origin(generated, invoke, bump, neste
     log_args = [str(path.relative_to(generated)).replace("\\", "/"), "CHANGELOG.md"]
     g = ("-c", "user.name=Tests", "-c", "user.email=test@example.invalid")
 
-    def integrate(branch):
+    def integrate(branch, *, rewrite=False):
         git(generated, *g, "merge", "--no-ff", "--no-commit", "-X", "ours", branch)
         git(generated, "restore", "--source=HEAD", "--staged", "--worktree", "--", *log_args)
+        if rewrite:
+            (generated / "feature.txt").write_text("Edited during merge", encoding="utf-8")
         return commit(generated, "🔀 merge(core): integrate the feature")
 
     def cover():
@@ -65,8 +77,13 @@ def test_no_ff_merge_keeps_target_and_each_origin(generated, invoke, bump, neste
     configure(generated, version={"format": "text", "path": "VERSION"})
     (generated / "VERSION").write_text("1.0.0\n", encoding="utf-8")
     commit(generated, "✨ feat(core): establish the product")
+    git(generated, "config", "remote.origin.url", "https://github.com/example/project.git")
     write_log(generated, run("scan", code=1))
     run("migrate", "--timeline", "--apply")
+    data = read_yaml(path)
+    data["target"] = "2.0.0"
+    data["versions"]["2.0.0"] = {"status": "planned"}
+    path.write_text(release_ledger.serialize(data), encoding="utf-8")
     commit(generated, "📝 docs(changelog): adopt continuous history")
     git(generated, "switch", "-c", "feature/example")
     (generated / "feature.txt").write_text("Feature", encoding="utf-8")
@@ -101,21 +118,44 @@ def test_no_ff_merge_keeps_target_and_each_origin(generated, invoke, bump, neste
     preview = run("merge", "--source", "feature/example", "--target", "main")
     assert preview["duplicate_lines"] == 1
     assert set(preview["changes"][0]["origins"]) == {a, b}
+    compact = run("merge", "--source", "feature/example", "--target", "main", "--compact")
+    assert compact == {"ok": True, "changed": False, "commits": len(preview["commits"]), "duplicate_lines": 1}
+    assert run("merge", "--commit", "absent-ref", "--compact", code=1) == {
+        "ok": False, "issues": [{"code": "commit-unavailable", "field": "commit"}]}
     if nested:
         assert len(preview["changes"]) == 51
     assert (path.read_bytes(), rendered.read_bytes()) == before
+    if not nested and not bump:
+        git(generated, "switch", "-c", "review-merge")
+        altered = integrate("feature/example", rewrite=True)
+        result = run("merge", "--commit", altered, "--apply", "--compact", code=1)
+        assert result["issues"] == [{"code": "merge-content-needs-review", "paths": ["feature.txt"]}]
+        assert (path.read_bytes(), rendered.read_bytes()) == before
+        git(generated, "switch", "main")
     sha = integrate("feature/example")
     git(generated, "branch", "-d", "feature/example")
+    if not nested and not bump:
+        original = path.read_bytes()
+        data = read_yaml(path)
+        data["versions"][data["target"]]["summary"] = ["Résumé remplacé pendant le merge."]
+        path.write_text(release_ledger.serialize(data), encoding="utf-8")
+        assert not run("merge", "--commit", sha, "--apply", code=1)["ok"]
+        path.write_bytes(original)
+    assert run("merge", "--commit", sha, "--compact")["would_change"]
     assert run("merge", "--commit", sha, "--apply")["changed"]
+    assert not run("merge", "--commit", sha, "--compact")["would_change"]
     assert not run("merge", "--commit", sha, "--apply")["changed"]
     assert run("validate")["ok"]
     result = rendered.read_text(encoding="utf-8")
     assert result.index(sha) < result.index(direct)
     if bump:
-        assert f"**Version actuelle : V{bump}**" in result
+        assert f"**Version actuelle : [V{bump}](#version-{bump})**" in result
         assert result.count(f"## 🔖 VERSION {bump}") == 1
     assert f"<!-- blueprint:commit {a} -->" not in result
     assert all(f"`{oid[:12]}`" in result for oid in (a, b))
+    assert all(f"https://github.com/example/project/commit/{oid}" in result for oid in (a, b))
+    git(generated, "config", "--unset", "remote.origin.url")
+    assert run("validate")["ok"]
     assert {a, b, direct, sha} <= read_yaml(path)["entries"].keys()
     data = read_yaml(path)
     data["entries"][sha]["consolidation"]["changes"][0]["origins"] = [direct]
@@ -129,3 +169,107 @@ def test_forgejo_links_require_explicit_host_and_omit_credentials(generated):
     assert changelog.commit_link(generated, sha) is None
     git(generated, "config", "devblueprint.forgejoHost", "forge.example.invalid")
     assert changelog.commit_link(generated, sha) == f"https://forge.example.invalid/team/project/commit/{sha}"
+
+
+def test_record_needs_only_semantics_and_is_atomic_on_error(generated, invoke, tmp_path, monkeypatch):
+    def run(*args, **kwargs):
+        return invoke("--project", generated, "changelog", *args, **kwargs)
+
+    configure(generated, version={"format": "text", "path": "VERSION"})
+    (generated / "VERSION").write_text("1.2.0\n", encoding="utf-8")
+    oid = commit(generated, "✨ feat(core): establish the product")
+    run("migrate", "--timeline", "--apply")
+    payload = tmp_path / "entry.json"
+    contents = {"summary": "Ajoute le produit.", "changes": [
+        {"type": "feat", "scopes": ["core"], "description": "Créer le catalogue."},
+        {"type": "test", "scopes": ["core"], "description": "Vérifier le catalogue."}]}
+    payload.write_text(json.dumps(contents | {"references": ["missing.md"]}), encoding="utf-8")
+    ledger_path = generated / "config/releases.yml"
+    view = generated / "CHANGELOG.md"
+    before = ledger_path.read_bytes(), view.read_bytes()
+    monkeypatch.setattr("sys.stdin", io.StringIO("{}"))
+    assert run("record", "--input", "-", code=1)["issues"] == [
+        {"code": "schema-required", "field": "summary"},
+        {"code": "schema-required", "field": "changes"},
+    ]
+    invalid = run("record", "--input", payload, code=1)
+    assert invalid["issues"][0]["field"] == "references[0]"
+    assert (ledger_path.read_bytes(), view.read_bytes()) == before
+    payload.write_text(json.dumps(contents | {"summary": changelog.END}), encoding="utf-8")
+    invalid = run("record", "--input", payload, code=1)
+    assert invalid["issues"][0]["field"] == "summary"
+    assert (ledger_path.read_bytes(), view.read_bytes()) == before
+    (generated / "guide.md").write_text("# Étape finale\n", encoding="utf-8")
+    contents["references"] = ["guide.md#étape-finale"]
+    payload.write_text(json.dumps(contents), encoding="utf-8")
+    assert run("record", "--input", payload, "--commit", "absent-ref", code=1)["issues"] == [
+        {"code": "commit-unavailable", "field": "commit"}]
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(contents)))
+    preview = run("record", "--input", "-", "--dry-run")
+    assert preview["commit"] == oid and preview["dry_run"]
+    assert (ledger_path.read_bytes(), view.read_bytes()) == before
+    assert run("record", "--input", payload) == {"ok": True, "commit": oid}
+    assert run("record", "--input", payload) == {"ok": True, "commit": oid}
+    text = view.read_text(encoding="utf-8")
+    assert "✨ feat(core): establish the product" in text
+    assert "✅ test(core): Vérifier le catalogue." in text
+    assert "· Version : [V1.2.0](#version-1.2.0)" in text
+    assert run("validate")["ok"]
+
+
+def test_version_navigation_keeps_jump_and_repeated_version_anchors_stable():
+    shas = [str(n) * 40 for n in range(1, 7)]
+    states = dict(zip(shas, ["1.0.0", "1.1.0", "1.1.4", "3.0.0", "1.1.4", None]))
+    data = {"entries": dict.fromkeys(shas)}
+
+    def lookup(sha):
+        return states[sha], "known" if states[sha] else "unknown"
+
+    attribution, periods = release_ledger.version_navigation(data, release_ledger.positions(shas), lookup)
+    assert [row["value"] for row in periods] == ["1.0.0", "1.1.0", "1.1.4", "3.0.0", "1.1.4"]
+    assert attribution[shas[-1]] is None
+    before = release_ledger.version_navigation(data, release_ledger.positions(shas[:4]), lookup)[1]
+    assert before == periods[:4]
+    assert len({row["anchor"] for row in periods}) == len(periods)
+
+
+def test_undocumented_old_period_keeps_its_place(generated):
+    project = Project.load(generated)
+    rules = git_standard.policy(project)
+    first, second = "1" * 40, "2" * 40
+    data = {"timeline": True, "entries": {second: {"markdown": "### Nouveau\n\nDate : 2026-01-01\n"}}}
+    rendered = release_ledger.render_history(project, rules, data, release_ledger.positions([first, second]),
+                                             read_version=lambda sha: ("1.0.0" if sha == first else "2.0.0", "known"))
+    assert rendered.index('<a id="version-2.0.0">') < rendered.index('<a id="version-1.0.0">')
+
+
+def test_push_rejects_ledger_only_merge_of_uncovered_changes(generated, invoke):
+    configure(generated, version={"format": "text", "path": "VERSION"})
+    (generated / "VERSION").write_text("1.0.0\n", encoding="utf-8")
+    commit(generated, "✨ feat(core): establish the product")
+
+    def run(*args, **kwargs):
+        return invoke("--project", generated, "changelog", *args, **kwargs)
+
+    write_log(generated, run("scan", code=1))
+    run("migrate", "--timeline", "--apply")
+    target = commit(generated, "📝 docs(changelog): adopt continuous history")
+    git(generated, "switch", "-c", "net-zero")
+    transient = generated / "transient.txt"
+    transient.write_text("Change", encoding="utf-8")
+    commit(generated, "✨ feat(core): introduce a transient change")
+    transient.unlink()
+    commit(generated, "🐛 fix(core): undo the transient change")
+    git(generated, "switch", "main")
+    git(generated, "-c", "user.name=Tests", "-c", "user.email=test@example.invalid",
+        "merge", "--no-ff", "--no-commit", "net-zero")
+    path = generated / "config/releases.yml"
+    data = read_yaml(path)
+    data["versions"]["2.0.0"] = {"status": "planned"}
+    path.write_text(release_ledger.serialize(data), encoding="utf-8")
+    merge = commit(generated, "🔀 merge(core): integrate net-zero changes")
+    project = Project.load(generated)
+    event = {"ref": "refs/heads/main", "before": target, "after": merge}
+    report, _ = release.analyze_event(project, git_standard.policy(project), event)
+    assert not report["ok"]
+    assert [row["sha"] for row in report["coverage"]["missing"]] == [merge]

@@ -141,10 +141,14 @@ def collect(project, rules, target, parents):
             "context": context, "references": references, "warnings": warnings}, known
 
 
-def merge_entry(project, rules, item, report):
+def merge_entry(project, rules, item, report, *, link_base):
     root = project.root
     details = changelog.details(project, rules, item)
-    title = item.message.splitlines()[0]
+    title = item.message.splitlines()[0] if item.message else "Intégrer les changements documentés"
+
+    def link(sha):
+        label = f"`{sha[:12]}`"
+        return f"[{label}]({link_base}{sha})" if link_base else label
     parsed = git.committed_message(root, rules, item)
     if not changelog.editorial_qualifications(title, rules, multiple=False, breaking=details["breaking"]):
         scope = parsed.get("scope") or next(iter(rules.data["scopes"]), "integration")
@@ -167,45 +171,89 @@ def merge_entry(project, rules, item, report):
     stats = [line.split("\t", 2) for line in raw.split("\0") if line]
     additions = sum(int(a) for a, _, _ in stats if a.isdigit())
     deletions = sum(int(d) for _, d, _ in stats if d.isdigit())
-    lines += ["", f"Date : {item.date}", f"Commit : {reference(root, item.sha)}",
+    lines += ["", f"Date : {item.date}", f"Commit : {link(item.sha)}",
               f"Commits intégrés : {len(report['commits'])}", f"Fichiers modifiés : {len(stats)}",
               f"Lignes texte : +{additions} / -{deletions}"]
     if details["version_changed"]:
         lines += ["", f"Intégration : {title}", "", "### Résumé de la version", "", matching[0]["text"]]
     lines += ["", "#### Résumé", "", "Consolidation des entrées des commits intégrés."]
     for summary in report["summaries"]:
-        lines += ["", f"{reference(root, summary['sha'])} :", "", *[f"> {line}" for line in summary["text"].splitlines()]]
+        lines += ["", f"{link(summary['sha'])} :", "", *[f"> {line}" for line in summary["text"].splitlines()]]
     if report["warnings"]:
         lines += ["", "Les annulations sont conservées ; leur effet net n’est pas inféré."]
     for category, changes in rows_by_category.items():
         lines += ["", f"#### {category}", ""]
         for row in changes:
-            origins = ", ".join(reference(root, sha) for sha in row["origins"])
+            origins = ", ".join(link(sha) for sha in row["origins"])
             lines += [f"- {row['line']}", f"  · {origins}"]
     compatibility = [block for block in report["context"] if "version" not in block]
     breaking = details["breaking"] or any(qual["breaking"] for row in report["changes"] for qual in row["qualifications"])
     if compatibility or breaking:
         lines += ["", "#### Compatibilité et migration", "", "**BREAKING CHANGE**" if breaking else "Détails d’origine :"]
         for context in compatibility:
-            lines += ["", reference(root, context["sha"]), "", *[f"> {line}" for line in context["text"].splitlines()]]
+            lines += ["", link(context["sha"]), "", *[f"> {line}" for line in context["text"].splitlines()]]
     if report["references"]:
-        lines += ["", f"#### {changelog.REFERENCE_SECTION}", "", *[f"- {ref}" for ref in report["references"]]]
+        refs = []
+        for ref in report["references"]:
+            if not changelog.LINK.search(ref):
+                href = changelog.project_reference_href(ref, rules.data["changelog"]["path"])
+                ref = f"[Référence {len(refs) + 1}](<{href}>)"
+            refs.append(ref)
+        lines += ["", f"#### {changelog.REFERENCE_SECTION}", "", *[f"- {ref}" for ref in refs]]
     return {"markdown": "\n".join(lines).rstrip() + "\n", "commits": report["commits"],
-            "consolidation": {"changes": report["changes"]}}
+            "consolidation": {"changes": report["changes"], **({"link_base": link_base} if link_base else {})}}
 
 
 def provenance_matches(project, rules, sha, entry, entries):
     item = git.commit(project.root, sha)
-    if len(item.parents) < 2:
+    if len(item.parents) < 2 or merge_content_differences(project, rules, item):
         return False
     base, *parents = item.parents
     report, original = collect(project, rules, base, parents)
     if not report["ok"] or any(entries.get(oid) != row for oid, row in original.items()):
         return False
     try:
-        return merge_entry(project, rules, item, report) == entry
+        return merge_entry(project, rules, item, report, link_base=entry["consolidation"].get("link_base")) == entry
     except Error:
         return False
+
+
+def preserves_target(base, current):
+    if not ledger.preserves_published(base, current):
+        return False
+    if any(current.get(key) != base.get(key) for key in ("prefix", "legacy_archive", "editorial_cycles")):
+        return False
+    for key in ("versions", "changes"):
+        if any(current.get(key, {}).get(name) != item for name, item in base.get(key, {}).items()):
+            return False
+    return (base.get("target", current.get("target")) == current.get("target")
+            and all(item in current.get("deployments", {}).get(version, [])
+                    for version, items in base.get("deployments", {}).items() for item in items))
+
+
+def merge_content_differences(project, rules, item):
+    root = project.root
+    target, *parents = item.parents
+    managed = {path.encode() for path in (ledger.source_path(project), rules.data["changelog"]["path"])}
+
+    def diff_paths(left, right):
+        result = git.query(root, "diff", "--name-only", "--no-renames", "--no-ext-diff", "--no-textconv",
+                           "--ignore-submodules=none", "-z", left, right, "--", binary=True)
+        if result.returncode:
+            raise Error("Could not verify the merge tree against its parents")
+        return set(result.stdout.split(b"\0")) - {b""} - managed
+
+    # A changed source path must have arrived unchanged (blob, mode or deletion).
+    # If both branches affect a file and Git combines them, request review rather
+    # than claiming that the source descriptions alone explain the resulting file.
+    unexplained, sourced = set(), set()
+    for parent in parents:
+        ancestor = git.output(root, "merge-base", target, parent).strip()
+        introduced = diff_paths(ancestor, parent)
+        sourced.update(introduced)
+        unexplained.update(introduced & diff_paths(parent, item.sha))
+    unexplained.update(diff_paths(target, item.sha) - sourced)
+    return [path.decode("utf-8", errors="replace") for path in sorted(unexplained)]
 
 
 def consolidate(project, rules, *, source=None, target=None, commit=None, apply=False):
@@ -213,12 +261,17 @@ def consolidate(project, rules, *, source=None, target=None, commit=None, apply=
     git.require_full_history(root)
     if commit and (source or target) or not commit and (not source or not target or apply):
         raise Error("Preview with --source and --target, or use --commit for a real merge; --apply requires --commit")
-    with project.project_lock() if apply else nullcontext():
+    with (project.project_lock() if apply else nullcontext(),
+          git.worktree_index_lock(root) if apply else nullcontext()):
         if apply and git.output(root, "ls-files", "--unmerged"):
             raise Error("Resolve and commit the Git merge before applying changelog consolidation")
         item = None
         if commit:
-            item = git.commit(root, git.revision(root, commit))
+            try:
+                sha = git.revision(root, commit)
+            except Error:
+                return {"ok": False, "issues": [{"code": "commit-unavailable", "field": "commit"}]}
+            item = git.commit(root, sha)
             if len(item.parents) < 2:
                 raise Error("This commit has no merge parents; document rewritten or fast-forward commits individually")
             base, *parents = item.parents
@@ -232,15 +285,19 @@ def consolidate(project, rules, *, source=None, target=None, commit=None, apply=
                    "dry_run": not apply, "changed": False}
         if not report["ok"] or item is None:
             return report
+        if paths := merge_content_differences(project, rules, item):
+            return report | {"ok": False, "issues": [{"code": "merge-content-needs-review", "paths": paths}]}
         shas = release_manager.sequence(project, rules, worktree=True)
         if item.sha not in shas:
             raise Error("Select a merge on the checked-out branch's first-parent history")
         before = release_manager.require_ledger(project)
         result = deepcopy(before)
-        if (not result.get("timeline") or not ledger.preserves_published(data, result)
-                or any(result.get(key) != data.get(key) for key in ("prefix", "legacy_archive"))):
+        if not result.get("timeline") or not preserves_target(data, result):
             raise Error("The current ledger does not preserve the target's release data")
-        merged = merge_entry(project, rules, item, report)
+        existing = before["entries"].get(item.sha, {}).get("consolidation")
+        url = changelog.commit_link(root, item.sha)
+        link_base = existing.get("link_base") if existing is not None else url.removesuffix(item.sha) if url else None
+        merged = merge_entry(project, rules, item, report, link_base=link_base)
         details = changelog.details(project, rules, item)
         failures = entry_issues(project, rules, merged, details, shas[-1])
         if failures:

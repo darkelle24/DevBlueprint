@@ -444,23 +444,86 @@ def render(data: dict, index: dict[str, int]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def render_history(project: Project, rules: git.Policy, data: dict, index: dict[str, int]) -> str:
+def version_navigation(data: dict, index: dict[str, int], read_version):
+    versions_at, periods, used = {}, [], set()
+    for sha in index:
+        value, state = read_version(sha)
+        if state != "known":
+            versions_at[sha] = None
+            continue
+        if not periods or periods[-1]["value"] != value:
+            anchor = "version-" + value.replace("+", "_build_")
+            if anchor in used:
+                anchor += "_at_" + sha
+            used.add(anchor)
+            periods.append({"value": value, "anchor": anchor, "entry": None, "start": sha, "number": len(periods)})
+        period = periods[-1]
+        if period["entry"] is None and sha in data["entries"]:
+            period["entry"] = sha
+        versions_at[sha] = period
+    return versions_at, periods
+
+
+def render_history(project: Project, rules: git.Policy, data: dict, index: dict[str, int], *, read_version=None) -> str:
     if not data.get("timeline"):
         return render(data, index)
-    declared, state = changelog.version(project.root, rules, next(reversed(index), None))
+    lookup = read_version or (lambda sha: changelog.version(project.root, rules, sha))
+    head = next(reversed(index), None)
+    versions_at, periods = version_navigation(data, index, lookup)
+    by_entry = {p["entry"]: p for p in periods if p["entry"] is not None}
+    current = versions_at.get(head)
+
+    def link(period, text="V{}"):
+        return f"[{text.format(period['value'])}](#{period['anchor']})"
+
+    def navigation(period):
+        i = period["number"]
+        links = [link(periods[i - 1], "← Version précédente : V{}")] if i else []
+        if i + 1 < len(periods):
+            links.append(link(periods[i + 1], "Version suivante : V{} →"))
+        elif period is current:
+            links.append("**Version actuelle**")
+        return " · ".join(links)
+
+    def heading(period, title):
+        nav = navigation(period)
+        return ["<!-- markdownlint-disable-next-line MD033 -->", f'<a id="{period["anchor"]}"></a>',
+                "", title, *(["", nav] if nav else [])]
+
     lines = [f"# {data.get('title', 'Journal des changements')}", "", "<!-- markdownlint-disable MD024 -->"]
-    if declared:
-        lines += ["", "<!-- markdownlint-disable-next-line MD036 -->", f"**Version actuelle : V{declared}**"]
-    elif state != "disabled":
+    if current:
+        title = f"**Version actuelle : {link(current)}**"
+        if current["number"]:
+            title += " · " + link(periods[current["number"] - 1], "← Version précédente : V{}")
+        lines += ["", "<!-- markdownlint-disable-next-line MD036 -->", title]
+    elif rules.data["version"]["format"] != "none":
         lines += ["", "<!-- markdownlint-disable-next-line MD036 -->", "**Version actuelle : inconnue**"]
     lines += ["", "---"]
-    for sha in ordered_entries(data, index):
-        if sha not in index:
+    empty_periods = {period["start"]: period for period in periods if period["entry"] is None}
+    for sha in reversed(index):
+        if period := empty_periods.get(sha):
+            lines += ["", *heading(period, f"## 🔖 VERSION {period['value']}"), "", "Pas d’entrée documentée pour cette période."]
+            continue
+        if sha not in data["entries"]:
             continue
         text = display_entry(data["entries"][sha], level=2)
         if text.startswith("---\n") and lines[-1] == "---":
             text = text[4:].lstrip("\n")
-        lines += ["", f"<!-- blueprint:commit {sha} -->", text]
+        block = text.splitlines()
+        if period := by_entry.get(sha):
+            title = f"## 🔖 VERSION {period['value']}"
+            if title in block:
+                start = block.index(title)
+                block[start:start + 1] = heading(period, title)
+            else:
+                lines += ["", *heading(period, title)]
+        for i, line in enumerate(block):
+            if line.startswith("Date : "):
+                period = versions_at.get(sha)
+                if period or rules.data["version"]["format"] != "none":
+                    block[i] += " · Version : " + (link(period) if period else "inconnue")
+                break
+        lines += ["", f"<!-- blueprint:commit {sha} -->", *block]
     lines += ["", changelog.END]
     prefix = data.get("prefix", "").splitlines()
     editorial = "\n".join(line for line in prefix[1:] if line not in {"## À paraître", "## Unreleased"}).strip()

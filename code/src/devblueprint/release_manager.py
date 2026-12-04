@@ -371,20 +371,21 @@ def query_entries(project: Project, rules: git.Policy, *, version=None, series=N
 
 
 def metadata_issues(project: Project, rules: git.Policy, data: dict, shas: list[str], *, at: str | None = None,
-                    release_checks: bool = True) -> list[dict]:
+                    release_checks: bool = True, rendered: str | None = None) -> list[dict]:
     issues = []
     path = rules.data["changelog"]["path"]
     index = ledger.positions(shas)
     history_commits = {}
-    valid = changelog.reference_checker(project, path, ledger.render_history(project, rules, data, index), at)
+    text = rendered if rendered is not None else ledger.render_history(project, rules, data, index)
+    valid = changelog.reference_checker(project, path, text, at)
 
     def linked_source(reference: str) -> bool:
-        if "://" in reference or reference.startswith("#"):
-            return valid(reference)
         try:
+            if "://" in reference or "#" in reference:
+                return valid(changelog.project_reference_href(reference, path))
             reference = portable(reference)
             return bool(changelog.snapshot_bytes(project.root, at, reference) is not None) if at else project.path(reference).is_file()
-        except Error:
+        except (Error, ValueError):
             return False
 
     def references(subject: str, item: dict) -> None:

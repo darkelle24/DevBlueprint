@@ -50,6 +50,7 @@
   {"label": "DevBlueprint: Generate Changelog Prompt", "type": "process", "command": "blueprint", "args": ["changelog", "prompt"], "problemMatcher": []},
   {"label": "DevBlueprint: Validate Changelog", "type": "process", "command": "blueprint", "args": ["changelog", "validate"], "problemMatcher": []},
   {"label": "DevBlueprint: Preview Changelog Merge", "type": "process", "command": "blueprint", "args": ["changelog", "merge", "--commit", "HEAD", "--dry-run"], "problemMatcher": []},
+  {"label": "DevBlueprint: Record Changelog Entry", "type": "process", "command": "blueprint", "args": ["changelog", "record", "--input", "${input:devblueprintChangelogInput}", "--json"], "problemMatcher": []},
   {"label": "DevBlueprint: Release Check", "type": "process", "command": "blueprint", "args": ["release", "check"], "problemMatcher": []}
 ,
   {"label": "DevBlueprint: Review Changelog", "type": "process", "command": "blueprint", "args": ["changelog", "review-prompt", "--agent", "${input:devblueprintGitAgent}"], "problemMatcher": []},
@@ -77,6 +78,7 @@
 ]
 ,
   "inputs": [
+  {"id": "devblueprintChangelogInput", "type": "promptString", "description": "Path to the semantic changelog JSON"},
   {
     "id": "devblueprintGitAgent",
     "type": "pickString",

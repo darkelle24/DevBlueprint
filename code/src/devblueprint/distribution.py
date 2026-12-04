@@ -358,7 +358,11 @@ def updates(project: Project, source: Path | None, ref: str | None, *, plan: boo
             before = current_bytes(project, name)
             actual = text_hash(before) if before is not None else None
             if (previous and actual != previous["sha256"]) or (previous is None and before is not None):
-                if previous and future and actual == future["sha256"]:
+                # Adopt an identical preinstalled managed file without rewriting it.
+                # An occupied path with different content still requires review.
+                if future and actual == future["sha256"] and (previous or (
+                    owner(name, policy, project) == future["owner"] == "managed"
+                )):
                     preserved.append(name)
                     continue
                 if name in requested and previous and previous["owner"] == owner(name, policy, project) == "shared" and (

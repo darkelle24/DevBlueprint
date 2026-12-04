@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import audit, changelog, changelog_merge, git_standard as git, release, release_ledger, release_manager, versions
+from . import audit, changelog, changelog_merge, changelog_record, git_standard as git, release, release_ledger, release_manager, versions
 from .core import Error, Project, portable
 
 
@@ -61,6 +61,13 @@ def register(commands, action):
     effect = merge.add_mutually_exclusive_group()
     effect.add_argument("--apply", action="store_true")
     effect.add_argument("--dry-run", action="store_true")
+    merge.add_argument("--compact", action="store_true", help="return only the action status and actionable failures")
+    record = action(group, "record", "validate semantic JSON and document a committed change")
+    record.add_argument("--input", required=True, help="JSON file or - for standard input")
+    record.add_argument("--commit", help="first-parent commit (default: HEAD)")
+    display = record.add_mutually_exclusive_group()
+    display.add_argument("--dry-run", action="store_true", help="preview the entry without modifying files")
+    display.add_argument("--details", action="store_true", help="include whether files changed")
     action(group, "index", "read the changelog index as structured data")
     query = action(group, "query", "read a filtered changelog")
     for option in ("version", "series", "module", "type", "openspec", "after-version", "through-version"):
@@ -154,6 +161,9 @@ def execute(arguments, project: Project) -> dict | str:
             return release_manager.inventory(project, rules, prereleases=arguments.prereleases)
         if operation == "reconcile":
             state = release_manager.inventory(project, rules, prereleases=True)
+            data = release_ledger.load(project)
+            if data and data.get("timeline"):
+                state["issues"] = release_manager.metadata_issues(project, rules, data, release_manager.sequence(project, rules))
             if arguments.version:
                 tag = next((item["commit"] for item in state["tagged"]
                             if item["version"] == arguments.version and item["version_matches"]), None)
@@ -213,9 +223,18 @@ def execute(arguments, project: Project) -> dict | str:
             return generated_prompt(arguments, content)
         return audits if operation == "validate" else audits | {"ok": True, "valid": audits["ok"]}
     if arguments.command == "changelog":
+        if operation == "record":
+            return changelog_record.record(project, rules, input_path=arguments.input, commit_ref=arguments.commit,
+                                           preview=arguments.dry_run, details=arguments.details)
         if operation == "merge":
-            return changelog_merge.consolidate(project, rules, source=arguments.source, target=arguments.target,
-                                               commit=arguments.commit, apply=arguments.apply)
+            result = changelog_merge.consolidate(project, rules, source=arguments.source, target=arguments.target,
+                                                 commit=arguments.commit, apply=arguments.apply)
+            if arguments.compact:
+                compact = {key: result[key] for key in ("ok", "merge_commit", "changed", "would_change", "missing", "issues", "warnings")
+                           if key in result and (key in {"ok", "changed", "would_change"} or result[key])}
+                return compact | ({"commits": len(result["commits"]), "duplicate_lines": result["duplicate_lines"]}
+                                  if result["ok"] and not arguments.apply else {})
+            return result
         if operation == "migrate":
             return release_ledger.migrate(project, rules, release_manager.sequence(project, rules, worktree=True),
                                           apply=arguments.apply, timeline=arguments.timeline)

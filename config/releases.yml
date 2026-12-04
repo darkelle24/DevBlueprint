@@ -786,6 +786,36 @@ entries:
       #### Références et traçabilité
 
       - [Guide de gestion des versions](docs/guides/guide-010-gestion-des-versions.md)
+  a67d2bbad010f1eb753711bd0b392758e4f1d4cf:
+    markdown: |
+      ### ✨ feat(changelog): introduire le journal continu par branche
+
+      Date : 2026-12-04
+      Commit : [`a67d2bbad010`](https://github.com/darkelle24/DevBlueprint/commit/a67d2bbad010f1eb753711bd0b392758e4f1d4cf)
+
+      #### Résumé
+
+      Le journal devient un historique continu par branche, indépendant de la qualification et de la publication des releases.
+
+      #### ✨ Fonctionnalités
+
+      - ✨ feat(changelog): Afficher la version déclarée et conserver les entrées par SHA dans l’ordre du premier parent.
+      - ✨ feat(git, changelog): Prévisualiser et consolider les vrais merges en rattachant chaque ligne à ses commits d’origine.
+
+      #### ✅ Tests
+
+      - ✅ test(integration): Vérifier la consolidation imbriquée et la préservation des personnalisations Copier.
+
+      #### Compatibilité et migration
+
+      > Le format continu est adopté explicitement dans les projets enfants.
+      > Le contre-audit du commit a signalé des blocages de sûreté ; ne pas assimiler ce commit à un candidat qualifié.
+
+      #### Références et traçabilité
+
+      - [Référence 1](<docs/guides/git-standard.md#intégrer-une-branche-documentée>)
+    references:
+    - docs/guides/git-standard.md#intégrer-une-branche-documentée
 deployments:
   1.0.0:
   - environment: Dépôt DevBlueprint auto-hébergé

@@ -45,6 +45,34 @@ The continuous changelog SHALL render the checked branch in first-parent
 order with its declared product version, independently of publication.
 Git commits SHALL remain the authority for integration and provenance.
 
+#### Scenario: The declared version changes on a branch
+
+- **WHEN** committed version metadata identifies successive product versions
+- **THEN** the header and dated entries link to stable version anchors
+- **AND** adjacent periods link in Git order rather than numerical order
+- **AND** unavailable historical versions are not inferred from the current one
+
+### Requirement: Record changes from semantic input
+
+The CLI SHALL accept semantic JSON from a file or stdin for a committed
+first-parent change, derive Git metadata and regenerate the branch changelog.
+
+#### Scenario: A client records or retries an ordinary change
+
+- **WHEN** the payload is valid and does not replace a different existing entry
+- **THEN** the CLI records it without changing Git history or invoking a model
+- **AND** its default JSON response contains only the status and commit ID
+- **AND** replaying the same input produces the same files
+
+#### Scenario: A client supplies invalid input
+
+- **WHEN** semantic data, Git metadata or references fail validation
+- **THEN** the CLI reports the affected fields and leaves the source and view intact
+
+### Requirement: Consolidate merge provenance from Git parents
+
+Consolidation SHALL retain source commit identities and target release records.
+
 #### Scenario: A source branch has already documented its changes
 
 - **WHEN** a real merge introduces commits not reachable from the first parent

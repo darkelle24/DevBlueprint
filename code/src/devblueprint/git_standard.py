@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -55,6 +56,21 @@ def revision(root: Path, value: str, *, empty: bool = False) -> str | None:
 def require_full_history(root: Path) -> None:
     if output(root, "rev-parse", "--is-shallow-repository").strip() != "false":
         raise Error("Shallow clone. Fetch full history (git fetch --unshallow) and retry.")
+
+
+@contextmanager
+def worktree_index_lock(root: Path):
+    index = Path(output(root, "rev-parse", "--path-format=absolute", "--git-path", "index").strip())
+    lock = index.with_name(index.name + ".lock")
+    try:
+        handle = lock.open("xb")
+    except FileExistsError:
+        raise Error("Git has locked the index; finish the other operation before recording changelog data") from None
+    try:
+        yield
+    finally:
+        handle.close()
+        lock.unlink(missing_ok=True)
 
 
 def normalize_emoji(emoji: str) -> str:

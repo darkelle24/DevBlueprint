@@ -150,6 +150,13 @@
       "problemMatcher": []
     },
     {
+      "label": "DevBlueprint: Record Changelog Entry",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["changelog", "record", "--input", "${input:devblueprintChangelogInput}", "--json"],
+      "problemMatcher": []
+    },
+    {
       "label": "DevBlueprint: Review Changelog",
       "type": "process",
       "command": "blueprint",
@@ -375,6 +382,11 @@
     }
   ],
   "inputs": [
+    {
+      "id": "devblueprintChangelogInput",
+      "type": "promptString",
+      "description": "Path to the semantic changelog JSON"
+    },
     {
       "id": "devblueprintGitAgent",
       "type": "pickString",

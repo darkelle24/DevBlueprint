@@ -570,6 +570,10 @@ def analyze_event(project: Project, rules: Policy, event: dict, *, event_name: s
         return {"ok": True, "status": "skipped", "event": "push"}, ""
     before, head = event_sha(event["before"], allow_null=True), event_sha(event["after"])
     timeline = (release_ledger.load(project, revision(root, head)) or {}).get("timeline")
+    prior_timeline = ((release_ledger.load(project, before) or {}).get("timeline") if before and
+                      not query(root, "cat-file", "-e", f"{before}^{{commit}}").returncode else False)
+    if prior_timeline and not timeline:
+        raise Error("The push removes the previously adopted continuous changelog")
     if ref != f"refs/heads/{branch}" and not timeline:
         return {"ok": True, "status": "skipped", "event": "push"}, ""
     if event.get("forced"):

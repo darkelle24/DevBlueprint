@@ -10,7 +10,19 @@ Les titres et points sont rédigés selon la politique Git du projet.
 Adopter le journal continu en prévisualisant `blueprint changelog migrate
 --timeline`, puis répéter avec `--apply`. Le registre est conservé. Le journal
 affiche la version déclarée du dernier commit sans dépendre des releases.
-Documenter le SHA après le commit et rattacher l’entrée dans un commit
+Les ancres des périodes et les versions aux dates sont calculées depuis Git.
+Après le commit, `blueprint changelog record --input <fichier.json> --json`
+documente `HEAD` par défaut ; `--input -` lit stdin. Le
+[schéma d’entrée](../../schemas/changelog-record.schema.json) exige `summary`
+et `changes`. Les références sont relatives à la racine du projet. Fournir
+`compatibility` pour une rupture et un `version_summary` d’un à cinq points
+pour une transition. `--dry-run` montre l’entrée sans écrire ; `--details`
+indique si les fichiers ont changé. En cas d’interruption, relancer avec
+`--commit <SHA>` et le même JSON, sans amendement. Une entrée déjà différente
+n’est pas remplacée. Sans JSON, `missing`, `draft` et `validate` restent des
+outils de diagnostic, notamment pour le format historique.
+
+Rattacher le registre et sa vue générée dans un commit
 `docs(changelog)` réservé aux fichiers du journal. Le crochet de message
 ne connaît pas le SHA avant la création du commit ; CI contrôle la couverture.
 
@@ -18,9 +30,9 @@ Avant intégration, prévisualiser `blueprint changelog merge --source
 <branche> --target <cible>` et traiter les entrées manquantes. Préférer un
 vrai merge `--no-ff`. Si le Markdown généré est en conflit, garder la version
 cible ; traiter séparément les conflits YAML qui touchent les releases.
-Après le merge, `blueprint changelog merge --commit <SHA> --apply` rattache
-les entrées des parents, sans créer de commit ni de ref. Valider puis commiter
-ensemble le YAML et le Markdown. Le même flux fonctionne pour un merge distant
+Après le merge, `blueprint changelog merge --commit <SHA> --apply --compact
+--json` rattache les entrées des parents, sans créer de commit ni de ref.
+Commiter ensemble le YAML et le Markdown. Le même flux fonctionne pour un merge distant
 déjà effectué ; un hook local ne s’exécute pas sur la forge.
 
 Un fast-forward conserve les entrées individuelles. Après squash, rebase

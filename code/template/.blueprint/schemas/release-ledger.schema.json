@@ -659,6 +659,7 @@
     "consolidation": {
       "type": "object", "required": ["changes"], "additionalProperties": false,
       "properties": {
+        "link_base": {"type": "string", "pattern": "^https://[a-z0-9.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/commit/$"},
         "changes": {
           "type": "array", "minItems": 1,
           "items": {

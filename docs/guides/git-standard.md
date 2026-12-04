@@ -54,6 +54,16 @@ Si votre projet génère `CHANGELOG.md` à partir de `releases.yml`, suivez le
 pour mettre à jour le journal. Les exemples d’édition du Markdown ci-dessous
 concernent le mode sans registre.
 
+En mode continu, après `git commit`, utilisez `blueprint changelog record
+--input changement.json --json` pour documenter `HEAD`. Le titre Git qualifié
+est déjà dans le commit : ne le répétez pas dans le JSON. La commande dérive
+les versions, dates et liens et écrit le registre et sa vue. En cas d’échec
+après le commit, corrigez le JSON et relancez avec `--commit <SHA>`.
+Le flux reste en deux temps : Git fixe d’abord le SHA ; un commit distinct
+`docs(changelog)` réservé aux fichiers du journal rattache ensuite les preuves.
+Une commande qui combine ces opérations ne supprimerait pas ce décalage et
+devrait gérer l’index, les hooks et la reprise ; elle n’est pas introduite ici.
+
 La couverture locale suit le premier parent de la branche courante. Dans
 le journal continu, un vrai merge compte une fois : ses entrées sources
 sont regroupées avec les SHA d’origine, sans appel à un modèle.
@@ -70,21 +80,23 @@ Prévisualiser depuis des refs locales à jour, puis intégrer en gardant les
 deux parents. La prévisualisation est sans écriture.
 
 ~~~shell
-blueprint changelog merge --source feature/example --target main --dry-run
+blueprint changelog merge --source feature/example --target main --compact --json
 git merge --no-ff feature/example
-blueprint changelog merge --commit HEAD --apply
-blueprint changelog validate
+blueprint changelog merge --commit HEAD --apply --compact --json
 ~~~
 
 Si Git signale un conflit sur le Markdown généré, garder le côté cible.
 Résoudre les autres conflits, notamment toute modification des preuves de
 release dans le registre. Après le merge Git, la CLI relit le registre des
 parents et rattache les entrées par SHA, même si la branche source a été
-supprimée. Valider puis enregistrer les deux fichiers générés et sources
+supprimée. Enregistrer ensemble le registre et la vue générée
 dans un commit `docs(changelog)`. En cas d’interruption, relancer la même
 commande ; le registre et le journal sont des fichiers du projet, pas des
 refs Git. Si la consolidation signale une modification manuelle non résolue,
-examiner la différence avant de relancer.
+examiner la différence avant de relancer. Si un fichier intégré diffère de
+la source, même sans conflit signalé par Git, la consolidation automatique
+s’arrête : les descriptions des parents ne suffisent pas à attester le résultat.
+Retirer `--compact` pour obtenir le détail, notamment les lignes et leurs origines.
 
 Pour un merge réalisé sur GitHub ou Forgejo, le crochet local ne s’exécute
 pas. Prévoir un checkout du résultat et une branche de finalisation selon

@@ -11,10 +11,9 @@ OpenSpec, les modules et les migrations. Consultez les
 [instructions](../../../.blueprint/instructions/git/release.md).
 
 Pour une cible approuvée, lancez `blueprint release prepare --version <version> --dry-run`.
-Le rapport indique les contrôles et le niveau d’audit. Utilisez
-`blueprint changelog missing` et `blueprint changelog draft --limit 10`
-pour couvrir les commits manquants. Dans un projet déjà migré, éditez la source
-`config/releases.yml`, régénérez puis vérifiez le changelog.
+Le rapport indique les contrôles et le niveau d’audit. Si des commits sont
+manquants, appliquez la [Skill changelog](../blueprint-changelog/SKILL.md).
+Le changement de version et la couverture Git ne prouvent pas la publication.
 
 Enregistrez les preuves exactes dans les rapports REV. Vérifiez la version,
 le candidat et les notes avec `blueprint release check`. Le commit de
