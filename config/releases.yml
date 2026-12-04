@@ -986,6 +986,48 @@ entries:
     - docs/roadmap/M04/F10/F10.md
     - docs/roadmap/M04/F10/tests/TEST-09733E4660944063.md
     - docs/roadmap/M04/F10/audits/AUD-D189337DBD2D4986.md
+  fb1f5a1ce3e4829e65a68cc5723df459df903be6:
+    markdown: |
+      ### ✨ feat(changelog): tracer les validations publiées et normaliser la navigation
+
+      Date : 2026-12-04
+      Commit : [`fb1f5a1ce3e4`](https://github.com/darkelle24/DevBlueprint/commit/fb1f5a1ce3e4829e65a68cc5723df459df903be6)
+
+      #### Résumé
+
+      Normalise la navigation du journal et rattache aux publications les jalons et fonctionnalités dont la validation est attestée par Git.
+
+      #### ✨ Fonctionnalités
+
+      - ✨ feat(changelog): Générer le sommaire et les liens de version à partir des ancres Markdown natives, en conservant les anciens alias.
+      - ✨ feat(changelog): Figer les validations et revalidations au tag dans le registre existant et exposer leur traçabilité dans l’index JSON.
+      - ✨ feat(changelog): Normaliser le journal historique de façon idempotente et ne rediriger les liens supprimés qu’après vérification de leur provenance.
+
+      #### ✅ Tests
+
+      - ✅ test(changelog): Couvrir les collisions d’ancres, les importations natives et les preuves de validation dans des projets jetables.
+
+      #### 📝 Documentation
+
+      - 📝 docs(changelog): Mettre à jour les guides, les instructions et les compétences distribués, et consigner les vérifications et leurs limites.
+
+      #### Références et traçabilité
+
+      **🔍 Audits et revues :**
+
+      - [AUD-E15F03F65838481A.md](<docs/roadmap/M04/F10/audits/AUD-E15F03F65838481A.md>)
+
+      **🧪 Tests et rapports de tests :**
+
+      - [TEST-E5A82D2E50D64A17.md](<docs/roadmap/M04/F10/tests/TEST-E5A82D2E50D64A17.md>)
+
+      **📚 Documentation :**
+
+      - [REQ-D43156434C214411.md](<docs/roadmap/M04/F10/requests/REQ-D43156434C214411.md>)
+    references:
+    - docs/roadmap/M04/F10/requests/REQ-D43156434C214411.md
+    - docs/roadmap/M04/F10/tests/TEST-E5A82D2E50D64A17.md
+    - docs/roadmap/M04/F10/audits/AUD-E15F03F65838481A.md
 deployments:
   1.0.0:
   - environment: Dépôt DevBlueprint auto-hébergé
@@ -1282,3 +1324,4 @@ reference_display:
     **📋 Spécifications :**
 
     - [OpenSpec — Standard Git](openspec/specs/git-standard/spec.md)
+native_navigation: true

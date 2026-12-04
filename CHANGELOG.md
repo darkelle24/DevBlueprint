@@ -3,14 +3,57 @@
 <!-- markdownlint-disable MD024 -->
 
 <!-- markdownlint-disable-next-line MD036 -->
-**Version actuelle : [V1.0.0](#version-1.0.0)** · [← Version précédente : V0.1.2](#version-0.1.2)
+**Version actuelle : [V1.0.0](#version-100)** · [← Version précédente : V0.1.2](#version-012)
+
+## Sommaire des versions
+
+- [V1.0.0](#version-100)
+- [V0.1.2](#version-012)
 
 ---
+
+<!-- blueprint:commit fb1f5a1ce3e4829e65a68cc5723df459df903be6 -->
+## ✨ feat(changelog): tracer les validations publiées et normaliser la navigation
+
+Date : 2026-12-04 · Version : [V1.0.0](#version-100)
+Commit : [`fb1f5a1ce3e4`](https://github.com/darkelle24/DevBlueprint/commit/fb1f5a1ce3e4829e65a68cc5723df459df903be6)
+
+### Résumé
+
+Normalise la navigation du journal et rattache aux publications les jalons et fonctionnalités dont la validation est attestée par Git.
+
+### ✨ Fonctionnalités
+
+- ✨ feat(changelog): Générer le sommaire et les liens de version à partir des ancres Markdown natives, en conservant les anciens alias.
+- ✨ feat(changelog): Figer les validations et revalidations au tag dans le registre existant et exposer leur traçabilité dans l’index JSON.
+- ✨ feat(changelog): Normaliser le journal historique de façon idempotente et ne rediriger les liens supprimés qu’après vérification de leur provenance.
+
+### ✅ Tests
+
+- ✅ test(changelog): Couvrir les collisions d’ancres, les importations natives et les preuves de validation dans des projets jetables.
+
+### 📝 Documentation
+
+- 📝 docs(changelog): Mettre à jour les guides, les instructions et les compétences distribués, et consigner les vérifications et leurs limites.
+
+### Références et traçabilité
+
+**🔍 Audits et revues :**
+
+- [AUD-E15F03F65838481A.md](<docs/roadmap/M04/F10/audits/AUD-E15F03F65838481A.md>)
+
+**🧪 Tests et rapports de tests :**
+
+- [TEST-E5A82D2E50D64A17.md](<docs/roadmap/M04/F10/tests/TEST-E5A82D2E50D64A17.md>)
+
+**📚 Documentation :**
+
+- [REQ-D43156434C214411.md](<docs/roadmap/M04/F10/requests/REQ-D43156434C214411.md>)
 
 <!-- blueprint:commit b449df5aa03d275a5498b31679d673b74e61e58a -->
 ## ✨ feat(changelog): classer et migrer les références documentaires
 
-Date : 2026-12-04 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-04 · Version : [V1.0.0](#version-100)
 Commit : [`b449df5aa03d`](https://github.com/darkelle24/DevBlueprint/commit/b449df5aa03d275a5498b31679d673b74e61e58a)
 
 ### Résumé
@@ -51,7 +94,7 @@ Classe les liens documentaires du changelog et fournit une migration reproductib
 <!-- blueprint:commit c0dedc9dabd9761aa1015b8bcbcfa29195ce2b57 -->
 ## ✨ feat(roadmap): structurer les documents du cycle natif
 
-Date : 2026-12-04 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-04 · Version : [V1.0.0](#version-100)
 Commit : [`c0dedc9dabd9`](https://github.com/darkelle24/DevBlueprint/commit/c0dedc9dabd9761aa1015b8bcbcfa29195ce2b57)
 
 ### Résumé
@@ -87,7 +130,7 @@ Structure les documents du cycle natif dans la roadmap et prépare le retrait pr
 <!-- blueprint:commit ed410df9ff42908fb973d921c9b0035b6ad8d901 -->
 ## ✨ feat(roadmap): introduire le contexte natif de développement
 
-Date : 2026-12-04 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-04 · Version : [V1.0.0](#version-100)
 Commit : [`ed410df9ff42`](https://github.com/darkelle24/DevBlueprint/commit/ed410df9ff42908fb973d921c9b0035b6ad8d901)
 
 ### Résumé
@@ -115,7 +158,7 @@ La roadmap prépare le cycle de développement natif et la CLI fournit un premie
 <!-- blueprint:commit bfb30d565b6490984d5fe0fd41015cbfb9b7123b -->
 ## 📝 docs(roadmap): planifier le moteur universel de tests
 
-Date : 2026-12-04 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-04 · Version : [V1.0.0](#version-100)
 Commit : [`bfb30d565b64`](https://github.com/darkelle24/DevBlueprint/commit/bfb30d565b6490984d5fe0fd41015cbfb9b7123b)
 
 ### Résumé
@@ -140,7 +183,7 @@ La roadmap planifie un moteur universel de tests sans modifier le périmètre M0
 <!-- blueprint:commit 3385d3fc2e0b5a44429a6cf09932288da8ddf1da -->
 ## ✨ feat(changelog): automatiser la saisie et la navigation entre versions
 
-Date : 2026-12-04 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-04 · Version : [V1.0.0](#version-100)
 Commit : [`3385d3fc2e0b`](https://github.com/darkelle24/DevBlueprint/commit/3385d3fc2e0b5a44429a6cf09932288da8ddf1da)
 
 ### Résumé
@@ -174,7 +217,7 @@ Le journal continu se renseigne depuis un JSON sémantique et relie les versions
 <!-- blueprint:commit a67d2bbad010f1eb753711bd0b392758e4f1d4cf -->
 ## ✨ feat(changelog): introduire le journal continu par branche
 
-Date : 2026-12-04 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-04 · Version : [V1.0.0](#version-100)
 Commit : [`a67d2bbad010`](https://github.com/darkelle24/DevBlueprint/commit/a67d2bbad010f1eb753711bd0b392758e4f1d4cf)
 
 ### Résumé
@@ -204,7 +247,7 @@ Le journal devient un historique continu par branche, indépendant de la qualifi
 <!-- blueprint:commit c970275ddefd84d2379b1b7656e4dc982bca85e5 -->
 ## 🐛 fix(release, changelog): Réconcilier le cycle des versions
 
-Date : 2026-12-04 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-04 · Version : [V1.0.0](#version-100)
 Commit : [`c970275ddefd`](https://github.com/darkelle24/DevBlueprint/commit/c970275ddefd84d2379b1b7656e4dc982bca85e5)
 
 ### Résumé
@@ -228,7 +271,7 @@ attribuer de qualification ni de publication.
 <!-- blueprint:commit 53ff4cf205411fd71b059801669c25e81b029d9c -->
 ## 📝 docs(guides): Améliorer le parcours de démarrage
 
-Date : 2026-12-03 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-03 · Version : [V1.0.0](#version-100)
 Commit : [`53ff4cf20541`](https://github.com/darkelle24/DevBlueprint/commit/53ff4cf205411fd71b059801669c25e81b029d9c)
 
 ### Résumé
@@ -256,7 +299,7 @@ Sujet Git d’origine : `📖 docs(guides): améliorer le parcours de démarrage
 <!-- blueprint:commit 845a2c783c221909301ac91832d233e19940da7e -->
 ## 📝 docs(migration): Rattacher la preuve de reprise à main
 
-Date : 2026-12-03 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-03 · Version : [V1.0.0](#version-100)
 Commit : [`845a2c783c22`](https://github.com/darkelle24/DevBlueprint/commit/845a2c783c221909301ac91832d233e19940da7e)
 
 ### Résumé
@@ -277,7 +320,7 @@ La preuve de reprise ne dépend plus de l’ancienne branche candidate.
 <!-- blueprint:commit e51d8d77ee58d415db9a981792152c339315c45b -->
 ## 🐛 fix(socle, ci): Adopter le socle 1.0.0 et rétablir les contrôles
 
-Date : 2026-12-03 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-03 · Version : [V1.0.0](#version-100)
 Commit : [`e51d8d77ee58`](https://github.com/darkelle24/DevBlueprint/commit/e51d8d77ee58d415db9a981792152c339315c45b)
 
 ### Résumé
@@ -311,7 +354,7 @@ l’historique du candidat avec la CLI correspondante.
 <!-- blueprint:commit fa9fdd2d1cdcd927271a34328c92777667a2a03a -->
 ## 🔧 chore(git): Ignorer les worktrees de développement
 
-Date : 2026-12-03 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-03 · Version : [V1.0.0](#version-100)
 Commit : [`fa9fdd2d1cdc`](https://github.com/darkelle24/DevBlueprint/commit/fa9fdd2d1cdcd927271a34328c92777667a2a03a)
 
 ### Résumé
@@ -325,7 +368,7 @@ Les copies de travail locales ne polluent plus le statut du dépôt.
 <!-- blueprint:commit 3102175e092a2ecda37bdead43962639fd3670bf -->
 ## 📝 docs(audit): Consigner le contre-audit Elephant Goldfish de la 1.0.0
 
-Date : 2026-12-01 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-01 · Version : [V1.0.0](#version-100)
 Commit : [`3102175e092a`](https://github.com/darkelle24/DevBlueprint/commit/3102175e092a2ecda37bdead43962639fd3670bf)
 
 ### Résumé
@@ -349,11 +392,11 @@ REV-010 conserve le verdict bloqué de la revue du candidat et ses preuves.
 <!-- markdownlint-disable-next-line MD033 -->
 <a id="version-1.0.0"></a>
 
-## 🔖 VERSION 1.0.0
+## Version 1.0.0
 
-[← Version précédente : V0.1.2](#version-0.1.2) · **Version actuelle**
+[← Version précédente : V0.1.2](#version-012) · **Version actuelle**
 
-Date : 2026-12-01 · Version : [V1.0.0](#version-1.0.0)
+Date : 2026-12-01 · Version : [V1.0.0](#version-100)
 Commit : [`2d6387e9875b`](https://github.com/darkelle24/DevBlueprint/commit/2d6387e9875b742f630fb89bfccc395da5c376c1)
 
 <!-- markdownlint-disable-next-line MD036 -->
@@ -390,7 +433,7 @@ de socle 0.1.2. Utiliser le parcours Copier de transition.
 <!-- blueprint:commit b4588297ba7da1cc0d223ec095ee8ef14f739ae5 -->
 ## 💥 feat(roadmap, release)!: Intégrer le versionnement par générations
 
-Date : 2026-12-01 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-12-01 · Version : [V0.1.2](#version-012)
 Commit : [`b4588297ba7d`](https://github.com/darkelle24/DevBlueprint/commit/b4588297ba7da1cc0d223ec095ee8ef14f739ae5)
 
 ### Résumé
@@ -427,7 +470,7 @@ Après migration du socle, utiliser une CLI 1.x.
 <!-- blueprint:commit c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf -->
 ## 📝 docs(changelog): Consigner l’ouverture du cycle V0.2
 
-Date : 2026-12-01 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-12-01 · Version : [V0.1.2](#version-012)
 Commit : [`c2114c0bafb5`](https://github.com/darkelle24/DevBlueprint/commit/c2114c0bafb5c84ade2198b055a4d4c6d97a4aaf)
 
 ### Résumé
@@ -449,7 +492,7 @@ la V0.2 au 1er décembre 2026.
 <!-- blueprint:commit 2f81d4ec5773fd59c53cbfa5987198d8661d8f89 -->
 ## 📝 docs(release): Intégrer la revue locale au dossier de clôture V0.1
 
-Date : 2026-12-01 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-12-01 · Version : [V0.1.2](#version-012)
 Commit : [`2f81d4ec5773`](https://github.com/darkelle24/DevBlueprint/commit/2f81d4ec5773fd59c53cbfa5987198d8661d8f89)
 
 ### Résumé
@@ -476,7 +519,7 @@ Linux. La roadmap précise comment justifier le report d’un essai.
 <!-- blueprint:commit ca12111ac49ce44b49fd78d343d0832b6db747cf -->
 ## 🐛 fix(markdownlint): Rendre le montage temporaire lisible dans Docker
 
-Date : 2026-11-30 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-30 · Version : [V0.1.2](#version-012)
 Commit : [`ca12111ac49c`](https://github.com/darkelle24/DevBlueprint/commit/ca12111ac49ce44b49fd78d343d0832b6db747cf)
 
 ### Résumé
@@ -503,7 +546,7 @@ et la configuration Markdownlint dans le montage en lecture seule.
 <!-- blueprint:commit 032edd2dd5e5ac6bfb24cb3e1087aea692c6f705 -->
 ## 📝 docs(release): Consigner les preuves de clôture de la V0.1
 
-Date : 2026-11-30 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-30 · Version : [V0.1.2](#version-012)
 Commit : [`032edd2dd5e5`](https://github.com/darkelle24/DevBlueprint/commit/032edd2dd5e5ac6bfb24cb3e1087aea692c6f705)
 
 ### Résumé
@@ -535,7 +578,7 @@ REV-009 consigne la qualification disponible et les conditions du passage
 <!-- blueprint:commit de912163eb8be38626646d309a59b903e7b204f5 -->
 ## ⚡️ perf(copier): Éviter les appels Git inutiles sous Windows
 
-Date : 2026-11-30 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-30 · Version : [V0.1.2](#version-012)
 Commit : [`de912163eb8be`](https://github.com/darkelle24/DevBlueprint/commit/de912163eb8be38626646d309a59b903e7b204f5)
 
 ### Résumé
@@ -565,7 +608,7 @@ dans l’index Git de la zone temporaire de rendu.
 <!-- blueprint:commit 884b59c1f19d1f35aed51e39b1ed540288b6fe19 -->
 ## 🐛 fix(remote-workspace): Transmettre ProgramFiles à Docker sous Windows
 
-Date : 2026-11-30 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-30 · Version : [V0.1.2](#version-012)
 Commit : [`884b59c1f19d`](https://github.com/darkelle24/DevBlueprint/commit/884b59c1f19d1f35aed51e39b1ed540288b6fe19)
 
 ### Résumé
@@ -595,7 +638,7 @@ L’entrée MCP générée pour Codex transmet `ProgramFiles` à Docker Desktop.
 <!-- blueprint:commit 7e39420e5742a95e0b53d43b6d99243908c34b47 -->
 ## ✨ feat(audit): Ajouter l’audit global pour DevBlueprint 0.1.2
 
-Date : 2026-11-30 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-30 · Version : [V0.1.2](#version-012)
 Commit : [`7e39420e5742`](https://github.com/darkelle24/DevBlueprint/commit/7e39420e5742a95e0b53d43b6d99243908c34b47)
 
 ### Résumé
@@ -621,7 +664,7 @@ REV-008 rassemble les preuves disponibles pour le candidat `f5674b8`.
 <!-- blueprint:commit 71dfc7849aaddce5fddd715b5e57f31e4417777b -->
 ## 🔀 merge(remote-workspace): Intégrer les espaces de développement distants
 
-Date : 2026-11-30 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-30 · Version : [V0.1.2](#version-012)
 Commit : [`71dfc7849aad`](https://github.com/darkelle24/DevBlueprint/commit/71dfc7849aaddce5fddd715b5e57f31e4417777b)
 
 ### Résumé
@@ -668,7 +711,7 @@ Un module optionnel distribué par Copier donne à Codex et Hermes un accès MCP
 <!-- blueprint:commit 7f53ede235051128dc7d0b58c577b06abe498be9 -->
 ## 🐛 fix(changelog): Afficher les commits les plus récents en premier
 
-Date : 2026-11-30 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-30 · Version : [V0.1.2](#version-012)
 Commit : [`7f53ede23505`](https://github.com/darkelle24/DevBlueprint/commit/7f53ede235051128dc7d0b58c577b06abe498be9)
 
 ### Résumé
@@ -687,7 +730,7 @@ Le journal généré suit l’ordre du premier parent du plus récent au plus an
 <!-- blueprint:commit 9d0deef3676ddc81db050b82729d3f5cf1b28bf8 -->
 ## ✨ feat(release-management): Introduire la gestion des versions et des releases
 
-Date : 2026-11-30 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-30 · Version : [V0.1.2](#version-012)
 Commit : [`9d0deef3676d`](https://github.com/darkelle24/DevBlueprint/commit/9d0deef3676ddc81db050b82729d3f5cf1b28bf8)
 
 ### Résumé
@@ -742,7 +785,7 @@ depuis un registre YAML qui conserve les entrées et les archives éditoriales.
 <!-- blueprint:commit ee3d74d101dbf300d72fe865f11a2ac17188e253 -->
 ## ✨ feat(socle): Intégrer les fondations adaptatives V0.1
 
-Date : 2026-11-30 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-30 · Version : [V0.1.2](#version-012)
 Commit : [`ee3d74d101db`](https://github.com/darkelle24/DevBlueprint/commit/ee3d74d101dbf300d72fe865f11a2ac17188e253)
 
 ### Résumé
@@ -790,7 +833,7 @@ profils et le contexte des agents à partir des données locales du projet.
 <!-- blueprint:commit 6bba5311b5d2bb5986fa9b7bc6cc90435b3a42c6 -->
 ## 📝 docs(roadmap): Consolider les jalons et la clôture V0.1
 
-Date : 2026-11-30 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-30 · Version : [V0.1.2](#version-012)
 Commit : [`6bba5311b5d2`](https://github.com/darkelle24/DevBlueprint/commit/6bba5311b5d2bb5986fa9b7bc6cc90435b3a42c6)
 
 ### Résumé
@@ -808,7 +851,7 @@ aux validations requises avant de clôturer la V0.1.
 <!-- blueprint:commit 89ca474cc6b872b61b5e0fa9fecf71d88e73533b -->
 ## ✨ feat(documentation): Stabiliser le réseau documentaire V0.1
 
-Date : 2026-11-30 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-30 · Version : [V0.1.2](#version-012)
 Commit : [`89ca474cc6b8`](https://github.com/darkelle24/DevBlueprint/commit/89ca474cc6b872b61b5e0fa9fecf71d88e73533b)
 
 ### Résumé
@@ -867,7 +910,7 @@ les documents et de parcourir leurs relations sans appel à un fournisseur IA.
 <!-- blueprint:commit 44b023a42780ad6ffff1d07d4cd11397e4162880 -->
 ## ✨ feat(git, release): Stabiliser le changelog et la préparation des releases
 
-Date : 2026-11-30 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-30 · Version : [V0.1.2](#version-012)
 Commit : [`44b023a42780`](https://github.com/darkelle24/DevBlueprint/commit/44b023a42780ad6ffff1d07d4cd11397e4162880)
 
 ### Résumé
@@ -923,14 +966,14 @@ Les prompts aident à rattraper et à revoir le changelog depuis les diffs.
 <!-- markdownlint-disable-next-line MD033 -->
 <a id="version-0.1.2"></a>
 
-## 🔖 VERSION 0.1.2
+## Version 0.1.2
 
-[Version suivante : V1.0.0 →](#version-1.0.0)
+[Version suivante : V1.0.0 →](#version-100)
 
 <!-- blueprint:commit f024c2e79448ec8fbac615a02743e4bca6db13d7 -->
 ## ✨ feat(blueprint): Premier socle DevBlueprint auto-hébergé
 
-Date : 2026-11-29 · Version : [V0.1.2](#version-0.1.2)
+Date : 2026-11-29 · Version : [V0.1.2](#version-012)
 Commit : [`f024c2e79448`](https://github.com/darkelle24/DevBlueprint/commit/f024c2e79448ec8fbac615a02743e4bca6db13d7)
 
 ### Résumé
