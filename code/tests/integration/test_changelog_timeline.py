@@ -45,6 +45,54 @@ def test_timeline_uses_branch_version_without_a_release(generated, invoke, tmp_p
     assert not run("generate", "--apply")["changed"]
 
 
+def test_timeline_archives_major_with_relative_links(generated, invoke, tmp_path):
+    def run(*args, **kwargs):
+        return invoke("--project", generated, "changelog", *args, **kwargs)
+
+    configure(generated, version={"format": "text", "path": "VERSION"})
+    (generated / "VERSION").write_text("1.0.0\n", encoding="utf-8")
+    reader = generated / "docs" / "history.md"
+    reader.write_text("[First](../CHANGELOG.md#version-1.0.0)\n", encoding="utf-8")
+    first = commit(generated, "✨ feat(core): establish the first major")
+    write_log(generated, run("scan", code=1))
+    run("migrate", "--timeline", "--apply")
+    commit(generated, "📝 docs(changelog): adopt continuous history")
+    (generated / "VERSION").write_text("2.0.0\n", encoding="utf-8")
+    bump = commit(generated, "✨ feat(core): introduce the second major")
+    payload = tmp_path / "entry.json"
+    payload.write_text(json.dumps({"summary": "Nouvelle génération.", "version_summary": ["Passage à la V2."],
+                                  "changes": [{"type": "feat", "description": "Étendre le catalogue."}]}),
+                       encoding="utf-8")
+    run("record", "--input", payload)
+    root = (generated / "CHANGELOG.md").read_text(encoding="utf-8")
+    archive = (generated / "changelog/CHANGELOG-V1.md").read_text(encoding="utf-8")
+    assert first not in root and bump in root
+    assert first in archive and bump not in archive
+    assert "Sommaire des versions" not in root + archive
+    assert "changelog/CHANGELOG-V1.md#version-1.0.0" in root
+    assert "../CHANGELOG.md#version-2.0.0" in archive
+    assert reader.read_text(encoding="utf-8") == "[First](../changelog/CHANGELOG-V1.md#version-1.0.0)\n"
+    index = json.loads((generated / "changelog/index.json").read_text(encoding="utf-8"))
+    assert index["current_version"] == "2.0.0"
+    assert index["generations"]["1"]["archived"]
+    assert run("validate")["ok"]
+    assert not run("generate", "--apply")["changed"]
+    git(generated, "add", "--", "CHANGELOG.md", "config/releases.yml", "changelog")
+    git(generated, "-c", "user.name=Tests", "-c", "user.email=test@example.invalid",
+        "commit", "-m", "📝 docs(changelog): archive the first major")
+    (generated / "VERSION").write_text("3.0.0\n", encoding="utf-8")
+    third = commit(generated, "✨ feat(core): introduce the third major")
+    payload.write_text(payload.read_text(encoding="utf-8").replace("V2", "V3"), encoding="utf-8")
+    run("record", "--input", payload)
+    one = (generated / "changelog/CHANGELOG-V1.md").read_text(encoding="utf-8")
+    two = (generated / "changelog/CHANGELOG-V2.md").read_text(encoding="utf-8")
+    root = (generated / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert "CHANGELOG-V2.md#version-2.0.0" in one and "../CHANGELOG.md#version-2.0.0" not in one
+    assert "CHANGELOG-V1.md#version-1.0.0" in two and "../CHANGELOG.md#version-3.0.0" in two
+    assert first in one and bump in two and third in root
+    assert run("validate")["ok"]
+
+
 @pytest.mark.parametrize(("bump", "nested"), [(None, False), ("1.1.0", False), (None, True)])
 def test_no_ff_merge_keeps_target_and_each_origin(generated, invoke, bump, nested):
     def run(*args, **kwargs):
@@ -149,7 +197,7 @@ def test_no_ff_merge_keeps_target_and_each_origin(generated, invoke, bump, neste
     assert not run("merge", "--commit", sha, "--apply")["changed"]
     assert run("validate")["ok"]
     result = rendered.read_text(encoding="utf-8")
-    assert result.count("- [feature.txt](<feature.txt>)") == 1
+    assert result.count("- [feature](<feature.txt>)") == 1
     migrated = run("normalize-references", "--apply")
     assert migrated["references_migrated"] == 2
     assert not run("generate", "--apply")["changed"]
@@ -221,7 +269,7 @@ def test_record_needs_only_semantics_and_is_atomic_on_error(generated, invoke, t
     assert "✨ feat(core): establish the product" in text
     assert "✅ test(core): Vérifier le catalogue." in text
     assert text.count(
-        r"- [guide \[été\] (2)#1.md](<guide%20%5B%C3%A9t%C3%A9%5D%20%282%29%231.md#étape-finale>)"
+        r"- [guide \[été\] (2)#1](<guide%20%5B%C3%A9t%C3%A9%5D%20%282%29%231.md#étape-finale>)"
     ) == 1
     assert run("index")["reference_details"][oid][0]["path"] == "guide [été] (2)#1.md"
     assert "· Version : [V1.2.0](#version-1.2.0)" in text
@@ -261,7 +309,8 @@ def test_navigation_does_not_target_the_document_title(generated):
     data = {"timeline": True, "native_navigation": True, "title": "Version 1.2.0", "entries": {}}
     text = release_ledger.render_history(project, rules, data, {sha: 0}, read_version=lambda _: ("1.2.0", "known"))
     assert text.startswith("# Version 1.2.0\n")
-    assert "- [V1.2.0](#version-120-cycle-1)" in text
+    assert "**Version actuelle : [V1.2.0](#version-120-cycle-1)**" in text
+    assert "Sommaire des versions" not in text
     assert "## Version 1.2.0 (cycle 1)" in text
 
 

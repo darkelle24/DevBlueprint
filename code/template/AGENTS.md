@@ -10,6 +10,8 @@ Lisez `project.yml`. Trouvez les Skills avec `blueprint skill list`.
 
 Préservez les fichiers, secrets et autorisations. Revoyez le plan avant
 `blueprint update`. Avant un commit, lisez la [convention Git](.blueprint/instructions/git/commit.md).
+Terminez le lot de changements, puis lancez `blueprint docs links repair --changed --apply`
+avant de préparer l’index Git.
 
 Sous Windows, utilisez PowerShell et Docker Desktop pour Linux ou l’isolation.
 N’invoquez jamais WSL dans la sandbox. Suivez les

@@ -1,5 +1,6 @@
 """CLI routing for the Git, changelog and release standard."""
 
+import os
 from pathlib import Path
 
 from . import audit, changelog, changelog_merge, changelog_migration, changelog_record, git_standard as git, release, release_ledger, release_manager, versions
@@ -326,7 +327,13 @@ def execute(arguments, project: Project) -> dict | str:
     if arguments.message_file:
         if arguments.base or arguments.head:
             raise Error("A message file cannot be combined with Git history bounds")
-        return git.validate_text(root, rules, arguments.message_file, hook=arguments.hook)
+        result = git.validate_text(root, rules, arguments.message_file, hook=arguments.hook)
+        if arguments.hook and result["ok"]:
+            from .document_links import staged_issues
+
+            if issues := staged_issues(project, os.environ.get("GIT_INDEX_FILE")):
+                result = result | {"ok": False, "unresolved_references": len(issues), "reference_issues": issues[:10]}
+        return result
     if arguments.hook:
         raise Error("Hook context requires a message file")
     head = git.revision(root, arguments.head) if arguments.head else None

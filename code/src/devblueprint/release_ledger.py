@@ -9,7 +9,7 @@ from functools import lru_cache
 import yaml
 
 from . import changelog, changelog_redirects, changelog_references, git_standard as git, release_roadmap, versions
-from .core import Error, Project, atomic_write, bundled, check, parse_yaml, portable, read_yaml
+from .core import Error, Project, bundled, check, parse_yaml, portable, read_yaml
 
 
 DEFAULTS = ".blueprint/git/release-defaults.yml"
@@ -398,10 +398,6 @@ def neighbors(periods, period, current):
     return " · ".join(links)
 
 
-def contents(periods):
-    return ["", "## Sommaire des versions", "", *[f"- {version_link(row)}" for row in reversed(periods)]]
-
-
 def render(data: dict, index: dict[str, int], *, path="CHANGELOG.md") -> str:
     policy = settings(data)
     emoji = policy["emoji"]
@@ -450,7 +446,6 @@ def render(data: dict, index: dict[str, int], *, path="CHANGELOG.md") -> str:
     if data.get("native_navigation") and ordered:
         periods = [{"value": value, "anchor": "", "number": i} for i, (value, _) in enumerate(reversed(ordered))]
         native_navigation(data, periods)
-        lines += contents(periods)
     by_version = {row["value"]: row for row in periods}
     current_series = None
     generation = None
@@ -532,20 +527,31 @@ def version_navigation(data: dict, index: dict[str, int], read_version):
 
 def render_history(project: Project, rules: git.Policy, data: dict, index: dict[str, int], *, read_version=None, at=None) -> str:
     text = render_history_source(project, rules, data, index, read_version=read_version)
-    redirects = changelog_redirects.verified(project, rules.data["changelog"]["path"], text,
-                                             data.get("reference_redirects", {}), at)
-    return changelog_references.apply_display(text, data.get("reference_display", {}), redirects)
+    path = rules.data["changelog"]["path"]
+    redirects = changelog_redirects.verified(project, path, text, data.get("reference_redirects", {}), at)
+    rendered = changelog_references.apply_display(text, data.get("reference_display", {}), redirects)
+    return changelog_references.refresh_labels(
+        rendered, changelog_references.Resolver(project, path, rendered, at))
 
 
-def render_history_source(project: Project, rules: git.Policy, data: dict, index: dict[str, int], *, read_version=None) -> str:
+def render_history_source(project: Project, rules: git.Policy, data: dict, index: dict[str, int], *, read_version=None,
+                          generation=None, navigation=None) -> str:
     path = rules.data["changelog"]["path"]
     if not data.get("timeline"):
         return render(data, index, path=path)
     lookup = read_version or (lambda sha: changelog.version(project.root, rules, sha))
     head = next(reversed(index), None)
-    versions_at, periods = version_navigation(data, index, lookup)
-    if data.get("native_navigation"):
+    versions_at, periods = navigation if navigation is not None else version_navigation(data, index, lookup)
+    if navigation is None and data.get("native_navigation"):
         native_navigation(data, periods)
+    majors = {p["number"]: versions.require(p["value"]).major for p in periods} if generation is not None else {}
+    by_major = {}
+    if majors:
+        assigned = min(majors.values())
+        for sha, period in versions_at.items():
+            if period is not None:
+                assigned = majors[period["number"]]
+            by_major[sha] = assigned
     by_entry = {p["entry"]: p for p in periods if p["entry"] is not None}
     current = versions_at.get(head)
     publications = {}
@@ -569,18 +575,19 @@ def render_history_source(project: Project, rules: git.Policy, data: dict, index
         return lines
 
     lines = [f"# {data.get('title', 'Journal des changements')}", "", "<!-- markdownlint-disable MD024 -->"]
-    if current:
+    is_main = generation is None or (current and majors[current["number"]] == generation)
+    if current and is_main:
         title = f"**Version actuelle : {version_link(current)}**"
         if current["number"]:
             title += " · " + version_link(periods[current["number"] - 1], "← Version précédente : V{}")
         lines += ["", "<!-- markdownlint-disable-next-line MD036 -->", title]
-    elif rules.data["version"]["format"] != "none":
+    elif is_main and rules.data["version"]["format"] != "none":
         lines += ["", "<!-- markdownlint-disable-next-line MD036 -->", "**Version actuelle : inconnue**"]
-    if data.get("native_navigation") and periods:
-        lines += contents(periods)
     lines += ["", "---"]
     empty_periods = {period["start"]: period for period in periods if period["entry"] is None}
     for sha in reversed(index):
+        if generation is not None and by_major.get(sha) != generation:
+            continue
         if period := empty_periods.get(sha):
             lines += ["", *heading(period, f"## 🔖 VERSION {period['value']}"), "", "Pas d’entrée documentée pour cette période."]
             continue
@@ -608,7 +615,8 @@ def render_history_source(project: Project, rules: git.Policy, data: dict, index
     prefix = data.get("prefix", "").splitlines()
     editorial = "\n".join(line for line in prefix[1:] if line not in {"## À paraître", "## Unreleased"}).strip()
     cycles = data.get("editorial_cycles", {})
-    if editorial or cycles or data.get("legacy_archive", "").strip():
+    if (generation is None or generation == min(majors.values())) and (
+            editorial or cycles or data.get("legacy_archive", "").strip()):
         lines += ["", "---", "", "## Archives éditoriales"]
         if editorial:
             lines += ["", editorial]
@@ -633,7 +641,8 @@ def migrate(project: Project, rules: git.Policy, sequence: list[str], *, apply: 
                 before = release_manager.require_ledger(project)
                 data = before | {"timeline": True}
                 text = render_history(project, rules, data, positions(sequence))
-                changed = release_manager.write_views(project, rules, before, data, text) if apply else False
+                changed = release_manager.write_views(project, rules, before, data, text,
+                                                      positions=positions(sequence)) if apply else False
                 return {"ok": True, "dry_run": not apply, "changed": changed, "source": source_path(project),
                         "markdown": text if not apply else None}
             raise Error("A release ledger already exists. Use changelog generate.")
@@ -672,14 +681,11 @@ def migrate(project: Project, rules: git.Policy, sequence: list[str], *, apply: 
             raise Error("Migration would alter changelog history or include a SHA outside first-parent history")
         generated = render_history(project, rules, data, index)
         if apply:
+            from . import release_manager
+
             if source.exists() or (target.read_bytes() if target.exists() else None) != original_bytes:
                 raise Error("Changelog changed during migration. Retry with the current files.")
-            atomic_write(source, serialize(data))
-            try:
-                atomic_write(target, generated)
-            except BaseException:
-                source.unlink()
-                raise
+            release_manager.write_views(project, rules, None, data, generated, positions=index)
     return {"ok": True, "dry_run": not apply, "source": source_path(project),
             "before": {"lines": len(original.splitlines()), "entries": len(blocks)},
             "after": {"lines": len(generated.splitlines()), "entries": len(data["entries"]),

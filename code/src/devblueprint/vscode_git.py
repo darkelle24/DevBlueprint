@@ -22,8 +22,11 @@ DOCUMENTATION_LABELS = {
     "DevBlueprint: Synchronize Documentation", "DevBlueprint: Check Documentation Synchronization",
     "DevBlueprint: Synchronize Tags",
     "DevBlueprint: List Tags", "DevBlueprint: Find Document", "DevBlueprint: Generate Documentation Context",
+    "DevBlueprint: Repair Changed Links", "DevBlueprint: Preview Link Repair",
+    "DevBlueprint: Repair Last Commit Links", "DevBlueprint: Repair Selected Commit Links",
+    "DevBlueprint: Repair All Links", "DevBlueprint: Check All Links", "DevBlueprint: Check Changed Links",
 }
-DOCUMENTATION_INPUTS = {"devblueprintDocumentId", "devblueprintContextDocumentId"}
+DOCUMENTATION_INPUTS = {"devblueprintDocumentId", "devblueprintContextDocumentId", "devblueprintLinkCommit"}
 AGENT_LABELS = {
     "DevBlueprint: List Skills", "DevBlueprint: Validate Skills", "DevBlueprint: List Workflows",
     "DevBlueprint: Plan Workflow", "DevBlueprint: List Agent Profiles", "DevBlueprint: Prepare Agent Context",

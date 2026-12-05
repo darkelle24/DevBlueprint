@@ -3,18 +3,20 @@
 from contextlib import nullcontext
 from difflib import unified_diff
 
-from . import changelog, changelog_redirects, changelog_references as refs, release_ledger as ledger, release_manager
+from . import changelog, changelog_archives, changelog_redirects, changelog_references as refs, release_ledger as ledger, release_manager
 from .core import Error, atomic_write
 
 
 def plan(text, resolver, replacements, *, path, report, details=False, installed=(), redirects=None, imports=None):
     for start, _, sha, body in refs.blocks(text):
         report["blocks_checked"] += 1
-        is_installed = "\n".join(body) in installed
+        fingerprint = refs.fingerprint(body)
+        if fingerprint in installed:
+            continue  # Installed display overrides already carry their own provenance.
         links, issues = [], []
         seen, pending = set(), {}
         for line in body:
-            if not line.strip() or line in refs.GROUPS or (is_installed and refs.GROUP_HEADING.fullmatch(line)):
+            if not line.strip() or line in refs.GROUPS or line in refs.LEGACY_GROUPS:
                 continue
             if line in seen:
                 continue
@@ -43,8 +45,8 @@ def plan(text, resolver, replacements, *, path, report, details=False, installed
             continue
         if pending:
             redirects.update(pending)
-        if rendered != body and not is_installed:
-            replacements[refs.fingerprint(body)] = "\n".join(rendered)
+        if rendered != body:
+            replacements[fingerprint] = "\n".join(rendered)
             report["blocks_changed"] += 1
             report["references_migrated"] += len(links)
             report["duplicates_removed"] += sum(line in seen for line in body) - len(links)
@@ -56,6 +58,7 @@ def normalize_references(project, rules, *, apply=False, details=False, full=Fal
     with project.project_lock() if apply else nullcontext():
         original = target.read_bytes()
         text = original.decode("utf-8")
+        source_text = text
         before = ledger.load(project)
         existing = {} if before is None else before.get("reference_display", {})
         old_redirects = {} if before is None else before.get("reference_redirects", {})
@@ -65,17 +68,22 @@ def normalize_references(project, rules, *, apply=False, details=False, full=Fal
             shas = release_manager.sequence(project, rules, worktree=True)
             index = ledger.positions(shas)
             baseline = ledger.render_history(project, rules, before, index)
-            if baseline != text.removeprefix("\ufeff").replace("\r\n", "\n"):
+            installed_view = baseline
+            if project.path(changelog_archives.INDEX).is_file():
+                views, _ = changelog_archives.render(project, rules, before, index, baseline)
+                installed_view = views[path]
+            if installed_view != text.removeprefix("\ufeff").replace("\r\n", "\n"):
                 raise Error("The generated changelog differs from the release ledger. Reconcile it before migrating references.")
+            text = baseline
+            source_text = ledger.render_history_source(project, rules, before, index)
 
         report = {"ok": True, "dry_run": not apply, "changed": False, "path": path,
                   "blocks_checked": 0, "blocks_changed": 0, "references_migrated": 0,
                   "duplicates_removed": 0, "exceptions": []}
         resolver = refs.Resolver(project, path, text.removeprefix("\ufeff"))
         imports = changelog_redirects.Imports(resolver) if full else None
-        installed = {"\n".join(refs.redirect_link(line, redirects) for line in block.split("\n"))
-                     for block in existing.values()}
-        plan(text, resolver, replacements, path=path, report=report, details=details, installed=installed,
+        installed = existing.keys()
+        plan(source_text, resolver, replacements, path=path, report=report, details=details, installed=installed,
              redirects=redirects, imports=imports)
         if before is not None:
             # The render can hide original commits incorporated through a merge.
@@ -84,11 +92,13 @@ def normalize_references(project, rules, *, apply=False, details=False, full=Fal
                 if sha in visible:
                     continue
                 source = f"<!-- blueprint:commit {sha} -->\n" + entry["markdown"]
-                plan(refs.apply_display(source, existing, old_redirects), resolver, replacements,
+                plan(source, resolver, replacements,
                      path=ledger.source_path(project), report=report, details=details, installed=installed,
                      redirects=redirects, imports=imports)
 
-        rendered = refs.apply_display(text, replacements, redirects)
+        rendered = refs.apply_display(source_text, replacements, redirects)
+        if before is not None:
+            rendered = refs.refresh_labels(rendered, resolver)
         if full:
             report["redirects_added"] = len(redirects.keys() - old_redirects.keys())
         after = before
@@ -125,7 +135,7 @@ def normalize_references(project, rules, *, apply=False, details=False, full=Fal
             else:
                 if release_manager.sequence(project, rules, worktree=True) != shas:
                     raise Error("Git history changed during migration; retry")
-                report["changed"] = release_manager.write_views(project, rules, before, after, rendered)
+                report["changed"] = release_manager.write_views(project, rules, before, after, rendered, positions=index)
                 return report
             report["changed"] = True
         return report

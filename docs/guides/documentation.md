@@ -13,6 +13,40 @@ relations:
 
 # Tags, relations et navigation documentaire
 
+## Réparer les références de fichiers
+
+Une fois le lot de modifications terminé, avant de préparer l’index Git :
+
+~~~shell
+blueprint docs links repair --changed --apply
+blueprint docs links check --changed --staged
+~~~
+
+Le hook DevBlueprint effectue déjà le second contrôle s’il est installé.
+La réparation agit sur le worktree ; elle ne sélectionne aucun fichier pour
+le commit. Sans `--apply` (ou avec `--dry-run`), elle prévisualise les corrections.
+`--json` donne les fichiers concernés et `--details` liste tous les problèmes.
+
+| Situation | Commande |
+| --- | --- |
+| Oubli après le commit | `blueprint docs links repair --commit HEAD --apply` |
+| Commit identifié | `blueprint docs links repair --commit <SHA> --apply` |
+| Merge, comparaison au second parent | `blueprint docs links repair --commit HEAD --parent 2 --apply` |
+| Déplacement explicite | `blueprint docs links repair --move <ancien> <nouveau> --apply` |
+| Suppression avec remplacement | `blueprint docs links repair --delete <ancien> --replacement <nouveau> --apply` |
+| Lot explicite | `blueprint docs links repair --batch <operations.json> --apply` |
+| Audit ou maintenance historique | `blueprint docs links repair --all --dry-run` |
+
+La comparaison avec un commit ne remonte pas tout l’historique. La réparation
+globale recherche les renommages exacts dans Git à la demande. Pour un lien
+documentaire supprimé, elle peut conserver la dernière révision vérifiée si
+l’origine Git et le fragment sont reconnus. Elle ne modifie pas les prompts
+originaux, les audits et les archives protégés. Les liens Markdown, certains
+wikiliens explicites et certains champs YAML/JSON sont pris en charge ; les
+chemins Python dont le contexte d’exécution est inconnu sont signalés sans
+être modifiés. Le réseau d’identifiants et les sections générées restent
+maintenus séparément par `blueprint doc sync`.
+
 ## Ajouter et relier un document
 
 Depuis la racine d’un projet DevBlueprint, créez un document de référence

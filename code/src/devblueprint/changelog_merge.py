@@ -236,7 +236,10 @@ def existing_merge_entry(project, rules, item, report, link_base, existing):
     rendered = merge_entry(project, rules, item, report, link_base=link_base)
     if existing is not None and (existing | {"markdown": rendered["markdown"]}) == rendered:
         signature = changelog_references.presentation_signature
-        if signature(existing["markdown"]) == signature(rendered["markdown"]):
+        path = rules.data["changelog"]["path"]
+        resolver = changelog_references.Resolver(project, path, "", at=item.sha)
+        verified = changelog_references.refresh_labels(existing["markdown"], resolver)
+        if signature(verified) == signature(rendered["markdown"]):
             return existing
     return rendered
 
@@ -344,11 +347,16 @@ def consolidate(project, rules, *, source=None, target=None, commit=None, apply=
                 raise Error(f"The current ledger already contains a different entry for {oid}")
             result["entries"][oid] = row
         ledger.validate(result)
-        text = ledger.render_history(project, rules, result, ledger.positions(shas))
-        view = project.path(rules.data["changelog"]["path"])
-        would_change = result != before or not view.is_file() or view.read_text(encoding="utf-8-sig") != text
+        from . import changelog_archives
+
+        index = ledger.positions(shas)
+        text = ledger.render_history(project, rules, result, index)
+        views, locations = changelog_archives.render(project, rules, result, index, text)
+        path = rules.data["changelog"]["path"]
+        pending = changelog_archives.pending(project, path, views, locations)
+        would_change = result != before or bool(pending)
         if apply:
             if release_manager.sequence(project, rules, worktree=True) != shas:
                 raise Error("The target changed during consolidation; retry")
-            report["changed"] = release_manager.write_views(project, rules, before, result, text)
-        return report | {"entry": merged, "would_change": would_change, "markdown": text if not apply else None}
+            report["changed"] = release_manager.write_views(project, rules, before, result, text, positions=index)
+        return report | {"entry": merged, "would_change": would_change, "markdown": views[path] if not apply else None}

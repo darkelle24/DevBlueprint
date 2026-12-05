@@ -122,18 +122,20 @@ def details(project: Project, rules: Policy, item: Commit, *, read_version=None)
     current, state = lookup(item.sha)
     result = committed_message(project.root, rules, item)
     is_version_change = bool(item.parents and state == "known" and previous_state != "unknown" and current != previous)
-    from . import release_ledger as ledger
+    from . import changelog_archives, release_ledger as ledger
 
     path = rules.data["changelog"]["path"]
     touched = changed(source, item)
     ledger_path = ledger.source_path(project)
+    archived = {name for name in touched if name == changelog_archives.INDEX
+                or re.fullmatch(r"changelog/CHANGELOG-V[0-9]+\.md", name)}
     structured_only = touched in ({ledger_path}, {path, ledger_path})
     maintenance_candidate = (
         rules.data["changelog"]["maintenance_exemption"]
         and ((len(item.parents) > 1 and result["type"] == "merge")
              or (result["type"], result["scope"]) == ("docs", "changelog"))
         and result["ok"] and not result["breaking"]
-        and (touched == {path} or structured_only)
+        and (touched == {path} or structured_only or (bool(archived) and touched <= archived | {path, ledger_path}))
     )
     guarded = maintenance_candidate or ledger_path in touched
     protected = True
@@ -150,9 +152,15 @@ def details(project: Project, rules: Policy, item: Commit, *, read_version=None)
             if previous_data:
                 protected = protected and ledger.preserves_published(previous_data, current_data,
                                                                    allow_correction=allow_correction)
+            if protected and maintenance_candidate and archived:
+                combined = ledger.render_history(project, rules, current_data, index, read_version=lookup, at=item.sha)
+                views, _ = changelog_archives.render(project, rules, current_data, index, combined,
+                                                     read_version=lookup, at=item.sha)
+                protected = (archived <= views.keys() and all(snapshot(source, item.sha, name) == expected
+                                                              for name, expected in views.items()))
         elif not previous_data and ledger_path not in touched:
             after = snapshot(source, item.sha, path) or ""
-            protected = preserves_log(before, after, allow_correction=allow_correction)
+            protected = not archived and preserves_log(before, after, allow_correction=allow_correction)
         else:
             protected = False
     return {
@@ -485,7 +493,7 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
     path = portable(options["path"])
     local = project.path(path)
     content = (snapshot(root, at, path) or "") if at else local.read_text(encoding="utf-8-sig") if local.is_file() else ""
-    from . import release_ledger as ledger, release_manager
+    from . import changelog_archives, release_ledger as ledger, release_manager
 
     data = ledger.load(project, at)
     rendered = content
@@ -500,13 +508,24 @@ def scan(project: Project, rules: Policy, *, at: str | None = None, before: str 
         metadata = release_manager.metadata_issues(project, rules, data, sequence, at=at,
                                                    release_checks=not data.get("timeline") or bool(data.get("roadmap_publications")),
                                                    rendered=rendered)
-        if previous != rendered:
+        projected = {path: rendered}
+        if not at or snapshot_bytes(root, at, changelog_archives.INDEX) is not None:
+            projected, _ = changelog_archives.render(project, rules, data, index, rendered,
+                                                      read_version=read_version, at=at)
+        if previous != projected[path]:
             blocks, view_issues = entries(previous)
             # Legacy renderers may use different section headings and omit END.
             same_legacy_markers = (legacy_view and at and previous.strip() and blocks.keys() == data["entries"].keys()
                                    and all(issue["code"] == "missing-end-marker" for issue in view_issues))
             if not same_legacy_markers:
                 metadata.append({"code": "generated-changelog-drift", "path": path})
+        for name, expected in projected.items():
+            if name == path:
+                continue
+            view = project.path(name)
+            actual = snapshot(root, at, name) if at else view.read_text(encoding="utf-8-sig") if view.is_file() else None
+            if actual != expected:
+                metadata.append({"code": "generated-changelog-drift", "path": name})
     else:
         metadata = []
     existing, issues = entries(content.lstrip("\ufeff"))

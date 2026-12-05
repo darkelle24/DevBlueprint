@@ -133,6 +133,13 @@ def test_real_hook_install_reject_validates_and_uninstalls(generated, invoke, mo
     assert git_standard.query(generated, *args, bad).returncode != 0
     result = git_standard.query(generated, *args, "✨ feat: Add café")
     assert result.returncode == 0, result.stdout + result.stderr
+    atomic_write(generated / "reader.md", "[Page](docs/untracked.md)\n")
+    atomic_write(generated / "docs/untracked.md", "# Page\n")
+    git(generated, "add", "reader.md")
+    before = git(generated, "write-tree")
+    result = git_standard.query(generated, *args, "📝 docs: link page")
+    assert result.returncode != 0 and "untracked.md" in result.stdout + result.stderr
+    assert git(generated, "write-tree") == before
     assert run("git", "hooks", "uninstall")["changed"] and not path.exists()
 
 

@@ -35,6 +35,7 @@ skills:
     commands:
     - doc sync
     - doc validate
+    - docs links repair --changed --apply
     depends_on: []
     references:
     - .blueprint/instructions/documentation.md
@@ -187,6 +188,7 @@ workflows:
       - blueprint-git
       validate:
       - doc sync --check
+      - docs links check --changed
       - validate
       when: always
   bugfix:

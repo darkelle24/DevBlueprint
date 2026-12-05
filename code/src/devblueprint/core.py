@@ -188,12 +188,15 @@ def emit_report(checks: list[str], issues: list[dict]) -> dict:
     return report
 
 
-def git(root: Path, *arguments: str) -> str:
+def git(root: Path, *arguments: str, index: str | None = None) -> str:
     environment = {
         key: value for key, value in os.environ.items()
         if key.upper() not in {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"}
     }
     environment["GIT_OPTIONAL_LOCKS"] = "0"
+    environment["GIT_NO_REPLACE_OBJECTS"] = "1"
+    if index is not None:
+        environment["GIT_INDEX_FILE"] = index
     try:
         proc = subprocess.run(
             ["git", "-C", str(root), *arguments],

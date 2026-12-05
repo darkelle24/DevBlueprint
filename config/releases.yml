@@ -1425,6 +1425,19 @@ reference_display:
     **🏗️ Conception et architecture :**
 
     - [des-110-cycle-de-d-veloppement-natif.md](<docs/design/des-110-cycle-de-d-veloppement-natif.md>)
+  1ded332b248583e3ce277439aab223e153d05ff8444252fe1e995bd461c5c4a7: |-
+    **🚀 Fonctionnalités :**
+
+    - [M005-F011](<docs/roadmap/M005/F011/M005-F011.md>)
+    - [M005-F012](<docs/roadmap/M005/F012/M005-F012.md>)
+
+    **🏗️ Conception et architecture :**
+
+    - [des-110-cycle-de-d-veloppement-natif](<docs/design/des-110-cycle-de-d-veloppement-natif.md>)
+
+    **📚 Documentation :**
+
+    - [bootstrap](<docs/guides/bootstrap.md>)
 native_navigation: true
 reference_redirects:
   docs/roadmap/M04/F10/audits/AUD-E15F03F65838481A.md: docs/roadmap/M004/F010/audits/M004-F010-A002-audit-de-la-navigation-et-de-la-tracabilite-publiee.md

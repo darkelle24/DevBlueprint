@@ -227,6 +227,55 @@
       "problemMatcher": []
     },
     {
+      "label": "DevBlueprint: Repair Changed Links",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["docs", "links", "repair", "--changed", "--apply", "--json"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Preview Link Repair",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["docs", "links", "repair", "--changed", "--dry-run", "--json"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Repair Last Commit Links",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["docs", "links", "repair", "--commit", "HEAD", "--apply", "--json"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Repair Selected Commit Links",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["docs", "links", "repair", "--commit", "${input:devblueprintLinkCommit}", "--apply", "--json"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Repair All Links",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["docs", "links", "repair", "--all", "--apply", "--json"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Check All Links",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["docs", "links", "check", "--json"],
+      "problemMatcher": []
+    },
+    {
+      "label": "DevBlueprint: Check Changed Links",
+      "type": "process",
+      "command": "blueprint",
+      "args": ["docs", "links", "check", "--changed", "--json"],
+      "problemMatcher": []
+    },
+    {
       "label": "DevBlueprint: Index Documentation",
       "type": "process",
       "command": "blueprint",
@@ -427,6 +476,12 @@
       "id": "devblueprintContextDocumentId",
       "type": "promptString",
       "description": "Starting document ID"
+    },
+    {
+      "id": "devblueprintLinkCommit",
+      "type": "promptString",
+      "description": "Commit SHA or tag for link repair",
+      "default": "HEAD"
     },
     {
       "id": "devblueprintWorkflow",

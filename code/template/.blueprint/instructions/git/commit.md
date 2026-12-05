@@ -1,5 +1,11 @@
 # Messages de commit DevBlueprint
 
+Avant d’indexer les changements, exécute une fois
+`blueprint docs links repair --changed --apply`. Examine les problèmes signalés
+et ne sélectionne que les changements de ce commit. Le hook DevBlueprint
+contrôle l’index en lecture seule ; sans hook, utilise
+`blueprint docs links check --changed --staged`.
+
 Examine les changements indexés, puis lis `config/git.yml` et les valeurs par défaut
 de `.blueprint/git/defaults.yml`. Utilise un Gitmoji Unicode du catalogue
 `.blueprint/git/gitmojis.json` associé au type choisi.

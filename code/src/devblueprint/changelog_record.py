@@ -187,7 +187,10 @@ def record(project, rules, *, input_path, commit_ref, preview, details):
             existing = before["entries"].get(sha)
             if existing is not None and existing != entry:
                 legacy, _ = format_entry(project, rules, item, metadata, payload, current_view, legacy_references=True)
-                if existing != legacy:
+                path = rules.data["changelog"]["path"]
+                resolver = changelog_references.Resolver(project, path, current_view)
+                normalized = existing | {"markdown": changelog_references.refresh_labels(existing["markdown"], resolver)}
+                if existing != legacy and normalized != entry:
                     return fail(issue("entry-already-exists", "commit"))
                 entry = existing
             after = before | {"entries": before["entries"] | {sha: entry}}
@@ -209,5 +212,6 @@ def record(project, rules, *, input_path, commit_ref, preview, details):
                 return {"ok": True, "commit": sha, "dry_run": True, "markdown": entry["markdown"]}
             if git.revision(root, "HEAD") != shas[-1]:
                 return fail(issue("branch-changed-retry", "commit"))
-            changed = release_manager.write_views(project, rules, before, after, rendered)
+            changed = release_manager.write_views(project, rules, before, after, rendered,
+                                                  positions=index, read_version=read_version)
             return {"ok": True, "commit": sha} | ({"changed": changed} if details else {})

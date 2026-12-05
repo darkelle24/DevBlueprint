@@ -10,7 +10,7 @@ from shlex import split
 from urllib.parse import unquote
 
 from . import audit, changelog, changelog_redirects, changelog_references, git_standard as git, modules, release_ledger as ledger, release_roadmap, versions
-from .core import Error, Project, atomic_write, portable
+from .core import Error, Project, portable, read_json
 
 
 DATED_CHANGE = re.compile(r"\d{4}-\d{2}-\d{2}-([a-z0-9]+(?:-[a-z0-9]+)*)\Z")
@@ -188,26 +188,29 @@ def historical_roadmap(project, rules, data, shas):
     return added, issues
 
 
-def write_views(project: Project, rules: git.Policy, before: dict, data: dict, rendered: str) -> bool:
-    source = project.path(ledger.source_path(project))
-    target = project.path(rules.data["changelog"]["path"])
-    if source == target:
+def write_views(project: Project, rules: git.Policy, before: dict | None, data: dict, rendered: str, *,
+                positions=None, read_version=None) -> bool:
+    from . import changelog_archives
+    from .distribution import apply_changes, current_bytes
+
+    source = ledger.source_path(project)
+    main = rules.data["changelog"]["path"]
+    if source == main:
         raise Error("The changelog and its source must use distinct paths")
-    previous = source.read_bytes()
+    previous = current_bytes(project, source)
     if ledger.load(project) != before:
         raise Error("The release ledger changed during reconciliation; retry with the current files")
-    source_changed = before != data
-    view_changed = not target.is_file() or target.read_text(encoding="utf-8-sig") != rendered
-    if source_changed:
-        atomic_write(source, ledger.serialize(data))
-    try:
-        if view_changed:
-            atomic_write(target, rendered)
-    except BaseException:
-        if source_changed:
-            atomic_write(source, previous)
-        raise
-    return source_changed or view_changed
+    if positions is None:
+        positions = ledger.positions(sequence(project, rules, worktree=True)) if data.get("timeline") else {}
+    views, locations = changelog_archives.render(project, rules, data, positions, rendered, read_version=read_version)
+    if source in views:
+        raise Error("An archive cannot replace the canonical ledger")
+    pending = changelog_archives.pending(project, main, views, locations)
+    if before != data:
+        pending[source] = previous, ledger.serialize(data).encode("utf-8")
+    if pending:
+        apply_changes(project, pending)
+    return bool(pending)
 
 
 def record_deployment(project: Project, rules: git.Policy, value: str, *, environment: str, evidence: str,
@@ -239,34 +242,55 @@ def require_ledger(project: Project) -> dict:
 
 
 def changelog_view(project: Project, rules: git.Policy, *, apply: bool = False, index_only: bool = False) -> dict:
-    if apply:
+    from . import changelog_archives
+    from .distribution import apply_changes
+
+    if apply and not index_only:
         with project.project_lock():
-            result = changelog_view(project, rules)
-            if result["would_change"]:
-                atomic_write(project.path(rules.data["changelog"]["path"]), result["markdown"])
-            return {"ok": True, "changed": result["would_change"], "path": rules.data["changelog"]["path"]}
+            path = rules.data["changelog"]["path"]
+            result, pending = prepared_views(project, rules)
+            if pending:
+                apply_changes(project, pending)
+            return {"ok": True, "changed": bool(pending), "path": path,
+                    **({"files": result["files"]} if len(result["files"]) > 1 else {})}
+    if not index_only:
+        return prepared_views(project, rules)[0]
     data = require_ledger(project)
     shas = sequence(project, rules, worktree=True)
     if not data.get("timeline"):
         checked_ledger(project, rules, data, shas)
     index = ledger.positions(shas)
-    if index_only:
-        path = rules.data["changelog"]["path"]
-        resolver = changelog_references.Resolver(project, path, "")
-        redirects = changelog_redirects.verified(project, path, "", data.get("reference_redirects", {}))
-        references = {
-            sha: found for sha, entry in data["entries"].items()
-            if (found := changelog_references.describe(changelog_references.apply_display(
-                entry["markdown"], data.get("reference_display", {}), redirects), resolver))
-        }
-        return {"ok": True, "schema_version": 1, "versions": data["versions"], "target": data.get("target"),
-                "changes": data.get("changes", {}), "entries": entry_rows(data, index),
-                "reference_details": references, "reference_redirects": data.get("reference_redirects", {}),
-                "roadmap_publications": data.get("roadmap_publications", {})}
-    target = project.path(rules.data["changelog"]["path"])
-    rendered = ledger.render_history(project, rules, data, index)
-    previous = target.read_text(encoding="utf-8-sig") if target.is_file() else None
-    return {"ok": True, "would_change": rendered != previous, "markdown": rendered}
+    path = rules.data["changelog"]["path"]
+    resolver = changelog_references.Resolver(project, path, "")
+    redirects = changelog_redirects.verified(project, path, "", data.get("reference_redirects", {}))
+    references = {
+        sha: found for sha, entry in data["entries"].items()
+        if (found := changelog_references.describe(changelog_references.apply_display(
+            entry["markdown"], data.get("reference_display", {}), redirects), resolver))
+    }
+    layout = project.path(changelog_archives.INDEX)
+    return {"ok": True, "schema_version": 1, "versions": data["versions"], "target": data.get("target"),
+            "changes": data.get("changes", {}), "entries": entry_rows(data, index),
+            "reference_details": references, "reference_redirects": data.get("reference_redirects", {}),
+            "roadmap_publications": data.get("roadmap_publications", {}),
+            **({"navigation": read_json(layout)} if layout.is_file() else {})}
+
+
+def prepared_views(project, rules):
+    from functools import lru_cache
+    from . import changelog_archives
+
+    data = require_ledger(project)
+    shas = sequence(project, rules, worktree=True)
+    if not data.get("timeline"):
+        checked_ledger(project, rules, data, shas)
+    positions = ledger.positions(shas)
+    lookup = lru_cache(maxsize=None)(lambda sha: changelog.version(project.root, rules, sha))
+    rendered = ledger.render_history(project, rules, data, positions, read_version=lookup)
+    views, locations = changelog_archives.render(project, rules, data, positions, rendered, read_version=lookup)
+    main = rules.data["changelog"]["path"]
+    pending = changelog_archives.pending(project, main, views, locations)
+    return {"ok": True, "would_change": bool(pending), "markdown": views[main], "files": sorted(pending)}, pending
 
 
 def prepare_draft(project: Project, rules: git.Policy, value: str, *, summary: list[str],
@@ -274,7 +298,8 @@ def prepare_draft(project: Project, rules: git.Policy, value: str, *, summary: l
                   features=(), approved: bool = False) -> dict:
     root = project.root
     with project.project_lock() if apply else nullcontext():
-        data = require_ledger(project)
+        before = require_ledger(project)
+        data = deepcopy(before)
         policy = ledger.settings(data)
         target = ledger.target_version(value, policy)
         shas = sequence(project, rules)
@@ -323,16 +348,10 @@ def prepare_draft(project: Project, rules: git.Policy, value: str, *, summary: l
             item.setdefault("previous", str(current))
         data["target"] = value
         ledger.validate(data)
-        generated = ledger.render_history(project, rules, data, ledger.positions(shas))
+        index = ledger.positions(shas)
+        generated = ledger.render_history(project, rules, data, index)
         if apply:
-            path = project.path(ledger.source_path(project))
-            previous = path.read_bytes()
-            atomic_write(path, ledger.serialize(data))
-            try:
-                atomic_write(project.path(rules.data["changelog"]["path"]), generated)
-            except BaseException:
-                atomic_write(path, previous)
-                raise
+            write_views(project, rules, before, data, generated, positions=index)
     return {"ok": True, "dry_run": not apply, "target_version": value, "source": ledger.source_path(project),
             "record": item, "head": head}
 

@@ -156,6 +156,19 @@ schémas, le modèle, les instructions et les intégrations. Les fiches et
 documents appartiennent au projet.
 [Guide du réseau documentaire](../guides/documentation.md)
 
+La maintenance de chemins est distincte du réseau d’identifiants. Le moteur
+normalise le diff du worktree, la comparaison d’un commit avec un parent et
+les opérations explicites en correspondances de chemins. Il sélectionne les
+fichiers candidats lors d’un seul parcours, vérifie les destinations puis
+applique les corrections sous le verrou du projet. Le hook lit l’index que
+Git lui fournit, y compris pour un commit partiel. L’historique ancien n’est
+consulté qu’en maintenance globale ou sur demande explicite.
+
+Le changelog continu projette les générations depuis le même registre et les
+versions déclarées sur la chaîne de premier parent. Les archives et leur index
+ne constituent ni un registre parallèle ni une preuve de publication.
+Le moteur commun recalcule les liens Markdown lors du déplacement.
+
 ## Skills distribuées
 
 Copier distribue les Skills communes et leurs métadonnées. Le catalogue

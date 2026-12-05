@@ -13,7 +13,7 @@ from pathlib import Path
 from filelock import Timeout
 
 from . import (
-    __version__, agent_catalog, changelog, distribution, doc_network, documentation, environment, external_tools,
+    __version__, agent_catalog, changelog, distribution, doc_network, document_links, documentation, environment, external_tools,
     git_cli, git_standard, modules, release_ledger, release_manager, remote_workspace, roadmap, vscode_git,
 )
 from .core import Error, Project, check, emit_report, json_text, parse_yaml
@@ -182,6 +182,9 @@ def parser() -> argparse.ArgumentParser:
     search.add_argument("--relation", choices=doc_network.RELATION_LABELS)
     search.add_argument("--target", metavar="ID", help="filter outgoing relations by target ID")
     selection(search)
+    document_links.register(group, action)
+    docs = action(commands, "docs", "maintain project references").add_subparsers(dest="operation", required=True)
+    document_links.register(docs, action)
 
     group = action(commands, "tag", "manage Markdown tag pages").add_subparsers(dest="operation", required=True)
     action(group, "list", "list known tags and their usage").add_argument("--limit", type=bounded(1, 500), default=25)
@@ -469,6 +472,8 @@ def execute(arguments) -> dict | str:
             return distribution.updates(project, source, arguments.ref, plan=plan, preserve=arguments.preserve)
         if (command, operation) == ("doc", "new"):
             return documentation.new(project, arguments.type, arguments.title, arguments.summary, plan=plan)
+        if command in ("doc", "docs") and operation == "links":
+            return document_links.execute(arguments, project)
         if command in ("doc", "tag"):
             return doc_network.execute(arguments, project)
         catalog = modules.discover(project)
@@ -545,11 +550,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         result = execute(arguments)
         if output_json:
-            compact = arguments.command == "changelog" and (
+            compact = (arguments.command in ("doc", "docs") and arguments.operation == "links"
+                       and not getattr(arguments, "details", False)) or arguments.command == "changelog" and (
                 arguments.operation == "record" and not (arguments.dry_run or arguments.details)
                 or arguments.operation == "merge" and arguments.compact)
             sys.stdout.write(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n" if compact else json_text(result))
-        elif arguments.command in ("doc", "tag"):
+        elif arguments.command in ("doc", "tag") and arguments.operation != "links":
             print(doc_network.format_result(result, arguments, human))
         else:
             print(human(result))

@@ -79,7 +79,7 @@ l'entrée est celle du commit Git. Les événements push fournissent leurs borne
 Dans le JSON de `record`, indiquez les chemins depuis la racine dans
 `references` et `migrations`. Conservez l’ancre utile et encodez un
 `#` qui appartient au nom du fichier en `%23`. La CLI produit les liens
-relatifs, nomme les fichiers avec leur extension et ajoute le dossier
+relatifs, utilise le véritable nom du fichier sans son extension et ajoute le dossier
 parent lorsque plusieurs fichiers portent le même nom. Le classement
 utilise les métadonnées documentaires reconnues, puis l’emplacement, le
 nom du fichier et enfin la catégorie « Autres références ».
@@ -111,11 +111,22 @@ le chemin, le nom, la catégorie et les identifiants documentaires disponibles.
 Il expose aussi `reference_redirects` et `roadmap_publications`, joints à
 `versions` par numéro de version pour la date et le SHA de publication.
 
-En mode continu, la navigation et le sommaire de `normalize` ciblent les
-ancres natives des titres `Version …`. Deux périodes qui produisent la même
+En mode continu, les flèches ciblent les ancres natives des titres `Version …`
+après normalisation. Aucun sommaire Markdown n’est généré. Deux périodes qui produisent la même
 ancre reçoivent des titres distincts. Les ancres HTML à points restent des
 alias pour les anciens liens. Les archives éditoriales non attestées ne sont
 pas assimilées à des périodes de publication.
+
+Après une transition majeure, le journal principal garde la génération déclarée
+au bout de la chaîne de premier parent. Les générations précédentes se trouvent
+dans `changelog/CHANGELOG-V<n>.md`. Le fichier `changelog/index.json` dérive du
+registre canonique et localise les périodes : l’archivage n’atteste ni une
+qualification ni une publication.
+
+Pour migrer un journal continu, prévisualisez les fichiers concernés avec
+`blueprint changelog generate --json`, puis appliquez avec `--apply` et lancez
+`blueprint changelog validate`. Versionnez ensemble le journal, ses archives,
+l’index et les éventuelles références documentaires que la génération a déplacées.
 
 ### Intégrer une branche documentée
 

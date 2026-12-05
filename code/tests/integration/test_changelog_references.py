@@ -40,7 +40,7 @@ def test_normalize_recovers_only_a_verified_native_import(generated, invoke, str
 
     report = invoke("--project", generated, "changelog", "normalize", "--apply")
     assert report["redirects_added"] == 1
-    assert f"[DESIGN.md](<{destination}#ancienne-conception>)" in view.read_text(encoding="utf-8")
+    assert f"[{target.stem}](<{destination}#ancienne-conception>)" in view.read_text(encoding="utf-8")
     assert not invoke("--project", generated, "changelog", "normalize", "--apply")["changed"]
     if structured:
         index = invoke("--project", generated, "changelog", "index")
@@ -105,10 +105,10 @@ relations: []
     assert (decision.document_id, decision.milestone, decision.feature) == ("DEC-123", "M04", "M04-F10")
     rendered = refs.render(links)
     assert rendered == refs.render(reversed(links))
-    assert "- [PROMPT.md — M04/F10](<../docs/roadmap/M04/F10/PROMPT.md>)" in rendered
-    assert "- [PROMPT.md — M03/F10](<../docs/roadmap/M03/F10/PROMPT.md>)" in rendered
+    assert "- [PROMPT — M04/F10](<../docs/roadmap/M04/F10/PROMPT.md>)" in rendered
+    assert "- [PROMPT — M03/F10](<../docs/roadmap/M03/F10/PROMPT.md>)" in rendered
     special = next(line for line in rendered if "API" in line)
-    assert special == r"- [API \[été\] (2)#1.md](<../docs/specifications/API%20%5B%C3%A9t%C3%A9%5D%20%282%29%231.md>)"
+    assert special == r"- [API \[été\] (2)#1](<../docs/specifications/API%20%5B%C3%A9t%C3%A9%5D%20%282%29%231.md>)"
     assert changelog.reference_issues(["#### Références et traçabilité", *rendered], resolver.valid) == []
     evidence = next(link.reference for link in links if link.reference.name == "evidence.md")
     assert (evidence.document_id, evidence.milestone, evidence.feature) == (
@@ -170,7 +170,7 @@ Commit : `abc123`
         "- [Campagne de recette](docs/roadmap/M04/F10/TESTS.md#résultat)",
         "**🧪 Tests et rapports de tests :**\n\n"
         "- [Campagne de recette](docs/roadmap/M04/F10/TESTS.md#résultat)\n\n"
-        "**📋 Spécifications :**\n\n- [proposal.md](<openspec/changes/old/proposal.md>)",
+        "**📋 Spécifications :**\n\n- [proposal](<openspec/changes/old/proposal.md>)",
     )
     assert view.read_bytes() == expected.replace("\n", "\r\n").encode("utf-8-sig")
     assert not run("--apply")["would_change"]

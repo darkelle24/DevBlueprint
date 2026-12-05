@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "current_version": "1.0.0",
+  "current_major": 1,
+  "generations": {
+    "0": {
+      "file": "changelog/CHANGELOG-V0.md",
+      "archived": true
+    },
+    "1": {
+      "file": "CHANGELOG.md",
+      "archived": false
+    }
+  },
+  "versions": [
+    {
+      "version": "0.1.2",
+      "file": "changelog/CHANGELOG-V0.md",
+      "anchor": "version-012",
+      "aliases": [
+        "version-0.1.2"
+      ],
+      "status": "historical"
+    },
+    {
+      "version": "1.0.0",
+      "file": "CHANGELOG.md",
+      "anchor": "version-100",
+      "aliases": [
+        "version-1.0.0"
+      ],
+      "status": "in-development"
+    }
+  ]
+}

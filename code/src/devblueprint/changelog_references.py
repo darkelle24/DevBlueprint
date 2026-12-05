@@ -17,14 +17,14 @@ CATEGORIES = {
     "milestone": "🎯 Jalons",
     "feature": "🚀 Fonctionnalités",
     "subtask": "🧩 Sous-tâches",
-    "prompt": "📝 Prompts",
+    "prompt": "💬 Prompts et demandes",
     "audit": "🔍 Audits et revues",
     "test": "🧪 Tests et rapports de tests",
     "design": "🏗️ Conception et architecture",
     "specification": "📋 Spécifications",
     "documentation": "📚 Documentation",
     "decision": "📐 Décisions techniques",
-    "migration": "🔄 Guides de migration",
+    "migration": "📦 Migrations",
     "other": "🔗 Autres références",
 }
 DOCUMENT_TYPES = {
@@ -35,7 +35,7 @@ DOCUMENT_TYPES = {
     "subtask": "subtask",
     "prompt_fragment": "prompt", "prompt_synthesis": "prompt",
     "technical_design": "design", "audit": "audit", "tests": "test", "validation": "test",
-    "migration_report": "migration", "request": "documentation", "progress": "documentation",
+    "migration_report": "migration", "request": "prompt", "progress": "documentation",
 }
 DIRECTORIES = {
     "prompts": "prompt", "audits": "audit", "reviews": "audit", "tests": "test",
@@ -47,12 +47,13 @@ DIRECTORIES = {
 STEMS = {
     "prompt": "prompt", "audit": "audit", "tests": "test", "test": "test", "design": "design",
     "architecture": "design", "spec": "specification", "specs": "specification", "specification": "specification",
-    "decision": "decision", "migration": "migration", "requests": "documentation",
+    "decision": "decision", "migration": "migration", "requests": "prompt",
     "progress": "documentation",
 }
 ROADMAP_PATH = re.compile(r"(M[0-9]+)(?:/(F[0-9]+))?/", re.IGNORECASE)
 GENERIC = re.compile(r"R[ée]f[ée]rence\s+[0-9]+", re.IGNORECASE)
 GROUPS = {f"**{label} :**" for label in CATEGORIES.values()}
+LEGACY_GROUPS = {"**📝 Prompts :**": "**💬 Prompts et demandes :**", "**🔄 Guides de migration :**": "**📦 Migrations :**"}
 GROUP_HEADING = re.compile(r"^\*\*[^*]+ :\*\*$")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 BOUNDARY = re.compile(r"^ {0,3}(?:#{1,6}(?:\s|$)|<!--|(?:[-*_][ \t]*){3,}$|\*\*.+\*\*[ \t]*$)")
@@ -183,29 +184,53 @@ def read_link(line, resolver, *, validate=True):
     if validate and not resolver.valid(href, review[0] if review else None):
         raise ValueError("broken-reference")
     ref = resolver.resolve(href)
-    display = escape_label(ref.name)
-    if GENERIC.fullmatch(label) or label == display or (
-        ref.path and label.startswith(display + " — ") and any(
-            label == display + " — " + escape_label("/".join(PurePosixPath(ref.path).parts[i:-1]) or ".")
-            for i in range(len(PurePosixPath(ref.path).parts))
-        )
-    ):
+    if generated_label(label, ref, resolver):
         label = None
     return Link(ref, f"<{href}>" if angled else href, label)
 
 
+def display_name(ref):
+    return PurePosixPath(ref.name).stem if ref.path else ref.name
+
+
+def generated_label(label, ref, resolver):
+    if GENERIC.fullmatch(label):
+        return True
+    if not ref.path:
+        return False
+    path = PurePosixPath(ref.path)
+    names = {path.name, path.stem}
+    metadata = resolver.metadata(ref.path) if path.suffix.casefold() == ".md" else None
+    for key in ("moved_from", "legacy_source"):
+        if origin := (metadata or {}).get(key, {}).get("path"):
+            previous = PurePosixPath(origin)
+            names.update({previous.name, previous.stem})
+    if ref.document_id:
+        identifier = ref.document_id.rsplit(":", 1)[-1]
+        names.add(identifier + path.suffix)
+    for name in names:
+        display = escape_label(name)
+        if label == display or any(
+            label == display + " — " + escape_label("/".join(path.parts[i:-1]) or ".")
+            for i in range(len(path.parts))
+        ):
+            return True
+    return False
+
+
 def labels(links):
+    links = tuple(links)
     paths = defaultdict(set)
     for link in links:
         ref = link.reference
         if ref.path:
-            paths[ref.name.casefold()].add(ref.path)
+            paths[display_name(ref).casefold()].add(ref.path)
 
     for link in links:
         ref = link.reference
-        label = link.label or escape_label(ref.name)
-        candidates = paths[ref.name.casefold()]
-        if ref.path and len(candidates) > 1:
+        label = link.label or escape_label(display_name(ref))
+        candidates = paths[display_name(ref).casefold()]
+        if link.label is None and ref.path and len(candidates) > 1:
             parents = PurePosixPath(ref.path).parts[:-1]
             depth = 1
             while parents and depth < len(parents) and any(
@@ -221,7 +246,7 @@ def labels(links):
 
 def render(links, *, annotated=()):
     groups = defaultdict(list)
-    links = list(links)
+    links = list(dict.fromkeys(links))
     ordered = sorted(zip(links, labels(links)), key=lambda row: (
         row[0].reference.name.casefold(), row[0].reference.path or "", row[0].destination, row[1]
     ))
@@ -314,6 +339,40 @@ def redirect_link(line, redirects):
     if not (destination := redirects.get(angled or plain)):
         return line
     return f"{line[:2]}[{label}](<{destination}>)"
+
+
+def refresh_labels(text, resolver):
+    """Refresh generated captions without rewriting the qualified reference blocks."""
+    lines = text.splitlines(keepends=True)
+    for start, end, _, body in reversed(list(blocks(text))):
+        recognized = []
+        grouped = False
+        complete = True
+        for offset, line in enumerate(body):
+            if line in GROUPS or line in LEGACY_GROUPS:
+                grouped = True
+                continue
+            if not line.strip():
+                continue
+            try:
+                link = read_link(line, resolver, validate=False)
+            except (ValueError, Error):
+                complete = False
+                continue
+            recognized.append((start + offset, link))
+        if grouped and complete and recognized:
+            first = lines[start]
+            last = lines[end - 1]
+            newline = first[len(first.rstrip("\r\n")):] or "\n"
+            ending = last[len(last.rstrip("\r\n")):]
+            lines[start:end] = [newline.join(render(link for _, link in recognized)) + ending]
+            continue
+        for (index, link), label in zip(recognized, labels(link for _, link in recognized)):
+            if link.label is None and link.reference.path:
+                original = lines[index]
+                ending = original[len(original.rstrip("\r\n")):]
+                lines[index] = f"{original[:2]}[{label}]({link.destination}){ending}"
+    return "".join(lines)
 
 
 def redirect_inline(text, redirects):
