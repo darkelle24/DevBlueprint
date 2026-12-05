@@ -7,6 +7,41 @@
 
 ---
 
+<!-- blueprint:commit 42a5b31429370fd2b0119ff6cd30e1b9e2dd521d -->
+## ✨ feat(changelog,docs): archive major versions and repair project references
+
+Date : 2026-12-05 · Version : [V1.0.0](#version-100)
+Commit : [`42a5b3142937`](https://github.com/darkelle24/DevBlueprint/commit/42a5b31429370fd2b0119ff6cd30e1b9e2dd521d)
+
+### Résumé
+
+Archive earlier major changelog generations and maintain project references through deterministic link repair.
+
+### ✨ Fonctionnalités
+
+- ✨ feat(changelog): Generate major-version archives and an index while preserving history, relative links and version navigation.
+- ✨ feat(docs): Add reference checks and repairs for changed files, commits, explicit moves and the full project, with conservative historical resolution.
+- ✨ feat(git, vscode): Validate staged references without rewriting the index and expose repair tasks, agent guidance and CI checks in generated projects.
+
+### ✅ Tests
+
+- ✅ test(changelog, docs): Cover archive navigation, reference repair and staged destination checks; document Windows verification results and remaining limits.
+
+### 📝 Documentation
+
+- 📝 docs(changelog, roadmap): Migrate the existing V0 history into its archive and document architecture, commands and the originating request.
+
+### Références et traçabilité
+
+**🧪 Tests et rapports de tests :**
+
+- [M004-F010-T003-verifications-de-larchivage-majeur-et-de-la-reparation-des-l](<docs/roadmap/M004/F010/tests/M004-F010-T003-verifications-de-larchivage-majeur-et-de-la-reparation-des-l.md>)
+
+**📚 Documentation :**
+
+- [documentation](<docs/guides/documentation.md>)
+- [git-standard](<docs/guides/git-standard.md>)
+
 <!-- blueprint:commit 0e1537f4ac40d87ecb32f6e474e2d718035c1983 -->
 ## 💥 feat(roadmap,modules)!: adopter le cycle natif sans OpenSpec
 
